@@ -1,0 +1,148 @@
+import { ComponentRef, useEffect, useRef, useState } from 'react';
+import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import PrimaryButton from '../components/PrimaryButton';
+import { requestOtp, verifyEmail } from '../api/client';
+import { colors } from '../theme/colors';
+import { useFontFamily } from '../theme/FontContext';
+
+const CODE_LENGTH = 6;
+const RESEND_SECONDS = 60;
+
+export default function VerifyScreen() {
+  const { email } = useLocalSearchParams<{ email: string }>();
+  const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(''));
+  const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
+
+  const inputsRef = useRef<Array<ComponentRef<typeof TextInput> | null>>([]);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const titleFont = useFontFamily('Poppins_600SemiBold');
+  const regularFont = useFontFamily('Poppins_400Regular');
+
+  useEffect(() => {
+    startCountdown();
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, []);
+
+  const startCountdown = () => {
+    setSecondsLeft(RESEND_SECONDS);
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => {
+      setSecondsLeft((s) => {
+        if (s <= 1 && timerRef.current) clearInterval(timerRef.current);
+        return Math.max(0, s - 1);
+      });
+    }, 1000);
+  };
+
+  const handleChangeDigit = (text: string, index: number) => {
+    const value = text.replace(/[^0-9]/g, '').slice(-1);
+    const next = [...digits];
+    next[index] = value;
+    setDigits(next);
+
+    if (value && index < CODE_LENGTH - 1) {
+      inputsRef.current[index + 1]?.focus();
+    }
+  };
+
+  const handleKeyPress = (key: string, index: number) => {
+    if (key === 'Backspace' && !digits[index] && index > 0) {
+      inputsRef.current[index - 1]?.focus();
+    }
+  };
+
+  const handleVerify = async () => {
+    const code = digits.join('');
+    if (code.length !== CODE_LENGTH) {
+      Alert.alert('Enter the full 6-digit code.');
+      return;
+    }
+    setVerifying(true);
+    try {
+      await verifyEmail(String(email), code);
+      router.replace('/home');
+    } catch (e: any) {
+      Alert.alert('Verification failed', e.message ?? 'Unknown error');
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setResending(true);
+    try {
+      await requestOtp(String(email));
+      startCountdown();
+    } catch (e: any) {
+      Alert.alert('Could not resend code', e.message ?? 'Unknown error');
+    } finally {
+      setResending(false);
+    }
+  };
+
+  return (
+    <View style={styles.screen}>
+      <Text style={[styles.title, { fontFamily: titleFont }]}>Verify Email</Text>
+      <Text style={[styles.subtitle, { fontFamily: regularFont }]}>
+        Enter the 6-digit code sent to {email}
+      </Text>
+
+      <View style={styles.codeRow}>
+        {digits.map((digit, index) => (
+          <TextInput
+            key={index}
+            ref={(el) => {
+              inputsRef.current[index] = el;
+            }}
+            value={digit}
+            onChangeText={(text) => handleChangeDigit(text, index)}
+            onKeyPress={({ nativeEvent }) => handleKeyPress(nativeEvent.key, index)}
+            keyboardType="number-pad"
+            maxLength={1}
+            style={styles.codeBox}
+          />
+        ))}
+      </View>
+
+      <PrimaryButton label="Verify" onPress={handleVerify} loading={verifying} variant="solid" />
+
+      <View style={styles.resendRow}>
+        {secondsLeft > 0 ? (
+          <Text style={[styles.resendText, { fontFamily: regularFont }]}>
+            Resend code in {secondsLeft}s
+          </Text>
+        ) : (
+          <Text style={styles.resendLink} onPress={resending ? undefined : handleResend}>
+            {resending ? 'Resending...' : 'Resend code'}
+          </Text>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background, padding: 20, paddingTop: 60 },
+  title: { fontSize: 24, color: colors.navy, textAlign: 'center', marginBottom: 8 },
+  subtitle: { fontSize: 13, color: colors.helperGrey, textAlign: 'center', marginBottom: 28 },
+  codeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 28 },
+  codeBox: {
+    width: 44,
+    height: 52,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 6,
+    textAlign: 'center',
+    fontSize: 20,
+    color: colors.charcoal,
+  },
+  resendRow: { alignItems: 'center', marginTop: 16 },
+  resendText: { fontSize: 13, color: colors.helperGrey },
+  resendLink: { fontSize: 13, color: colors.green, fontWeight: '600', textDecorationLine: 'underline' },
+});

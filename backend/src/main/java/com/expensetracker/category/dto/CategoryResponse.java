@@ -1,0 +1,25 @@
+package com.expensetracker.category.dto;
+
+import com.expensetracker.category.Category;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * Response DTO for category data returned to API consumers.
+ */
+public record CategoryResponse(UUID id, String name, String type, Instant createdAt, Instant updatedAt) {
+
+    /**
+     * Builds a {@link CategoryResponse} from a {@link Category} entity.
+     *
+     * @param category the source entity
+     * @return the mapped response DTO
+     */
+    public static CategoryResponse from(Category category) {
+        return new CategoryResponse(
+                category.getId(), category.getName(), category.getType(),
+                category.getCreatedAt(), category.getUpdatedAt()
+        );
+    }
+}

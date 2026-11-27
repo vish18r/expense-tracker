@@ -1,0 +1,31 @@
+# Root-level junk not part of either project
+_update/
+expense-tracker-v1.1.zip
+expo_qr.png
+Claude outputs/
+
+# Mobile (Expo/React Native)
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/npm-debug.*
+mobile/*.jks
+mobile/*.p8
+mobile/*.p12
+mobile/*.key
+mobile/*.mobileprovision
+mobile/*.orig.*
+mobile/web-build/
+mobile/builds/
+mobile/.DS_Store
+
+# Backend (Spring Boot)
+backend/target/
+backend/data/
+backend/*.log
+backend/.env
+backend/src/main/resources/application-local.properties
+
+# Common
+*.log
+.DS_Store

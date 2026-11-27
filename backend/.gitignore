@@ -1,0 +1,5 @@
+target/
+data/
+*.log
+.env
+src/main/resources/application-local.properties

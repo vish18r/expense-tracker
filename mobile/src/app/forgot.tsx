@@ -1,0 +1,72 @@
+import { useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import TextField from '../components/TextField';
+import PrimaryButton from '../components/PrimaryButton';
+import { forgotPassword } from '../api/client';
+import { colors } from '../theme/colors';
+import { useFontFamily } from '../theme/FontContext';
+
+export default function ForgotPasswordScreen() {
+  const [identifier, setIdentifier] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  const titleFont = useFontFamily('Poppins_600SemiBold');
+  const regularFont = useFontFamily('Poppins_400Regular');
+
+  const handleSubmit = async () => {
+    if (!identifier.trim()) {
+      Alert.alert('Enter your email or mobile number.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const message = await forgotPassword(identifier.trim());
+      setSent(true);
+      Alert.alert('Request sent', message);
+    } catch (e: any) {
+      Alert.alert('Something went wrong', e.message ?? 'Unknown error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <View style={styles.screen}>
+      <Text style={[styles.title, { fontFamily: titleFont }]}>Forgot Password</Text>
+      <Text style={[styles.subtitle, { fontFamily: regularFont }]}>
+        Enter your email or mobile number and we'll send you a reset link.
+      </Text>
+
+      <TextField
+        label="Mobile Number/Email Id"
+        value={identifier}
+        onChangeText={setIdentifier}
+        placeholder="Enter your mobile number/email id"
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+
+      <PrimaryButton label="Send reset link" onPress={handleSubmit} loading={submitting} variant="solid" />
+
+      {sent ? (
+        <Text style={[styles.sentText, { fontFamily: regularFont }]}>
+          If an account exists for that identifier, a reset link has been sent.
+        </Text>
+      ) : null}
+
+      <Text style={styles.backLink} onPress={() => router.replace('/login')}>
+        Back to login
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background, padding: 20, paddingTop: 60 },
+  title: { fontSize: 24, color: colors.navy, textAlign: 'center', marginBottom: 8 },
+  subtitle: { fontSize: 13, color: colors.helperGrey, textAlign: 'center', marginBottom: 28 },
+  sentText: { fontSize: 13, color: colors.green, textAlign: 'center', marginTop: 16 },
+  backLink: { fontSize: 13, color: colors.navy, textAlign: 'center', marginTop: 24, textDecorationLine: 'underline' },
+});
