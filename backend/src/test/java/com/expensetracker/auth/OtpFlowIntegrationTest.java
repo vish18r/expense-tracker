@@ -1,8 +1,12 @@
 package com.expensetracker.auth;
 
+
+import com.expensetracker.api.rest.auth.AuthController;
+import com.expensetracker.domain.entity.auth.OtpCode;
+import com.expensetracker.domain.repository.auth.OtpCodeRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.expensetracker.auth.dto.RequestOtpRequest;
-import com.expensetracker.auth.dto.VerifyOtpRequest;
+import com.expensetracker.api.rest.auth.dto.RequestOtpRequest;
+import com.expensetracker.api.rest.auth.dto.VerifyOtpRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

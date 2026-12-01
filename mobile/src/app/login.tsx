@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import TextField from '../components/TextField';
 import PasswordField from '../components/PasswordField';
 import PrimaryButton from '../components/PrimaryButton';
-import { login } from '../api/client';
+import { getServerAddress, login, setServerAddress } from '../api/client';
 import { colors } from '../theme/colors';
 import { useFontFamily } from '../theme/FontContext';
 
@@ -15,9 +15,21 @@ export default function LoginScreen() {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [serverAddress, setServerAddressInput] = useState('');
 
   const titleFont = useFontFamily('Poppins_600SemiBold');
   const regularFont = useFontFamily('Poppins_400Regular');
+
+  useFocusEffect(
+    useCallback(() => {
+      getServerAddress().then(setServerAddressInput);
+    }, []),
+  );
+
+  const saveServerAddress = async (value: string) => {
+    setServerAddressInput(value);
+    await setServerAddress(value);
+  };
 
   const canSubmit = identifier.trim().length > 0 && password.length > 0;
 
@@ -69,6 +81,21 @@ export default function LoginScreen() {
           </Text>
         </Text>
       </View>
+
+      <View style={{ marginTop: 20 }}>
+        <TextField
+          label="Server address"
+          value={serverAddress}
+          onChangeText={saveServerAddress}
+          placeholder="http://10.0.2.2:8080"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+      </View>
+      <Text style={[styles.hint, { fontFamily: regularFont }]}>
+        Use http://10.0.2.2:8080 for the Android emulator, or your computer's local IP (e.g.
+        http://192.168.1.23:8080) for a real phone on the same WiFi.
+      </Text>
     </ScrollView>
   );
 }
@@ -81,6 +108,8 @@ const styles = StyleSheet.create({
   forgotRow: { alignItems: 'flex-end', marginBottom: 16, marginTop: -4 },
   forgotText: { fontSize: 13, color: colors.helperGrey },
   footer: { marginTop: 20, alignItems: 'center' },
+  sectionTitle: { fontSize: 14, color: colors.navy, marginTop: 28, marginBottom: 8 },
+  hint: { fontSize: 11, color: colors.helperGrey, marginTop: -6 },
   footerText: { fontSize: 13, color: colors.charcoal },
   signupLink: { color: colors.red, textDecorationLine: 'underline' },
 });

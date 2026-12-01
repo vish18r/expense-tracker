@@ -1,5 +1,8 @@
 package com.expensetracker.mail;
 
+
+import com.expensetracker.common.exception.MailDeliveryException;
+import com.expensetracker.core.service.mail.MailService;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;

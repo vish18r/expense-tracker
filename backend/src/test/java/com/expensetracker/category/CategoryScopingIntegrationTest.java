@@ -1,7 +1,9 @@
 package com.expensetracker.category;
 
+
+import com.expensetracker.api.rest.category.CategoryController;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.expensetracker.category.dto.CategoryRequest;
+import com.expensetracker.api.rest.category.dto.CategoryRequest;
 import com.expensetracker.support.TestUserFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

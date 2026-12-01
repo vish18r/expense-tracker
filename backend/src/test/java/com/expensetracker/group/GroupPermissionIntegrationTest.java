@@ -1,9 +1,12 @@
 package com.expensetracker.group;
 
+
+import com.expensetracker.api.rest.group.GroupController;
+import com.expensetracker.common.enums.group.GroupRole;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.expensetracker.group.dto.CreateGroupRequest;
-import com.expensetracker.group.dto.InviteMemberRequest;
-import com.expensetracker.group.dto.UpdateRoleRequest;
+import com.expensetracker.api.rest.group.dto.CreateGroupRequest;
+import com.expensetracker.api.rest.group.dto.InviteMemberRequest;
+import com.expensetracker.api.rest.group.dto.UpdateRoleRequest;
 import com.expensetracker.support.TestUserFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

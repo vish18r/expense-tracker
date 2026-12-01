@@ -1,6 +1,6 @@
 package com.expensetracker.config;
 
-import com.expensetracker.auth.JwtAuthenticationFilter;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -45,7 +45,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/auth/signup", "/api/auth/request-otp", "/api/auth/verify-otp",
                                 "/api/auth/register", "/api/auth/verify-email", "/api/auth/login",
-                                "/api/auth/forgot-password"
+                                "/api/auth/forgot-password", "/api/auth/send-email-code", "/api/auth/confirm-email-code"
                         ).permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
                         .anyRequest().authenticated()

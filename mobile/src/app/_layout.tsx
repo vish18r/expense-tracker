@@ -38,6 +38,8 @@ export default function RootLayout() {
         <Stack.Screen name="categories" options={{ title: 'Categories' }} />
         <Stack.Screen name="dashboard" options={{ title: 'Dashboard', animation: 'fade' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="import-sms" options={{ title: 'Import from SMS' }} />
+        <Stack.Screen name="import-notifications" options={{ title: 'Captured payments' }} />
       </Stack>
     </FontLoadedContext.Provider>
   );

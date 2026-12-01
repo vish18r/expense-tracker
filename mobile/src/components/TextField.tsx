@@ -24,7 +24,7 @@ export default function TextField({ label, helperText, error, rightElement, styl
       <View style={styles.inputRow}>
         <TextInput
           placeholderTextColor={colors.helperGrey}
-          style={[styles.input, { fontFamily: regularFont }, style]}
+          style={[styles.input, { fontFamily: regularFont }, rightElement ? styles.inputWithRightElement : null, style]}
           {...rest}
         />
         {rightElement ? <View style={styles.rightElement}>{rightElement}</View> : null}
@@ -36,7 +36,7 @@ export default function TextField({ label, helperText, error, rightElement, styl
 
 const styles = StyleSheet.create({
   container: { marginBottom: 14 },
-  labelRow: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: 6 },
+  labelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 6 },
   label: { fontSize: 14, color: colors.charcoal },
   helper: { fontSize: 11, color: colors.helperGrey },
   inputRow: { position: 'relative', justifyContent: 'center' },
@@ -47,10 +47,10 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     height: 48,
     paddingHorizontal: 14,
-    paddingRight: 56,
     fontSize: 15,
     color: colors.charcoal,
   },
+  inputWithRightElement: { paddingRight: 56 },
   rightElement: { position: 'absolute', right: 14 },
   error: { fontSize: 12, color: colors.red, marginTop: 4 },
 });

@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
 
 export type TxType = 'expense' | 'income';
@@ -10,6 +11,7 @@ export type Transaction = {
   note: string;
   payment: string;
   date: string; // YYYY-MM-DD
+  receiptUri: string | null;
 };
 
 export type TransactionInput = Omit<Transaction, 'id'> & { id?: number };
@@ -35,6 +37,20 @@ const DEFAULT_CATEGORIES: [string, TxType][] = [
   ['Gift', 'income'],
   ['Other', 'income'],
 ];
+
+/** Fills in uuid/updated_at for rows created before sync columns existed. */
+async function backfillSyncColumns(db: SQLite.SQLiteDatabase, table: 'categories' | 'transactions') {
+  const rows = await db.getAllAsync<{ id: number }>(`SELECT id FROM ${table} WHERE uuid IS NULL`);
+  const now = Date.now();
+  for (const row of rows) {
+    await db.runAsync(
+      `UPDATE ${table} SET uuid = ?, updated_at = ?, dirty = 1 WHERE id = ?`,
+      Crypto.randomUUID(),
+      now,
+      row.id,
+    );
+  }
+}
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -64,6 +80,52 @@ async function initDb(): Promise<SQLite.SQLiteDatabase> {
     CREATE INDEX IF NOT EXISTS idx_tx_date ON transactions (date);
   `);
 
+  // Migration: add receiptUri to installs created before this column existed.
+  try {
+    await db.execAsync('ALTER TABLE transactions ADD COLUMN receiptUri TEXT');
+  } catch {
+    // Column already exists; ignore.
+  }
+
+  // Migration: add backend-sync bookkeeping columns to installs created before sync existed.
+  for (const table of ['categories', 'transactions']) {
+    for (const ddl of [
+      `ALTER TABLE ${table} ADD COLUMN uuid TEXT`,
+      `ALTER TABLE ${table} ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0`,
+      `ALTER TABLE ${table} ADD COLUMN dirty INTEGER NOT NULL DEFAULT 1`,
+      `ALTER TABLE ${table} ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0`,
+    ]) {
+      try {
+        await db.execAsync(ddl);
+      } catch {
+        // Column already exists; ignore.
+      }
+    }
+  }
+  await backfillSyncColumns(db, 'categories');
+  await backfillSyncColumns(db, 'transactions');
+
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS sync_meta (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS imported_sms (
+      sms_id TEXT PRIMARY KEY,
+      transaction_id INTEGER
+    );
+    CREATE TABLE IF NOT EXISTS notification_candidates (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      type TEXT NOT NULL,
+      amount REAL NOT NULL,
+      merchant TEXT NOT NULL,
+      date TEXT NOT NULL,
+      raw_text TEXT NOT NULL,
+      imported INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
+    );
+  `);
+
   const row = await db.getFirstAsync<{ c: number }>(
     'SELECT COUNT(*) AS c FROM categories',
   );
@@ -84,7 +146,7 @@ async function initDb(): Promise<SQLite.SQLiteDatabase> {
 export async function listCategories(type: TxType): Promise<Category[]> {
   const db = await getDb();
   return db.getAllAsync<Category>(
-    'SELECT id, name, type FROM categories WHERE type = ? ORDER BY name',
+    'SELECT id, name, type FROM categories WHERE type = ? AND deleted = 0 ORDER BY name',
     type,
   );
 }
@@ -92,15 +154,21 @@ export async function listCategories(type: TxType): Promise<Category[]> {
 export async function addCategory(name: string, type: TxType): Promise<void> {
   const db = await getDb();
   await db.runAsync(
-    'INSERT OR IGNORE INTO categories (name, type) VALUES (?, ?)',
+    'INSERT OR IGNORE INTO categories (name, type, uuid, updated_at, dirty, deleted) VALUES (?, ?, ?, ?, 1, 0)',
     name.trim(),
     type,
+    Crypto.randomUUID(),
+    Date.now(),
   );
 }
 
 export async function deleteCategory(id: number): Promise<void> {
   const db = await getDb();
-  await db.runAsync('DELETE FROM categories WHERE id = ?', id);
+  await db.runAsync(
+    'UPDATE categories SET deleted = 1, dirty = 1, updated_at = ? WHERE id = ?',
+    Date.now(),
+    id,
+  );
 }
 
 // ---------- Transactions ----------
@@ -114,7 +182,7 @@ export async function listTransactions(
   const like = `%${search.trim()}%`;
   return db.getAllAsync<Transaction>(
     `SELECT * FROM transactions
-     WHERE substr(date, 1, 7) = ? AND (note LIKE ? OR category LIKE ?)
+     WHERE substr(date, 1, 7) = ? AND deleted = 0 AND (note LIKE ? OR category LIKE ?)
      ORDER BY date DESC, id DESC`,
     month,
     like,
@@ -130,12 +198,14 @@ export async function getTransaction(id: number): Promise<Transaction | null> {
   );
 }
 
-export async function saveTransaction(input: TransactionInput): Promise<void> {
+export async function saveTransaction(input: TransactionInput): Promise<number> {
   const db = await getDb();
+  const now = Date.now();
   if (input.id) {
     await db.runAsync(
       `UPDATE transactions
-       SET type = ?, amount = ?, category = ?, note = ?, payment = ?, date = ?
+       SET type = ?, amount = ?, category = ?, note = ?, payment = ?, date = ?, receiptUri = ?,
+           updated_at = ?, dirty = 1
        WHERE id = ?`,
       input.type,
       input.amount,
@@ -143,25 +213,122 @@ export async function saveTransaction(input: TransactionInput): Promise<void> {
       input.note,
       input.payment,
       input.date,
+      input.receiptUri,
+      now,
       input.id,
     );
-  } else {
-    await db.runAsync(
-      `INSERT INTO transactions (type, amount, category, note, payment, date)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      input.type,
-      input.amount,
-      input.category,
-      input.note,
-      input.payment,
-      input.date,
-    );
+    return input.id;
   }
+  const result = await db.runAsync(
+    `INSERT INTO transactions (type, amount, category, note, payment, date, receiptUri, uuid, updated_at, dirty, deleted)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)`,
+    input.type,
+    input.amount,
+    input.category,
+    input.note,
+    input.payment,
+    input.date,
+    input.receiptUri,
+    Crypto.randomUUID(),
+    now,
+  );
+  return result.lastInsertRowId;
 }
 
 export async function deleteTransaction(id: number): Promise<void> {
   const db = await getDb();
-  await db.runAsync('DELETE FROM transactions WHERE id = ?', id);
+  await db.runAsync(
+    'UPDATE transactions SET deleted = 1, dirty = 1, updated_at = ? WHERE id = ?',
+    Date.now(),
+    id,
+  );
+}
+
+// ---------- SMS import tracking ----------
+
+/** Returns the subset of smsIds that have already been imported as transactions. */
+export async function filterAlreadyImportedSmsIds(smsIds: string[]): Promise<Set<string>> {
+  if (smsIds.length === 0) return new Set();
+  const db = await getDb();
+  const placeholders = smsIds.map(() => '?').join(',');
+  const rows = await db.getAllAsync<{ sms_id: string }>(
+    `SELECT sms_id FROM imported_sms WHERE sms_id IN (${placeholders})`,
+    ...smsIds,
+  );
+  return new Set(rows.map((r) => r.sms_id));
+}
+
+export async function markSmsImported(smsId: string, transactionId: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    'INSERT OR REPLACE INTO imported_sms (sms_id, transaction_id) VALUES (?, ?)',
+    smsId,
+    transactionId,
+  );
+}
+
+// ---------- Notification-based capture ----------
+
+export type NotificationCandidate = {
+  id: number;
+  type: TxType;
+  amount: number;
+  merchant: string;
+  date: string;
+  raw_text: string;
+  imported: number;
+  created_at: number;
+};
+
+/** Called from the headless notification-listener task to queue a captured payment. */
+export async function addNotificationCandidate(c: {
+  type: TxType;
+  amount: number;
+  merchant: string;
+  date: string;
+  rawText: string;
+}): Promise<void> {
+  const db = await getDb();
+  // Avoid queuing an exact duplicate of a still-unreviewed candidate (notification apps often re-post updates).
+  const existing = await db.getFirstAsync<{ id: number }>(
+    'SELECT id FROM notification_candidates WHERE raw_text = ? AND imported = 0',
+    c.rawText,
+  );
+  if (existing) return;
+  await db.runAsync(
+    'INSERT INTO notification_candidates (type, amount, merchant, date, raw_text, imported, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
+    c.type,
+    c.amount,
+    c.merchant,
+    c.date,
+    c.rawText,
+    Date.now(),
+  );
+}
+
+export async function listPendingNotificationCandidates(): Promise<NotificationCandidate[]> {
+  const db = await getDb();
+  return db.getAllAsync<NotificationCandidate>(
+    'SELECT * FROM notification_candidates WHERE imported = 0 ORDER BY created_at DESC',
+  );
+}
+
+export async function markNotificationCandidateImported(id: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('UPDATE notification_candidates SET imported = 1 WHERE id = ?', id);
+}
+
+export async function dismissNotificationCandidate(id: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('DELETE FROM notification_candidates WHERE id = ?', id);
+}
+
+export async function countPendingNotificationCandidates(): Promise<number> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ c: number }>(
+    'SELECT COUNT(*) AS c FROM notification_candidates WHERE imported = 0',
+  );
+  return row?.c ?? 0;
 }
 
 export type MonthTotals = { month: string; income: number; expense: number };
@@ -202,4 +369,164 @@ export async function monthSummary(month: string): Promise<MonthSummary> {
   const income = totals.find((t) => t.type === 'income')?.total ?? 0;
   const expense = totals.find((t) => t.type === 'expense')?.total ?? 0;
   return { income, expense, byCategory };
+}
+
+// ---------- Backend sync ----------
+
+export type SyncCategoryRow = { id: number; uuid: string; name: string; type: TxType; deleted: number; updated_at: number };
+export type SyncTransactionRow = {
+  id: number;
+  uuid: string;
+  type: TxType;
+  amount: number;
+  category: string;
+  note: string;
+  payment: string;
+  date: string;
+  deleted: number;
+  updated_at: number;
+};
+
+export async function getDirtyCategories(): Promise<SyncCategoryRow[]> {
+  const db = await getDb();
+  return db.getAllAsync<SyncCategoryRow>(
+    'SELECT id, uuid, name, type, deleted, updated_at FROM categories WHERE dirty = 1',
+  );
+}
+
+export async function getDirtyTransactions(): Promise<SyncTransactionRow[]> {
+  const db = await getDb();
+  return db.getAllAsync<SyncTransactionRow>(
+    'SELECT id, uuid, type, amount, category, note, payment, date, deleted, updated_at FROM transactions WHERE dirty = 1',
+  );
+}
+
+export async function clearCategoryDirty(ids: number[]): Promise<void> {
+  if (ids.length === 0) return;
+  const db = await getDb();
+  await db.runAsync(`UPDATE categories SET dirty = 0 WHERE id IN (${ids.map(() => '?').join(',')})`, ...ids);
+}
+
+export async function clearTransactionDirty(ids: number[]): Promise<void> {
+  if (ids.length === 0) return;
+  const db = await getDb();
+  await db.runAsync(`UPDATE transactions SET dirty = 0 WHERE id IN (${ids.map(() => '?').join(',')})`, ...ids);
+}
+
+export async function getCategoryNameByUuid(uuid: string): Promise<{ name: string; type: TxType } | null> {
+  const db = await getDb();
+  return db.getFirstAsync<{ name: string; type: TxType }>(
+    'SELECT name, type FROM categories WHERE uuid = ?',
+    uuid,
+  );
+}
+
+export async function getCategoryUuidByName(name: string, type: TxType): Promise<string | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ uuid: string }>(
+    'SELECT uuid FROM categories WHERE name = ? AND type = ?',
+    name,
+    type,
+  );
+  return row?.uuid ?? null;
+}
+
+/** Inserts or updates a locally-known category from a server record, keyed by its uuid. */
+export async function upsertCategoryFromServer(c: {
+  uuid: string;
+  name: string;
+  type: TxType;
+  deleted: boolean;
+  updatedAt: number;
+}): Promise<void> {
+  const db = await getDb();
+  const existing = await db.getFirstAsync<{ id: number; updated_at: number }>(
+    'SELECT id, updated_at FROM categories WHERE uuid = ?',
+    c.uuid,
+  );
+  if (existing) {
+    if (c.updatedAt <= existing.updated_at) return; // local copy is already current or newer
+    await db.runAsync(
+      'UPDATE categories SET name = ?, type = ?, deleted = ?, updated_at = ?, dirty = 0 WHERE id = ?',
+      c.name,
+      c.type,
+      c.deleted ? 1 : 0,
+      c.updatedAt,
+      existing.id,
+    );
+  } else {
+    await db.runAsync(
+      'INSERT INTO categories (name, type, uuid, updated_at, dirty, deleted) VALUES (?, ?, ?, ?, 0, ?)',
+      c.name,
+      c.type,
+      c.uuid,
+      c.updatedAt,
+      c.deleted ? 1 : 0,
+    );
+  }
+}
+
+/** Inserts or updates a locally-known transaction from a server record, keyed by its uuid. */
+export async function upsertTransactionFromServer(t: {
+  uuid: string;
+  category: string;
+  type: TxType;
+  amount: number;
+  note: string;
+  payment: string;
+  date: string;
+  deleted: boolean;
+  updatedAt: number;
+}): Promise<void> {
+  const db = await getDb();
+  const existing = await db.getFirstAsync<{ id: number; updated_at: number }>(
+    'SELECT id, updated_at FROM transactions WHERE uuid = ?',
+    t.uuid,
+  );
+  if (existing) {
+    if (t.updatedAt <= existing.updated_at) return;
+    await db.runAsync(
+      `UPDATE transactions
+       SET type = ?, amount = ?, category = ?, note = ?, payment = ?, date = ?, deleted = ?, updated_at = ?, dirty = 0
+       WHERE id = ?`,
+      t.type,
+      t.amount,
+      t.category,
+      t.note,
+      t.payment,
+      t.date,
+      t.deleted ? 1 : 0,
+      t.updatedAt,
+      existing.id,
+    );
+  } else {
+    await db.runAsync(
+      `INSERT INTO transactions (type, amount, category, note, payment, date, receiptUri, uuid, updated_at, dirty, deleted)
+       VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, 0, ?)`,
+      t.type,
+      t.amount,
+      t.category,
+      t.note,
+      t.payment,
+      t.date,
+      t.uuid,
+      t.updatedAt,
+      t.deleted ? 1 : 0,
+    );
+  }
+}
+
+export async function getLastSyncedAt(): Promise<string | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM sync_meta WHERE key = ?', 'last_synced_at');
+  return row?.value ?? null;
+}
+
+export async function setLastSyncedAt(isoInstant: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    'INSERT OR REPLACE INTO sync_meta (key, value) VALUES (?, ?)',
+    'last_synced_at',
+    isoInstant,
+  );
 }

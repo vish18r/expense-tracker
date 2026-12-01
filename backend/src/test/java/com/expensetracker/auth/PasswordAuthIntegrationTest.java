@@ -1,9 +1,14 @@
 package com.expensetracker.auth;
 
+
+import com.expensetracker.api.rest.auth.PasswordAuthController;
+import com.expensetracker.core.service.mail.MailService;
+import com.expensetracker.domain.entity.auth.OtpCode;
+import com.expensetracker.domain.repository.auth.OtpCodeRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.expensetracker.auth.dto.LoginRequest;
-import com.expensetracker.auth.dto.RegisterRequest;
-import com.expensetracker.auth.dto.VerifyEmailRequest;
+import com.expensetracker.api.rest.auth.dto.LoginRequest;
+import com.expensetracker.api.rest.auth.dto.RegisterRequest;
+import com.expensetracker.api.rest.auth.dto.VerifyEmailRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;

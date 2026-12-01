@@ -1,16 +1,39 @@
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View, Pressable } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, Text, TextInput, View, Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system/legacy';
 import { clearToken, getServerAddress, isLoggedIn, setServerAddress } from '../api/client';
+import {
+  getNotificationPermissionStatus,
+  requestNotificationPermission,
+  type NotificationPermissionStatus,
+} from '../notifications';
+
+const PROFILE_PHOTO_PATH = FileSystem.documentDirectory + 'profile-photo.jpg';
+
+async function persistProfilePhoto(sourceUri: string): Promise<string> {
+  await FileSystem.copyAsync({ from: sourceUri, to: PROFILE_PHOTO_PATH });
+  return PROFILE_PHOTO_PATH + '?t=' + Date.now();
+}
 
 export default function SettingsScreen() {
   const [serverAddress, setServerAddressInput] = useState('');
   const [loggedIn, setLoggedIn] = useState(false);
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
+  const [notifStatus, setNotifStatus] = useState<NotificationPermissionStatus>('unknown');
 
   const load = useCallback(async () => {
-    const [addr, logged] = await Promise.all([getServerAddress(), isLoggedIn()]);
+    const [addr, logged, notif] = await Promise.all([
+      getServerAddress(),
+      isLoggedIn(),
+      getNotificationPermissionStatus(),
+    ]);
     setServerAddressInput(addr);
     setLoggedIn(logged);
+    setNotifStatus(notif);
+    const info = await FileSystem.getInfoAsync(PROFILE_PHOTO_PATH);
+    setProfilePhoto(info.exists ? PROFILE_PHOTO_PATH + '?t=' + info.modificationTime : null);
   }, []);
 
   useFocusEffect(
@@ -29,8 +52,93 @@ export default function SettingsScreen() {
     router.replace('/login');
   };
 
+  const choosePhotoFromGallery = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission needed', 'Allow photo library access to set a profile photo.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets[0]) {
+      setProfilePhoto(await persistProfilePhoto(result.assets[0].uri));
+    }
+  };
+
+  const takePhoto = async () => {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission needed', 'Allow camera access to take a profile photo.');
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets[0]) {
+      setProfilePhoto(await persistProfilePhoto(result.assets[0].uri));
+    }
+  };
+
+  const removePhoto = async () => {
+    await FileSystem.deleteAsync(PROFILE_PHOTO_PATH, { idempotent: true });
+    setProfilePhoto(null);
+  };
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Text style={styles.sectionTitle}>Profile photo</Text>
+      <View style={styles.avatarRow}>
+        {profilePhoto ? (
+          <Image source={{ uri: profilePhoto }} style={styles.avatar} />
+        ) : (
+          <View style={[styles.avatar, styles.avatarPlaceholder]}>
+            <Text style={styles.avatarPlaceholderText}>No photo</Text>
+          </View>
+        )}
+        <View style={styles.avatarButtons}>
+          <Pressable onPress={takePhoto} style={({ pressed }) => [styles.smallBtn, pressed && styles.pressed]}>
+            <Text style={styles.smallBtnText}>Take photo</Text>
+          </Pressable>
+          <Pressable onPress={choosePhotoFromGallery} style={({ pressed }) => [styles.smallBtn, pressed && styles.pressed]}>
+            <Text style={styles.smallBtnText}>Choose from gallery</Text>
+          </Pressable>
+          {profilePhoto ? (
+            <Pressable onPress={removePhoto} style={({ pressed }) => [styles.smallBtn, pressed && styles.pressed]}>
+              <Text style={styles.removeText}>Remove</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+
+      <Text style={styles.sectionTitle}>Auto-capture PhonePe/UPI payments</Text>
+      <Text style={styles.statusText}>
+        {notifStatus === 'authorized'
+          ? 'Notification access is enabled. Credited/debited amounts from PhonePe will be captured automatically.'
+          : 'Notification access is off. Enable it so the app can read PhonePe payment notifications and suggest entries for credited/debited amounts.'}
+      </Text>
+      {notifStatus !== 'authorized' ? (
+        <Pressable
+          onPress={() => {
+            requestNotificationPermission();
+          }}
+          style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
+        >
+          <Text style={styles.primaryText}>Enable notification access</Text>
+        </Pressable>
+      ) : null}
+      <Pressable
+        onPress={() => router.push('/import-notifications')}
+        style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+      >
+        <Text style={styles.secondaryBtnText}>View captured payments</Text>
+      </Pressable>
+
       <Text style={styles.sectionTitle}>Server</Text>
       <Text style={styles.label}>Server address</Text>
       <TextInput
@@ -100,4 +208,30 @@ const styles = StyleSheet.create({
   },
   dangerText: { color: '#cf222e', fontWeight: '700' },
   pressed: { opacity: 0.7 },
+  avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#eaeef2' },
+  avatarPlaceholder: { alignItems: 'center', justifyContent: 'center' },
+  avatarPlaceholderText: { fontSize: 11, color: '#8b949e' },
+  avatarButtons: { flex: 1, gap: 8 },
+  smallBtn: {
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#d0d7de',
+    alignItems: 'center',
+  },
+  smallBtnText: { color: '#1f6feb', fontWeight: '600', fontSize: 13 },
+  removeText: { color: '#cf222e', fontWeight: '600', fontSize: 13 },
+  secondaryBtn: {
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#d0d7de',
+    marginTop: 8,
+  },
+  secondaryBtnText: { color: '#1f6feb', fontWeight: '700' },
 });

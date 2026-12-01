@@ -1,7 +1,8 @@
-import { memo, useCallback, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { Alert, FlatList, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import {
+  countPendingNotificationCandidates,
   deleteTransaction,
   listTransactions,
   monthSummary,
@@ -9,23 +10,41 @@ import {
   type Transaction,
 } from '../db';
 import { currentMonth, formatMoney, monthLabel, shiftMonth } from '../format';
+import { syncNow } from '../sync';
 
 const EMPTY_SUMMARY: MonthSummary = { income: 0, expense: 0, byCategory: [] };
+const HISTORY_MONTHS_COUNT = 18;
 
 export default function HomeScreen() {
   const [month, setMonth] = useState(currentMonth());
-  const [search, setSearch] = useState('');
   const [items, setItems] = useState<Transaction[]>([]);
   const [summary, setSummary] = useState<MonthSummary>(EMPTY_SUMMARY);
+  const [pendingNotifications, setPendingNotifications] = useState(0);
+  const [monthPickerVisible, setMonthPickerVisible] = useState(false);
+
+  const thisMonth = currentMonth();
+  const isCurrentMonth = month === thisMonth;
+
+  const historyMonths = useMemo(
+    () => Array.from({ length: HISTORY_MONTHS_COUNT }, (_, i) => shiftMonth(thisMonth, -(i + 1))),
+    [thisMonth],
+  );
 
   const load = useCallback(async () => {
-    const [tx, sum] = await Promise.all([
-      listTransactions(month, search),
+    try {
+      await syncNow();
+    } catch {
+      // Sync failures shouldn't block showing the locally-stored data.
+    }
+    const [tx, sum, pending] = await Promise.all([
+      listTransactions(month, ''),
       monthSummary(month),
+      countPendingNotificationCandidates(),
     ]);
     setItems(tx);
     setSummary(sum);
-  }, [month, search]);
+    setPendingNotifications(pending);
+  }, [month]);
 
   // Reload whenever this screen comes into focus (e.g. after saving an entry)
   useFocusEffect(
@@ -51,6 +70,7 @@ export default function HomeScreen() {
   const net = summary.income - summary.expense;
 
   return (
+    <>
     <FlatList
       style={styles.screen}
       contentContainerStyle={styles.content}
@@ -58,15 +78,15 @@ export default function HomeScreen() {
       keyExtractor={(t) => String(t.id)}
       ListHeaderComponent={
         <View>
-          <View style={styles.monthRow}>
-            <Pressable onPress={() => setMonth(shiftMonth(month, -1))} style={styles.navBtn}>
-              <Text style={styles.navText}>‹</Text>
-            </Pressable>
-            <Text style={styles.monthText}>{monthLabel(month)}</Text>
-            <Pressable onPress={() => setMonth(shiftMonth(month, 1))} style={styles.navBtn}>
-              <Text style={styles.navText}>›</Text>
-            </Pressable>
-          </View>
+          <Pressable
+            onPress={() => setMonthPickerVisible(true)}
+            style={({ pressed }) => [styles.monthSelector, pressed && styles.pressed]}
+          >
+            <Text style={styles.monthSelectorText}>
+              {isCurrentMonth ? `This month (${monthLabel(month)})` : monthLabel(month)}
+            </Text>
+            <Text style={styles.monthSelectorChevron}>▾</Text>
+          </Pressable>
 
           <View style={styles.cards}>
             <SummaryCard label="Income" value={formatMoney(summary.income)} color="#1a7f37" />
@@ -96,16 +116,23 @@ export default function HomeScreen() {
             </View>
           )}
 
+          {pendingNotifications > 0 && (
+            <Pressable
+              onPress={() => router.push('/import-notifications')}
+              style={({ pressed }) => [styles.notifBanner, pressed && styles.pressed]}
+            >
+              <Text style={styles.notifBannerText}>
+                {pendingNotifications} payment{pendingNotifications > 1 ? 's' : ''} captured from notifications — tap to review
+              </Text>
+            </Pressable>
+          )}
+
           <View style={styles.toolbar}>
-            <TextInput
-              value={search}
-              onChangeText={setSearch}
-              placeholder="Search note or category"
-              placeholderTextColor="#888"
-              style={styles.search}
-            />
             <Pressable onPress={() => router.push('/dashboard')} style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}>
               <Text style={styles.secondaryText}>Dashboard</Text>
+            </Pressable>
+            <Pressable onPress={() => router.push('/import-sms')} style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}>
+              <Text style={styles.secondaryText}>Import SMS</Text>
             </Pressable>
             <Pressable onPress={() => router.push('/categories')} style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}>
               <Text style={styles.secondaryText}>Categories</Text>
@@ -120,13 +147,57 @@ export default function HomeScreen() {
         </View>
       }
       ListEmptyComponent={
-        <Text style={styles.empty}>
-          {search ? 'No matching entries.' : 'No entries this month. Tap + to add one.'}
-        </Text>
+        <Text style={styles.empty}>No entries this month. Tap + to add one.</Text>
       }
       renderItem={({ item }) => <TransactionRow transaction={item} onDelete={confirmDelete} />}
       keyboardShouldPersistTaps="handled"
     />
+
+    <Modal
+      visible={monthPickerVisible}
+      transparent
+      animationType="fade"
+      onRequestClose={() => setMonthPickerVisible(false)}
+    >
+      <Pressable style={styles.modalBackdrop} onPress={() => setMonthPickerVisible(false)}>
+        <Pressable style={styles.monthPickerCard} onPress={() => {}}>
+          <FlatList
+            data={historyMonths}
+            keyExtractor={(m) => m}
+            ListHeaderComponent={
+              <View>
+                <Pressable
+                  onPress={() => {
+                    setMonth(thisMonth);
+                    setMonthPickerVisible(false);
+                  }}
+                  style={[styles.monthOption, isCurrentMonth && styles.monthOptionActive]}
+                >
+                  <Text style={[styles.monthOptionText, isCurrentMonth && styles.monthOptionTextActive]}>
+                    This month ({monthLabel(thisMonth)})
+                  </Text>
+                </Pressable>
+                <Text style={styles.monthHistoryLabel}>History</Text>
+              </View>
+            }
+            renderItem={({ item }) => (
+              <Pressable
+                onPress={() => {
+                  setMonth(item);
+                  setMonthPickerVisible(false);
+                }}
+                style={[styles.monthOption, month === item && styles.monthOptionActive]}
+              >
+                <Text style={[styles.monthOptionText, month === item && styles.monthOptionTextActive]}>
+                  {monthLabel(item)}
+                </Text>
+              </Pressable>
+            )}
+          />
+        </Pressable>
+      </Pressable>
+    </Modal>
+    </>
   );
 }
 
@@ -143,6 +214,9 @@ const TransactionRow = memo(function TransactionRow({
       onLongPress={() => onDelete(transaction)}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
+      {transaction.receiptUri ? (
+        <Image source={{ uri: transaction.receiptUri }} style={styles.rowThumb} />
+      ) : null}
       <View style={{ flex: 1 }}>
         <Text style={styles.rowTitle}>
           {transaction.category}
@@ -176,10 +250,46 @@ function SummaryCard({ label, value, color }: { label: string; value: string; co
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#f6f8fa' },
   content: { padding: 16 },
-  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  navBtn: { paddingHorizontal: 16, paddingVertical: 4 },
-  navText: { fontSize: 28, color: '#1f6feb' },
-  monthText: { fontSize: 18, fontWeight: '600', color: '#111' },
+  monthSelector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#d0d7de',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 12,
+  },
+  monthSelectorText: { fontSize: 15, fontWeight: '600', color: '#111' },
+  monthSelectorChevron: { fontSize: 14, color: '#57606a' },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  monthPickerCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    width: '100%',
+    maxHeight: '70%',
+    paddingVertical: 8,
+  },
+  monthOption: { paddingHorizontal: 20, paddingVertical: 12 },
+  monthOptionActive: { backgroundColor: '#eaeef2' },
+  monthOptionText: { fontSize: 15, color: '#1f6feb', fontWeight: '600' },
+  monthOptionTextActive: { color: '#111' },
+  monthHistoryLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#57606a',
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 4,
+  },
   cards: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   card: { flex: 1, backgroundColor: '#fff', borderRadius: 12, padding: 12 },
   cardLabel: { fontSize: 12, color: '#57606a' },
@@ -191,17 +301,7 @@ const styles = StyleSheet.create({
   barTrack: { flex: 1, height: 8, backgroundColor: '#eaeef2', borderRadius: 4, overflow: 'hidden' },
   barFill: { height: 8, backgroundColor: '#1f6feb' },
   barValue: { fontSize: 12, color: '#57606a', minWidth: 70, textAlign: 'right' },
-  toolbar: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  search: {
-    flex: 1,
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderColor: '#d0d7de',
-    color: '#111',
-  },
+  toolbar: { flexDirection: 'row', gap: 8, marginBottom: 8, flexWrap: 'wrap' },
   secondaryBtn: {
     backgroundColor: '#fff',
     borderRadius: 10,
@@ -220,6 +320,15 @@ const styles = StyleSheet.create({
   },
   primaryText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   pressed: { opacity: 0.7 },
+  notifBanner: {
+    backgroundColor: '#eef4ff',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#1f6feb',
+  },
+  notifBannerText: { color: '#1f6feb', fontWeight: '600', fontSize: 13 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -228,6 +337,7 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 8,
   },
+  rowThumb: { width: 40, height: 40, borderRadius: 6, marginRight: 10, backgroundColor: '#eaeef2' },
   rowTitle: { fontSize: 15, fontWeight: '600', color: '#111' },
   rowMeta: { fontSize: 12, color: '#57606a', marginTop: 2 },
   rowAmount: { fontSize: 15, fontWeight: '700', marginLeft: 8 },

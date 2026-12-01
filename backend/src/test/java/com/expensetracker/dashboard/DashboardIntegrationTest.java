@@ -1,10 +1,12 @@
 package com.expensetracker.dashboard;
 
+
+import com.expensetracker.api.rest.dashboard.DashboardController;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.expensetracker.category.dto.CategoryRequest;
+import com.expensetracker.api.rest.category.dto.CategoryRequest;
 import com.expensetracker.support.TestUserFactory;
-import com.expensetracker.transaction.dto.TransactionRequest;
+import com.expensetracker.api.rest.transaction.dto.TransactionRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;

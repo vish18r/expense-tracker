@@ -1,10 +1,12 @@
 package com.expensetracker.sync;
 
+
+import com.expensetracker.api.rest.sync.SyncController;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.expensetracker.sync.dto.CategorySyncItem;
-import com.expensetracker.sync.dto.SyncPushRequest;
+import com.expensetracker.api.rest.sync.dto.CategorySyncItem;
+import com.expensetracker.api.rest.sync.dto.SyncPushRequest;
 import com.expensetracker.support.TestUserFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

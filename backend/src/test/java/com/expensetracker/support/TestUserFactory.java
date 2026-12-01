@@ -1,8 +1,8 @@
 package com.expensetracker.support;
 
-import com.expensetracker.auth.JwtService;
-import com.expensetracker.user.User;
-import com.expensetracker.user.UserRepository;
+import com.expensetracker.core.service.auth.JwtService;
+import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.repository.user.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 

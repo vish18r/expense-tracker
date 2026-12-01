@@ -1,6 +1,6 @@
 package com.expensetracker.ws;
 
-import com.expensetracker.auth.JwtService;
+import com.expensetracker.core.service.auth.JwtService;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.http.server.ServletServerHttpRequest;

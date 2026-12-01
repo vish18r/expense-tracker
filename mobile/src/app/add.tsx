@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system/legacy';
+import { scanReceiptForAmount } from '../receiptOcr';
 import {
   deleteTransaction,
   getTransaction,
@@ -10,6 +13,23 @@ import {
   type TxType,
 } from '../db';
 import { PAYMENT_METHODS, todayISO } from '../format';
+
+const RECEIPTS_DIR = FileSystem.documentDirectory + 'receipts/';
+
+async function ensureReceiptsDir() {
+  const info = await FileSystem.getInfoAsync(RECEIPTS_DIR);
+  if (!info.exists) {
+    await FileSystem.makeDirectoryAsync(RECEIPTS_DIR, { intermediates: true });
+  }
+}
+
+async function persistReceiptImage(sourceUri: string): Promise<string> {
+  await ensureReceiptsDir();
+  const extension = sourceUri.split('.').pop()?.split('?')[0] || 'jpg';
+  const destUri = `${RECEIPTS_DIR}${Date.now()}.${extension}`;
+  await FileSystem.copyAsync({ from: sourceUri, to: destUri });
+  return destUri;
+}
 
 export default function AddScreen() {
   const params = useLocalSearchParams<{ id?: string }>();
@@ -22,6 +42,8 @@ export default function AddScreen() {
   const [payment, setPayment] = useState<string>('UPI');
   const [date, setDate] = useState(todayISO());
   const [categories, setCategories] = useState<Category[]>([]);
+  const [receiptUri, setReceiptUri] = useState<string | null>(null);
+  const [scanningReceipt, setScanningReceipt] = useState(false);
   const [error, setError] = useState('');
 
   // Load the entry when editing
@@ -35,6 +57,7 @@ export default function AddScreen() {
       setNote(t.note);
       setPayment(t.payment);
       setDate(t.date);
+      setReceiptUri(t.receiptUri);
     });
   }, [editingId]);
 
@@ -48,6 +71,53 @@ export default function AddScreen() {
     setType(next);
     setCategory('');
   };
+
+  const scanReceiptAndFillAmount = async (uri: string) => {
+    setScanningReceipt(true);
+    try {
+      const detected = await scanReceiptForAmount(uri);
+      if (detected !== null) {
+        setAmount(String(detected));
+      }
+    } catch {
+      // OCR failing shouldn't block attaching the photo; the user can still enter the amount manually.
+    } finally {
+      setScanningReceipt(false);
+    }
+  };
+
+  const pickReceiptFromLibrary = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission needed', 'Allow photo library access to attach a bill screenshot.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets[0]) {
+      const stored = await persistReceiptImage(result.assets[0].uri);
+      setReceiptUri(stored);
+      await scanReceiptAndFillAmount(stored);
+    }
+  };
+
+  const captureReceiptWithCamera = async () => {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission needed', 'Allow camera access to photograph the bill.');
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({ quality: 0.7 });
+    if (!result.canceled && result.assets[0]) {
+      const stored = await persistReceiptImage(result.assets[0].uri);
+      setReceiptUri(stored);
+      await scanReceiptAndFillAmount(stored);
+    }
+  };
+
+  const removeReceipt = () => setReceiptUri(null);
 
   const save = async () => {
     const value = Number(amount);
@@ -71,6 +141,7 @@ export default function AddScreen() {
       note: note.trim(),
       payment,
       date,
+      receiptUri,
     });
     router.back();
   };
@@ -156,6 +227,28 @@ export default function AddScreen() {
         style={styles.input}
       />
 
+      <Text style={styles.label}>Bill / receipt photo (optional)</Text>
+      {receiptUri ? (
+        <View style={styles.receiptPreviewWrap}>
+          <Image source={{ uri: receiptUri }} style={styles.receiptPreview} resizeMode="cover" />
+          {scanningReceipt ? (
+            <Text style={styles.receiptScanningText}>Scanning for amount…</Text>
+          ) : null}
+          <Pressable onPress={removeReceipt} style={styles.receiptRemoveBtn}>
+            <Text style={styles.receiptRemoveText}>Remove</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <View style={styles.receiptButtonsRow}>
+          <Pressable onPress={captureReceiptWithCamera} style={styles.receiptBtn}>
+            <Text style={styles.receiptBtnText}>📷 Take photo</Text>
+          </Pressable>
+          <Pressable onPress={pickReceiptFromLibrary} style={styles.receiptBtn}>
+            <Text style={styles.receiptBtnText}>🖼 Choose from gallery</Text>
+          </Pressable>
+        </View>
+      )}
+
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <Pressable onPress={save} style={styles.saveBtn}>
@@ -204,6 +297,22 @@ const styles = StyleSheet.create({
   chipText: { color: '#333' },
   chipTextActive: { color: '#fff', fontWeight: '600' },
   error: { color: '#cf222e', marginTop: 12 },
+  receiptButtonsRow: { flexDirection: 'row', gap: 10 },
+  receiptBtn: {
+    flex: 1,
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#d0d7de',
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  receiptBtnText: { color: '#333', fontWeight: '600' },
+  receiptPreviewWrap: { alignItems: 'flex-start' },
+  receiptPreview: { width: 140, height: 140, borderRadius: 10, backgroundColor: '#eaeef2' },
+  receiptRemoveBtn: { marginTop: 8 },
+  receiptRemoveText: { color: '#cf222e', fontWeight: '600' },
+  receiptScanningText: { color: '#57606a', fontSize: 12, marginTop: 6 },
   saveBtn: { backgroundColor: '#1f6feb', borderRadius: 10, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
   saveText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   deleteBtn: { alignItems: 'center', paddingVertical: 14, marginTop: 8 },

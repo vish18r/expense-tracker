@@ -90,18 +90,42 @@ export async function verifyOtp(email: string, code: string): Promise<string> {
   return body.token;
 }
 
+export async function sendEmailVerificationCode(email: string): Promise<string> {
+  const body = await apiFetch<{ message: string }>('/api/auth/send-email-code', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+  return body.message;
+}
+
+export async function confirmEmailVerificationCode(email: string, code: string): Promise<string> {
+  const body = await apiFetch<{ message: string }>('/api/auth/confirm-email-code', {
+    method: 'POST',
+    body: JSON.stringify({ email, code }),
+  });
+  return body.message;
+}
+
+export type RegisterOutcome =
+  | { verified: true }
+  | { verified: false; message: string };
+
 export async function register(
   firstName: string,
   lastName: string,
   email: string,
   mobile: string,
   password: string,
-): Promise<string> {
-  const body = await apiFetch<{ message: string }>('/api/auth/register', {
+): Promise<RegisterOutcome> {
+  const body = await apiFetch<{ message?: string; token?: string }>('/api/auth/register', {
     method: 'POST',
     body: JSON.stringify({ firstName, lastName, email, mobile, password }),
   });
-  return body.message;
+  if (body.token) {
+    await setToken(body.token);
+    return { verified: true };
+  }
+  return { verified: false, message: body.message ?? 'A verification code has been sent to your email.' };
 }
 
 export async function verifyEmail(email: string, code: string): Promise<string> {
@@ -147,4 +171,46 @@ export type DashboardResponse = {
 
 export async function fetchDashboard(month: string, months: number): Promise<DashboardResponse> {
   return apiFetch<DashboardResponse>(`/api/dashboard?month=${month}&months=${months}`);
+}
+
+export type SyncCategoryItem = {
+  id: string | null;
+  name: string;
+  type: string;
+  deleted: boolean;
+  updatedAt: string;
+};
+
+export type SyncTransactionItem = {
+  id: string | null;
+  categoryId: string | null;
+  type: string;
+  amount: number;
+  note: string;
+  payment: string;
+  transactionDate: string;
+  deleted: boolean;
+  updatedAt: string;
+};
+
+export type SyncPushResult = { applied: number; skippedDueToConflict: number };
+
+export async function pushSync(
+  categories: SyncCategoryItem[],
+  transactions: SyncTransactionItem[],
+): Promise<SyncPushResult> {
+  return apiFetch<SyncPushResult>('/api/sync/push', {
+    method: 'POST',
+    body: JSON.stringify({ categories, transactions }),
+  });
+}
+
+export type SyncPullResult = {
+  categories: SyncCategoryItem[];
+  transactions: SyncTransactionItem[];
+  serverTime: string;
+};
+
+export async function pullSync(since: string): Promise<SyncPullResult> {
+  return apiFetch<SyncPullResult>(`/api/sync/pull?since=${encodeURIComponent(since)}`);
 }

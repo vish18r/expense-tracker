@@ -2,13 +2,14 @@ import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import PrimaryButton from '../components/PrimaryButton';
-import { requestOtp, verifyEmail } from '../api/client';
+import { verifyEmail } from '../api/client';
 import { colors } from '../theme/colors';
 import { useFontFamily } from '../theme/FontContext';
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
 
+/** Reached only as a fallback when the signup form is submitted without using the Verify popup first. */
 export default function VerifyScreen() {
   const { email } = useLocalSearchParams<{ email: string }>();
   const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(''));
@@ -75,15 +76,7 @@ export default function VerifyScreen() {
   };
 
   const handleResend = async () => {
-    setResending(true);
-    try {
-      await requestOtp(String(email));
-      startCountdown();
-    } catch (e: any) {
-      Alert.alert('Could not resend code', e.message ?? 'Unknown error');
-    } finally {
-      setResending(false);
-    }
+    Alert.alert('Go back and try again', 'Go back to the signup form and submit it again to get a new code.');
   };
 
   return (

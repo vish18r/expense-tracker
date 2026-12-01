@@ -1,7 +1,10 @@
 package com.expensetracker.auth;
 
+
+import com.expensetracker.api.rest.auth.AuthController;
+import com.expensetracker.domain.entity.user.User;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.expensetracker.auth.dto.SignupRequest;
+import com.expensetracker.api.rest.auth.dto.SignupRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
