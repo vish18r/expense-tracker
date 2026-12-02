@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 
 const SERVER_ADDRESS_KEY = 'server_address';
 const TOKEN_KEY = 'auth_token';
-const DEFAULT_SERVER_ADDRESS = 'http://10.0.2.2:8080';
+const DEFAULT_SERVER_ADDRESS = 'https://expense-tracker-backend-7wvj.onrender.com';
 
 export async function getServerAddress(): Promise<string> {
   const stored = await SecureStore.getItemAsync(SERVER_ADDRESS_KEY);
