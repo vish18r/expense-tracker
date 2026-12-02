@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import TextField from './TextField';
 import { colors } from '../theme/colors';
 
@@ -26,7 +27,7 @@ export default function PasswordField({ label, value, onChangeText, error, place
       autoCorrect={false}
       rightElement={
         <Pressable onPress={() => setVisible((v) => !v)} hitSlop={8}>
-          <Text style={{ fontSize: 16, color: colors.helperGrey }}>{visible ? '🙈' : '👁'}</Text>
+          <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.helperGrey} />
         </Pressable>
       }
     />

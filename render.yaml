@@ -1,0 +1,44 @@
+databases:
+  - name: expense-tracker-db
+    plan: free
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: expense-tracker-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # Render's database "connectionString" is in postgres:// form (libpq), not the
+      # jdbc:postgresql:// form Spring needs — set this manually after the DB is created:
+      # take Render's "Internal Database URL" and change "postgres://user:pass@host:port/db"
+      # to "jdbc:postgresql://host:port/db" (drop the embedded user:pass, since those are
+      # supplied separately below).
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        fromDatabase:
+          name: expense-tracker-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: expense-tracker-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRATION_MINUTES
+        value: "1440"
+      - key: MAIL_HOST
+        sync: false
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false

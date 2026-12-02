@@ -1,7 +1,8 @@
 import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { Alert, Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import TextField from '../components/TextField';
+import FadeSlideIn from '../components/FadeSlideIn';
 import PasswordField from '../components/PasswordField';
 import PhoneField from '../components/PhoneField';
 import PrimaryButton from '../components/PrimaryButton';
@@ -173,9 +174,17 @@ export default function SignupScreen() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={[styles.title, { fontFamily: titleFont }]}>Create Account</Text>
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+    >
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <FadeSlideIn>
+        <Text style={[styles.title, { fontFamily: titleFont }]}>Create Account</Text>
+      </FadeSlideIn>
 
+      <FadeSlideIn delay={120}>
       <View style={styles.row}>
         <View style={styles.halfField}>
           <TextField
@@ -252,6 +261,7 @@ export default function SignupScreen() {
           </Text>
         </Text>
       </View>
+      </FadeSlideIn>
 
       <Modal visible={otpVisible} transparent animationType="fade" onRequestClose={handleCancelOtp}>
         <View style={styles.modalBackdrop}>
@@ -301,6 +311,7 @@ export default function SignupScreen() {
         </View>
       </Modal>
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

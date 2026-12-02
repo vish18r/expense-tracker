@@ -215,7 +215,13 @@ const TransactionRow = memo(function TransactionRow({
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       {transaction.receiptUri ? (
-        <Image source={{ uri: transaction.receiptUri }} style={styles.rowThumb} />
+        transaction.receiptUri.toLowerCase().endsWith('.pdf') ? (
+          <View style={[styles.rowThumb, styles.rowThumbPdf]}>
+            <Text style={styles.rowThumbPdfText}>PDF</Text>
+          </View>
+        ) : (
+          <Image source={{ uri: transaction.receiptUri }} style={styles.rowThumb} />
+        )
       ) : null}
       <View style={{ flex: 1 }}>
         <Text style={styles.rowTitle}>
@@ -338,6 +344,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   rowThumb: { width: 40, height: 40, borderRadius: 6, marginRight: 10, backgroundColor: '#eaeef2' },
+  rowThumbPdf: { alignItems: 'center', justifyContent: 'center' },
+  rowThumbPdfText: { fontSize: 9, fontWeight: '700', color: '#57606a' },
   rowTitle: { fontSize: 15, fontWeight: '600', color: '#111' },
   rowMeta: { fontSize: 12, color: '#57606a', marginTop: 2 },
   rowAmount: { fontSize: 15, fontWeight: '700', marginLeft: 8 },

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import TextField from '../components/TextField';
 import PrimaryButton from '../components/PrimaryButton';
@@ -33,7 +33,11 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+    >
       <Text style={[styles.title, { fontFamily: titleFont }]}>Forgot Password</Text>
       <Text style={[styles.subtitle, { fontFamily: regularFont }]}>
         Enter your email or mobile number and we'll send you a reset link.
@@ -59,7 +63,7 @@ export default function ForgotPasswordScreen() {
       <Text style={styles.backLink} onPress={() => router.replace('/login')}>
         Back to login
       </Text>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

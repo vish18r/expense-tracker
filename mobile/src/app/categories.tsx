@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { addCategory, deleteCategory, listCategories, type Category, type TxType } from '../db';
 
@@ -49,7 +49,11 @@ export default function CategoriesScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+    >
       <View style={styles.addBox}>
         <TextInput
           value={name}
@@ -73,6 +77,7 @@ export default function CategoriesScreen() {
         sections={sections}
         keyExtractor={(c) => String(c.id)}
         contentContainerStyle={{ padding: 16, paddingTop: 0 }}
+        keyboardShouldPersistTaps="handled"
         renderSectionHeader={({ section }) => (
           <Text style={styles.sectionTitle}>{section.title}</Text>
         )}
@@ -83,7 +88,7 @@ export default function CategoriesScreen() {
           </Pressable>
         )}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

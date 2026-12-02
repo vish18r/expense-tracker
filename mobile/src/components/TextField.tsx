@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.charcoal,
   },
-  inputWithRightElement: { paddingRight: 56 },
-  rightElement: { position: 'absolute', right: 14 },
+  inputWithRightElement: { paddingRight: 38 },
+  rightElement: { position: 'absolute', right: 10 },
   error: { fontSize: 12, color: colors.red, marginTop: 4 },
 });

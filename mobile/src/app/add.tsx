@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import * as FileSystem from 'expo-file-system/legacy';
-import { scanReceiptForAmount } from '../receiptOcr';
+import { scanReceipt } from '../receiptOcr';
+import { persistReceiptFile } from '../receiptStorage';
 import {
   deleteTransaction,
   getTransaction,
@@ -14,35 +14,27 @@ import {
 } from '../db';
 import { PAYMENT_METHODS, todayISO } from '../format';
 
-const RECEIPTS_DIR = FileSystem.documentDirectory + 'receipts/';
-
-async function ensureReceiptsDir() {
-  const info = await FileSystem.getInfoAsync(RECEIPTS_DIR);
-  if (!info.exists) {
-    await FileSystem.makeDirectoryAsync(RECEIPTS_DIR, { intermediates: true });
-  }
-}
-
-async function persistReceiptImage(sourceUri: string): Promise<string> {
-  await ensureReceiptsDir();
-  const extension = sourceUri.split('.').pop()?.split('?')[0] || 'jpg';
-  const destUri = `${RECEIPTS_DIR}${Date.now()}.${extension}`;
-  await FileSystem.copyAsync({ from: sourceUri, to: destUri });
-  return destUri;
+function isPdf(uri: string): boolean {
+  return uri.split('.').pop()?.split('?')[0]?.toLowerCase() === 'pdf';
 }
 
 export default function AddScreen() {
-  const params = useLocalSearchParams<{ id?: string }>();
+  const params = useLocalSearchParams<{
+    id?: string;
+    prefillReceiptUri?: string;
+    prefillAmount?: string;
+    prefillNote?: string;
+  }>();
   const editingId = params.id ? Number(params.id) : undefined;
 
   const [type, setType] = useState<TxType>('expense');
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(params.prefillAmount ?? '');
   const [category, setCategory] = useState('');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(params.prefillNote ?? '');
   const [payment, setPayment] = useState<string>('UPI');
   const [date, setDate] = useState(todayISO());
   const [categories, setCategories] = useState<Category[]>([]);
-  const [receiptUri, setReceiptUri] = useState<string | null>(null);
+  const [receiptUri, setReceiptUri] = useState<string | null>(params.prefillReceiptUri ?? null);
   const [scanningReceipt, setScanningReceipt] = useState(false);
   const [error, setError] = useState('');
 
@@ -72,15 +64,18 @@ export default function AddScreen() {
     setCategory('');
   };
 
-  const scanReceiptAndFillAmount = async (uri: string) => {
+  const scanReceiptAndFillFields = async (uri: string) => {
     setScanningReceipt(true);
     try {
-      const detected = await scanReceiptForAmount(uri);
-      if (detected !== null) {
-        setAmount(String(detected));
+      const { amount: detectedAmount, merchant } = await scanReceipt(uri);
+      if (detectedAmount !== null) {
+        setAmount(String(detectedAmount));
+      }
+      if (merchant) {
+        setNote((prev) => (prev.trim() ? prev : merchant));
       }
     } catch {
-      // OCR failing shouldn't block attaching the photo; the user can still enter the amount manually.
+      // OCR failing shouldn't block attaching the photo; the user can still enter the details manually.
     } finally {
       setScanningReceipt(false);
     }
@@ -97,9 +92,9 @@ export default function AddScreen() {
       quality: 0.7,
     });
     if (!result.canceled && result.assets[0]) {
-      const stored = await persistReceiptImage(result.assets[0].uri);
+      const stored = await persistReceiptFile(result.assets[0].uri);
       setReceiptUri(stored);
-      await scanReceiptAndFillAmount(stored);
+      await scanReceiptAndFillFields(stored);
     }
   };
 
@@ -111,9 +106,9 @@ export default function AddScreen() {
     }
     const result = await ImagePicker.launchCameraAsync({ quality: 0.7 });
     if (!result.canceled && result.assets[0]) {
-      const stored = await persistReceiptImage(result.assets[0].uri);
+      const stored = await persistReceiptFile(result.assets[0].uri);
       setReceiptUri(stored);
-      await scanReceiptAndFillAmount(stored);
+      await scanReceiptAndFillFields(stored);
     }
   };
 
@@ -162,6 +157,11 @@ export default function AddScreen() {
   };
 
   return (
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+    >
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.segment}>
         {(['expense', 'income'] as TxType[]).map((t) => (
@@ -227,10 +227,16 @@ export default function AddScreen() {
         style={styles.input}
       />
 
-      <Text style={styles.label}>Bill / receipt photo (optional)</Text>
+      <Text style={styles.label}>Bill / receipt (optional)</Text>
       {receiptUri ? (
         <View style={styles.receiptPreviewWrap}>
-          <Image source={{ uri: receiptUri }} style={styles.receiptPreview} resizeMode="cover" />
+          {isPdf(receiptUri) ? (
+            <View style={[styles.receiptPreview, styles.receiptPdfPlaceholder]}>
+              <Text style={styles.receiptPdfText}>📄 PDF attached</Text>
+            </View>
+          ) : (
+            <Image source={{ uri: receiptUri }} style={styles.receiptPreview} resizeMode="cover" />
+          )}
           {scanningReceipt ? (
             <Text style={styles.receiptScanningText}>Scanning for amount…</Text>
           ) : null}
@@ -261,6 +267,7 @@ export default function AddScreen() {
         </Pressable>
       ) : null}
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -310,6 +317,8 @@ const styles = StyleSheet.create({
   receiptBtnText: { color: '#333', fontWeight: '600' },
   receiptPreviewWrap: { alignItems: 'flex-start' },
   receiptPreview: { width: 140, height: 140, borderRadius: 10, backgroundColor: '#eaeef2' },
+  receiptPdfPlaceholder: { alignItems: 'center', justifyContent: 'center' },
+  receiptPdfText: { fontSize: 13, color: '#57606a', textAlign: 'center' },
   receiptRemoveBtn: { marginTop: 8 },
   receiptRemoveText: { color: '#cf222e', fontWeight: '600' },
   receiptScanningText: { color: '#57606a', fontSize: 12, marginTop: 6 },

@@ -12,6 +12,7 @@ import {
   upsertTransactionFromServer,
   type TxType,
 } from './db';
+import { guessMimeTypeFromUri, readReceiptFileAsBase64, writeReceiptFileFromBase64 } from './receiptStorage';
 
 function toIso(ms: number): string {
   return new Date(ms || Date.now()).toISOString();
@@ -34,6 +35,18 @@ async function push(): Promise<void> {
   for (const t of dirtyTransactions) {
     const categoryUuid =
       categoryUuidByLocalName.get(`${t.type}:${t.category}`) ?? (await getCategoryUuidByName(t.category, t.type));
+
+    let receiptData: string | null = null;
+    let receiptMimeType: string | null = null;
+    if (t.receiptUri) {
+      try {
+        receiptData = await readReceiptFileAsBase64(t.receiptUri);
+        receiptMimeType = guessMimeTypeFromUri(t.receiptUri);
+      } catch {
+        // Local file may have been removed; sync the rest of the record without its receipt.
+      }
+    }
+
     transactionItems.push({
       id: t.uuid,
       categoryId: categoryUuid ?? null,
@@ -44,6 +57,8 @@ async function push(): Promise<void> {
       transactionDate: t.date,
       deleted: t.deleted === 1,
       updatedAt: toIso(t.updated_at),
+      receiptData,
+      receiptMimeType,
     });
   }
 
@@ -70,6 +85,16 @@ async function pull(): Promise<void> {
   for (const t of result.transactions) {
     if (!t.id) continue;
     const category = t.categoryId ? await getCategoryNameByUuid(t.categoryId) : null;
+
+    let receiptUri: string | null = null;
+    if (t.receiptData) {
+      try {
+        receiptUri = await writeReceiptFileFromBase64(t.receiptData, t.receiptMimeType);
+      } catch {
+        // Keep the rest of the pulled record even if the receipt itself fails to write locally.
+      }
+    }
+
     await upsertTransactionFromServer({
       uuid: t.id,
       category: category?.name ?? 'Other',
@@ -80,6 +105,7 @@ async function pull(): Promise<void> {
       date: t.transactionDate,
       deleted: t.deleted,
       updatedAt: Date.parse(t.updatedAt),
+      receiptUri,
     });
   }
 

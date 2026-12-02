@@ -1,0 +1,173 @@
+import { useCallback, useState } from 'react';
+import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import * as FileSystem from 'expo-file-system/legacy';
+import { clearToken, fetchMe, isLoggedIn, type MeResponse } from '../api/client';
+import { countPendingNotificationCandidates } from '../db';
+
+const PROFILE_PHOTO_PATH = FileSystem.documentDirectory + 'profile-photo.jpg';
+
+export function AppHeaderTitle() {
+  return (
+    <View style={styles.titleRow}>
+      <Image source={require('../../assets/header-logo.png')} style={styles.logo} />
+      <Text style={styles.titleText}>Expense Tracker</Text>
+    </View>
+  );
+}
+
+export function AppHeaderRight() {
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [me, setMe] = useState<MeResponse | null>(null);
+  const [loggedIn, setLoggedIn] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      FileSystem.getInfoAsync(PROFILE_PHOTO_PATH).then((info) => {
+        setProfilePhoto(info.exists ? PROFILE_PHOTO_PATH + '?t=' + info.modificationTime : null);
+      });
+      countPendingNotificationCandidates().then(setPendingCount);
+      isLoggedIn().then(setLoggedIn);
+    }, []),
+  );
+
+  const openMenu = async () => {
+    setMenuVisible(true);
+    if (await isLoggedIn()) {
+      try {
+        setMe(await fetchMe());
+      } catch {
+        setMe(null);
+      }
+    }
+  };
+
+  const handleLogout = async () => {
+    setMenuVisible(false);
+    await clearToken();
+    router.replace('/login');
+  };
+
+  const goToSettings = () => {
+    setMenuVisible(false);
+    router.push('/settings');
+  };
+
+  return (
+    <View style={styles.rightRow}>
+      <Pressable onPress={() => router.push('/import-notifications')} style={styles.bellWrap}>
+        <Text style={styles.bellIcon}>🔔</Text>
+        {pendingCount > 0 ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{pendingCount > 9 ? '9+' : pendingCount}</Text>
+          </View>
+        ) : null}
+      </Pressable>
+      <Pressable onPress={openMenu}>
+        {profilePhoto ? (
+          <Image source={{ uri: profilePhoto }} style={styles.avatar} />
+        ) : (
+          <View style={[styles.avatar, styles.avatarPlaceholder]}>
+            <Text style={styles.avatarPlaceholderText}>👤</Text>
+          </View>
+        )}
+      </Pressable>
+
+      <Modal visible={menuVisible} transparent animationType="fade" onRequestClose={() => setMenuVisible(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setMenuVisible(false)}>
+          <View style={styles.menuCard}>
+            {loggedIn ? (
+              me ? (
+                <View style={styles.profileBlock}>
+                  <Text style={styles.profileName}>
+                    {me.firstName} {me.lastName}
+                  </Text>
+                  <Text style={styles.profileDetail}>{me.phoneNumber}</Text>
+                  <Text style={styles.profileDetail}>{me.email}</Text>
+                </View>
+              ) : (
+                <View style={styles.profileBlock}>
+                  <Text style={styles.profileDetail}>Loading profile…</Text>
+                </View>
+              )
+            ) : (
+              <View style={styles.profileBlock}>
+                <Text style={styles.profileDetail}>Not logged in</Text>
+              </View>
+            )}
+
+            <View style={styles.menuDivider} />
+
+            <Pressable onPress={goToSettings} style={styles.menuItem}>
+              <Text style={styles.menuItemText}>View Profile / Settings</Text>
+            </Pressable>
+
+            {loggedIn ? (
+              <Pressable onPress={handleLogout} style={styles.menuItem}>
+                <Text style={[styles.menuItemText, styles.menuItemDanger]}>Log out</Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                onPress={() => {
+                  setMenuVisible(false);
+                  router.push('/login');
+                }}
+                style={styles.menuItem}
+              >
+                <Text style={styles.menuItemText}>Log in</Text>
+              </Pressable>
+            )}
+          </View>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  logo: { width: 26, height: 26 },
+  titleText: { fontSize: 17, fontWeight: '700', color: '#111' },
+  rightRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginRight: 12 },
+  bellWrap: { position: 'relative' },
+  bellIcon: { fontSize: 20 },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -6,
+    backgroundColor: '#cf222e',
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { color: '#fff', fontSize: 9, fontWeight: '700' },
+  avatar: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#eaeef2' },
+  avatarPlaceholder: { alignItems: 'center', justifyContent: 'center' },
+  avatarPlaceholderText: { fontSize: 14 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.15)', alignItems: 'flex-end' },
+  menuCard: {
+    marginTop: 56,
+    marginRight: 12,
+    width: 230,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    paddingVertical: 10,
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  profileBlock: { paddingHorizontal: 16, paddingVertical: 6 },
+  profileName: { fontSize: 15, fontWeight: '700', color: '#1f6feb', marginBottom: 2 },
+  profileDetail: { fontSize: 12, color: '#57606a' },
+  menuDivider: { height: 1, backgroundColor: '#eaeef2', marginVertical: 8 },
+  menuItem: { paddingHorizontal: 16, paddingVertical: 10 },
+  menuItemText: { fontSize: 14, color: '#111', fontWeight: '600' },
+  menuItemDanger: { color: '#cf222e' },
+});

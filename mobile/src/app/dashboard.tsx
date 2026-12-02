@@ -1,9 +1,14 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
 import { monthlyTrend, monthSummary, type MonthTotals, type MonthSummary } from '../db';
 import { currentMonth, formatMoney, monthLabel, shiftMonth } from '../format';
 import { fetchDashboard, isLoggedIn, type DashboardResponse } from '../api/client';
+import { scanReceipt } from '../receiptOcr';
+import { persistReceiptFile } from '../receiptStorage';
+import FadeSlideIn from '../components/FadeSlideIn';
 
 const MONTHS_SHOWN = 6;
 const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -28,6 +33,7 @@ export default function DashboardScreen() {
   const [net, setNet] = useState(0);
   const [savingsRate, setSavingsRate] = useState<number | null>(null);
   const [avgDaily, setAvgDaily] = useState(0);
+  const [scanningBill, setScanningBill] = useState(false);
 
   const loadOffline = useCallback(async () => {
     const months = Array.from({ length: MONTHS_SHOWN }, (_, i) =>
@@ -84,8 +90,51 @@ export default function DashboardScreen() {
 
   const maxBar = Math.max(1, ...trend.flatMap((t) => [t.income, t.expense]));
 
+  const scanAndOpenAddEntry = async (fileUri: string) => {
+    setScanningBill(true);
+    try {
+      const stored = await persistReceiptFile(fileUri);
+      const { amount, merchant } = await scanReceipt(stored);
+      router.push({
+        pathname: '/add',
+        params: {
+          prefillReceiptUri: stored,
+          ...(amount !== null ? { prefillAmount: String(amount) } : {}),
+          ...(merchant ? { prefillNote: merchant } : {}),
+        },
+      });
+    } catch (e: any) {
+      Alert.alert('Could not scan bill', e.message ?? 'Unknown error');
+    } finally {
+      setScanningBill(false);
+    }
+  };
+
+  const uploadBillImage = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission needed', 'Allow photo library access to upload a bill image.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets[0]) {
+      await scanAndOpenAddEntry(result.assets[0].uri);
+    }
+  };
+
+  const uploadBillPdf = async () => {
+    const result = await DocumentPicker.getDocumentAsync({ type: 'application/pdf' });
+    if (!result.canceled && result.assets[0]) {
+      await scanAndOpenAddEntry(result.assets[0].uri);
+    }
+  };
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <FadeSlideIn>
       <View style={styles.monthRow}>
         <Pressable onPress={() => setMonth(shiftMonth(month, -1))} style={styles.navBtn}>
           <Text style={styles.navText}>‹</Text>
@@ -113,6 +162,36 @@ export default function DashboardScreen() {
           <Text style={styles.toolbarBtnText}>Settings</Text>
         </Pressable>
       </View>
+      </FadeSlideIn>
+
+      <FadeSlideIn delay={90}>
+      <View style={styles.panel}>
+        <Text style={styles.panelTitle}>Upload a bill</Text>
+        <Text style={styles.muted}>Scan an image or PDF bill and open a pre-filled entry.</Text>
+        <View style={[styles.toolbar, { marginTop: 10, marginBottom: 0 }]}>
+          <Pressable
+            onPress={uploadBillImage}
+            disabled={scanningBill}
+            style={({ pressed }) => [styles.toolbarBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.toolbarBtnText}>🖼 Upload image</Text>
+          </Pressable>
+          <Pressable
+            onPress={uploadBillPdf}
+            disabled={scanningBill}
+            style={({ pressed }) => [styles.toolbarBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.toolbarBtnText}>📄 Upload PDF</Text>
+          </Pressable>
+        </View>
+        {scanningBill ? (
+          <View style={styles.scanningRow}>
+            <ActivityIndicator size="small" />
+            <Text style={styles.muted}>Scanning bill…</Text>
+          </View>
+        ) : null}
+      </View>
+      </FadeSlideIn>
 
       {mode === 'sync-error' && (
         <View style={styles.errorPanel}>
@@ -123,6 +202,7 @@ export default function DashboardScreen() {
         </View>
       )}
 
+      <FadeSlideIn delay={180}>
       <View style={styles.kpiRow}>
         <Kpi label="Net savings" value={formatMoney(net)} color={net >= 0 ? '#1a7f37' : '#cf222e'} />
         <Kpi
@@ -135,7 +215,9 @@ export default function DashboardScreen() {
         <Kpi label="Avg. daily spend" value={formatMoney(Math.round(avgDaily))} color="#111" />
         <Kpi label="Total spent" value={formatMoney(summary.expense)} color="#cf222e" />
       </View>
+      </FadeSlideIn>
 
+      <FadeSlideIn delay={260}>
       <View style={styles.panel}>
         <Text style={styles.panelTitle}>Last {MONTHS_SHOWN} months</Text>
         <View style={styles.legend}>
@@ -160,7 +242,9 @@ export default function DashboardScreen() {
           })}
         </View>
       </View>
+      </FadeSlideIn>
 
+      <FadeSlideIn delay={320}>
       <View style={styles.panel}>
         <Text style={styles.panelTitle}>Where the money went</Text>
         {summary.byCategory.length === 0 ? (
@@ -184,6 +268,7 @@ export default function DashboardScreen() {
           })
         )}
       </View>
+      </FadeSlideIn>
     </ScrollView>
   );
 }
@@ -267,4 +352,5 @@ const styles = StyleSheet.create({
   catValue: { fontSize: 12, color: '#57606a' },
   barTrack: { height: 8, backgroundColor: '#eaeef2', borderRadius: 4, overflow: 'hidden' },
   barFill: { height: 8, backgroundColor: '#1f6feb' },
+  scanningRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
 });

@@ -90,7 +90,8 @@ public class SyncService {
                 .findByUserIdAndUpdatedAtAfter(userId, since).stream()
                 .map(t -> new TransactionSyncItem(
                         t.getId(), t.getCategoryId(), t.getType(), t.getAmount(), t.getNote(), t.getPayment(),
-                        t.getTransactionDate(), t.isDeleted(), t.getUpdatedAt()
+                        t.getTransactionDate(), t.isDeleted(), t.getUpdatedAt(),
+                        t.getReceiptData(), t.getReceiptMimeType()
                 ))
                 .toList();
 
@@ -163,6 +164,7 @@ public class SyncService {
                 transaction.setNote(item.note());
                 transaction.setPayment(item.payment());
                 transaction.setTransactionDate(item.transactionDate());
+                transaction.setReceipt(item.receiptData(), item.receiptMimeType());
             }
             transactionRepository.save(transaction);
             return true;
@@ -173,10 +175,12 @@ public class SyncService {
         }
 
         UUID newId = item.id() != null ? item.id() : UUID.randomUUID();
-        transactionRepository.save(new Transaction(
+        Transaction transaction = new Transaction(
                 newId, userId, item.categoryId(), item.type(), item.amount(), item.note(), item.payment(),
                 item.transactionDate()
-        ));
+        );
+        transaction.setReceipt(item.receiptData(), item.receiptMimeType());
+        transactionRepository.save(transaction);
         return true;
     }
 

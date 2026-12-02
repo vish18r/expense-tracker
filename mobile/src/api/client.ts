@@ -169,6 +169,20 @@ export type DashboardResponse = {
   trend: DashboardTrendItem[];
 };
 
+export type MeResponse = {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  phoneNumber: string;
+  createdAt: string;
+  verified: boolean;
+};
+
+export async function fetchMe(): Promise<MeResponse> {
+  return apiFetch<MeResponse>('/api/auth/me');
+}
+
 export async function fetchDashboard(month: string, months: number): Promise<DashboardResponse> {
   return apiFetch<DashboardResponse>(`/api/dashboard?month=${month}&months=${months}`);
 }
@@ -191,6 +205,8 @@ export type SyncTransactionItem = {
   transactionDate: string;
   deleted: boolean;
   updatedAt: string;
+  receiptData: string | null;
+  receiptMimeType: string | null;
 };
 
 export type SyncPushResult = { applied: number; skippedDueToConflict: number };

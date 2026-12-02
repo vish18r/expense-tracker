@@ -18,6 +18,8 @@ public record TransactionSyncItem(
         String payment,
         LocalDate transactionDate,
         boolean deleted,
-        Instant updatedAt
+        Instant updatedAt,
+        String receiptData,
+        String receiptMimeType
 ) {
 }

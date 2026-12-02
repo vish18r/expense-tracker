@@ -1,5 +1,5 @@
 import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import PrimaryButton from '../components/PrimaryButton';
 import { verifyEmail } from '../api/client';
@@ -80,7 +80,11 @@ export default function VerifyScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+    >
       <Text style={[styles.title, { fontFamily: titleFont }]}>Verify Email</Text>
       <Text style={[styles.subtitle, { fontFamily: regularFont }]}>
         Enter the 6-digit code sent to {email}
@@ -116,7 +120,7 @@ export default function VerifyScreen() {
           </Text>
         )}
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

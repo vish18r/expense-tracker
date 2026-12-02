@@ -385,6 +385,7 @@ export type SyncTransactionRow = {
   date: string;
   deleted: number;
   updated_at: number;
+  receiptUri: string | null;
 };
 
 export async function getDirtyCategories(): Promise<SyncCategoryRow[]> {
@@ -397,7 +398,7 @@ export async function getDirtyCategories(): Promise<SyncCategoryRow[]> {
 export async function getDirtyTransactions(): Promise<SyncTransactionRow[]> {
   const db = await getDb();
   return db.getAllAsync<SyncTransactionRow>(
-    'SELECT id, uuid, type, amount, category, note, payment, date, deleted, updated_at FROM transactions WHERE dirty = 1',
+    'SELECT id, uuid, type, amount, category, note, payment, date, deleted, updated_at, receiptUri FROM transactions WHERE dirty = 1',
   );
 }
 
@@ -477,6 +478,7 @@ export async function upsertTransactionFromServer(t: {
   date: string;
   deleted: boolean;
   updatedAt: number;
+  receiptUri: string | null;
 }): Promise<void> {
   const db = await getDb();
   const existing = await db.getFirstAsync<{ id: number; updated_at: number }>(
@@ -487,7 +489,7 @@ export async function upsertTransactionFromServer(t: {
     if (t.updatedAt <= existing.updated_at) return;
     await db.runAsync(
       `UPDATE transactions
-       SET type = ?, amount = ?, category = ?, note = ?, payment = ?, date = ?, deleted = ?, updated_at = ?, dirty = 0
+       SET type = ?, amount = ?, category = ?, note = ?, payment = ?, date = ?, deleted = ?, updated_at = ?, dirty = 0, receiptUri = ?
        WHERE id = ?`,
       t.type,
       t.amount,
@@ -497,18 +499,20 @@ export async function upsertTransactionFromServer(t: {
       t.date,
       t.deleted ? 1 : 0,
       t.updatedAt,
+      t.receiptUri,
       existing.id,
     );
   } else {
     await db.runAsync(
       `INSERT INTO transactions (type, amount, category, note, payment, date, receiptUri, uuid, updated_at, dirty, deleted)
-       VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, 0, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
       t.type,
       t.amount,
       t.category,
       t.note,
       t.payment,
       t.date,
+      t.receiptUri,
       t.uuid,
       t.updatedAt,
       t.deleted ? 1 : 0,

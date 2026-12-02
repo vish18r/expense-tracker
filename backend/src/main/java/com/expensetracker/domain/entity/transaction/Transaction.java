@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
@@ -52,6 +53,12 @@ public class Transaction {
 
     @Column(nullable = false)
     private boolean deleted;
+
+    @Lob
+    @Column(columnDefinition = "TEXT")
+    private String receiptData;
+
+    private String receiptMimeType;
 
     protected Transaction() {
     }
@@ -152,6 +159,24 @@ public class Transaction {
 
     public boolean isDeleted() {
         return deleted;
+    }
+
+    public String getReceiptData() {
+        return receiptData;
+    }
+
+    public String getReceiptMimeType() {
+        return receiptMimeType;
+    }
+
+    /**
+     * Stores the receipt's content (base64-encoded) and MIME type, so the attached bill/receipt
+     * file itself is synced and kept server-side, not just its local-device file path.
+     */
+    public void setReceipt(String receiptData, String receiptMimeType) {
+        this.receiptData = receiptData;
+        this.receiptMimeType = receiptMimeType;
+        touch();
     }
 
     /**
