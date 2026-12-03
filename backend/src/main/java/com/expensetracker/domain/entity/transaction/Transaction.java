@@ -19,7 +19,8 @@ import java.util.UUID;
 @Entity
 @Table(name = "transactions", indexes = {
         @Index(name = "idx_transactions_user_id", columnList = "userId"),
-        @Index(name = "idx_transactions_user_date", columnList = "userId,transactionDate")
+        @Index(name = "idx_transactions_user_date", columnList = "userId,transactionDate"),
+        @Index(name = "idx_transactions_user_updated_at", columnList = "userId,updatedAt")
 })
 public class Transaction {
 

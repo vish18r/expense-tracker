@@ -15,7 +15,8 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "categories", indexes = {
-        @Index(name = "idx_categories_user_id", columnList = "userId")
+        @Index(name = "idx_categories_user_id", columnList = "userId"),
+        @Index(name = "idx_categories_user_updated_at", columnList = "userId,updatedAt")
 })
 public class Category {
 
