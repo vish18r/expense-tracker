@@ -45,7 +45,8 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/auth/signup", "/api/auth/request-otp", "/api/auth/verify-otp",
                                 "/api/auth/register", "/api/auth/verify-email", "/api/auth/login",
-                                "/api/auth/forgot-password", "/api/auth/send-email-code", "/api/auth/confirm-email-code"
+                                "/api/auth/forgot-password", "/api/auth/send-email-code", "/api/auth/confirm-email-code",
+                                "/api/health"
                         ).permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
                         .anyRequest().authenticated()

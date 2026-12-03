@@ -232,7 +232,7 @@ have anticipated.
 
 - `SecurityConfig`: stateless sessions, CSRF disabled, an explicit `permitAll()` allow-list
   (`/api/auth/signup`, `/request-otp`, `/verify-otp`, `/register`, `/verify-email`, `/login`, `/forgot-password`,
-  `/send-email-code`, `/confirm-email-code`, `/h2-console/**`), `anyRequest().authenticated()` for everything else.
+  `/send-email-code`, `/confirm-email-code`, `/api/health`, `/h2-console/**`), `anyRequest().authenticated()` for everything else.
   **New public endpoints must be added to this list explicitly** — nothing is public by accident.
 - `JwtAuthenticationFilter` runs before `UsernamePasswordAuthenticationFilter`; JWTs are generated/validated by
   `JwtService` (`core.service.auth`).
