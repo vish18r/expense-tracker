@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -7,6 +7,14 @@ import { clearToken, fetchMe, isLoggedIn, type MeResponse } from '../api/client'
 import { countPendingNotificationCandidates } from '../db';
 
 const PROFILE_PHOTO_PATH = FileSystem.documentDirectory + 'profile-photo.jpg';
+const DRAWER_WIDTH = 260;
+
+const DRAWER_ITEMS: { label: string; icon: keyof typeof Ionicons.glyphMap; path: '/home' | '/dashboard' | '/categories' | '/import-sms' }[] = [
+  { label: 'Home', icon: 'home-outline', path: '/home' },
+  { label: 'Dashboard', icon: 'grid-outline', path: '/dashboard' },
+  { label: 'Categories', icon: 'pricetags-outline', path: '/categories' },
+  { label: 'Import from SMS', icon: 'chatbox-ellipses-outline', path: '/import-sms' },
+];
 
 export function AppHeaderTitle() {
   return (
@@ -14,6 +22,52 @@ export function AppHeaderTitle() {
       <Image source={require('../../assets/header-logo.png')} style={styles.logo} />
       <Text style={styles.titleText}>Expense Tracker</Text>
     </View>
+  );
+}
+
+export function AppHeaderLeft() {
+  const [drawerVisible, setDrawerVisible] = useState(false);
+  const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
+
+  useEffect(() => {
+    Animated.timing(slideAnim, {
+      toValue: drawerVisible ? 0 : -DRAWER_WIDTH,
+      duration: 240,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [drawerVisible, slideAnim]);
+
+  const goTo = (path: (typeof DRAWER_ITEMS)[number]['path']) => {
+    setDrawerVisible(false);
+    router.push(path);
+  };
+
+  return (
+    <>
+      <Pressable onPress={() => setDrawerVisible(true)} style={styles.hamburgerWrap} hitSlop={10}>
+        <Ionicons name="menu" size={24} color="#1f2328" />
+      </Pressable>
+
+      <Modal visible={drawerVisible} transparent animationType="none" onRequestClose={() => setDrawerVisible(false)}>
+        <Pressable style={styles.drawerBackdrop} onPress={() => setDrawerVisible(false)}>
+          <Animated.View style={[styles.drawerPanel, { transform: [{ translateX: slideAnim }] }]}>
+            <Pressable onStartShouldSetResponder={() => true}>
+              <View style={styles.drawerHeader}>
+                <Image source={require('../../assets/header-logo.png')} style={styles.drawerLogo} />
+                <Text style={styles.drawerTitle}>Expense Tracker</Text>
+              </View>
+              {DRAWER_ITEMS.map((item) => (
+                <Pressable key={item.path} onPress={() => goTo(item.path)} style={styles.drawerItem}>
+                  <Ionicons name={item.icon} size={20} color="#1f6feb" />
+                  <Text style={styles.drawerItemText}>{item.label}</Text>
+                </Pressable>
+              ))}
+            </Pressable>
+          </Animated.View>
+        </Pressable>
+      </Modal>
+    </>
   );
 }
 
@@ -139,6 +193,41 @@ export function AppHeaderRight() {
 }
 
 const styles = StyleSheet.create({
+  hamburgerWrap: { marginLeft: 12, padding: 2 },
+  drawerBackdrop: { flex: 1, flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.25)' },
+  drawerPanel: {
+    width: DRAWER_WIDTH,
+    height: '100%',
+    backgroundColor: '#fff',
+    paddingTop: 56,
+    paddingHorizontal: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    shadowOffset: { width: 2, height: 0 },
+    elevation: 10,
+  },
+  drawerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingBottom: 16,
+    marginBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eaeef2',
+  },
+  drawerLogo: { width: 28, height: 28 },
+  drawerTitle: { fontSize: 16, fontWeight: '700', color: '#111' },
+  drawerItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    borderRadius: 8,
+  },
+  drawerItemText: { fontSize: 15, fontWeight: '600', color: '#1f2328' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   logo: { width: 26, height: 26 },
   titleText: { fontSize: 17, fontWeight: '700', color: '#111' },

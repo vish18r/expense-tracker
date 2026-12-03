@@ -8,7 +8,7 @@ import {
   Poppins_700Bold,
 } from '@expo-google-fonts/poppins';
 import { FontLoadedContext } from '../theme/FontContext';
-import { AppHeaderRight, AppHeaderTitle } from '../components/AppHeader';
+import { AppHeaderLeft, AppHeaderRight, AppHeaderTitle } from '../components/AppHeader';
 
 export default function RootLayout() {
   // Falls back to the system font automatically if Poppins fails to load (fontsLoaded stays false).
@@ -38,6 +38,7 @@ export default function RootLayout() {
           name="home"
           options={{
             headerTitle: AppHeaderTitle,
+            headerLeft: AppHeaderLeft,
             headerRight: AppHeaderRight,
             animation: 'fade',
           }}
@@ -48,6 +49,7 @@ export default function RootLayout() {
           name="dashboard"
           options={{
             headerTitle: AppHeaderTitle,
+            headerLeft: AppHeaderLeft,
             headerRight: AppHeaderRight,
             animation: 'fade',
           }}
