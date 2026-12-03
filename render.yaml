@@ -32,13 +32,10 @@ services:
         generateValue: true
       - key: JWT_EXPIRATION_MINUTES
         value: "1440"
-      - key: MAIL_HOST
-        sync: false
-      - key: MAIL_PORT
-        value: "587"
-      - key: MAIL_USERNAME
-        sync: false
-      - key: MAIL_PASSWORD
+      # Render's free plan blocks outbound SMTP entirely, so mail goes through Brevo's
+      # HTTP API (port 443) instead of Gmail SMTP. Get a key at brevo.com -> Settings ->
+      # SMTP & API -> API Keys.
+      - key: BREVO_API_KEY
         sync: false
       - key: MAIL_FROM
         sync: false

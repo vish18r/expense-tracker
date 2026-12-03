@@ -73,7 +73,7 @@ public record RegisterResult(boolean isAlreadyExists, boolean isRateLimited, Str
 ```
 
 The controller inspects the result and picks the HTTP status — see `PasswordAuthController.register`. Reserve actual
-`RuntimeException`s for truly unexpected failures (e.g. `MailDeliveryException` when SMTP itself fails), caught by
+`RuntimeException`s for truly unexpected failures (e.g. `MailDeliveryException` when the mail API call itself fails), caught by
 `GlobalExceptionHandler`.
 
 ---
@@ -210,8 +210,8 @@ public class PasswordAuthService {
 - Rate limiting goes through the shared `common.util.RateLimiter` (sliding window: `allow(key, maxRequests, window)`),
   never a bespoke counter.
 - Normalize identifiers at the top of the method (`email.trim().toLowerCase()`), not scattered through the method.
-- A method that sends email goes through `core.service.mail.MailService.sendOtp(email, code)` — never call
-  `JavaMailSender` directly from another service.
+- A method that sends email goes through `core.service.mail.MailService.sendOtp(email, code)` — never call the
+  mail client directly from another service.
 
 ---
 
@@ -219,7 +219,7 @@ public class PasswordAuthService {
 
 `common.exception.GlobalExceptionHandler` (`@RestControllerAdvice`) only handles two cases globally:
 - `MethodArgumentNotValidException` → 400 with a `{"message", "errors": {field: message}}` body.
-- `MailDeliveryException` → 502 with a friendly `MessageResponse`, **never** exposing the underlying SMTP error or
+- `MailDeliveryException` → 502 with a friendly `MessageResponse`, **never** exposing the underlying mail-API error or
   the OTP code itself.
 
 Everything else expected (already-exists, rate-limited, invalid-credentials, unverified) is modeled as a `Result`
@@ -237,8 +237,8 @@ have anticipated.
 - `JwtAuthenticationFilter` runs before `UsernamePasswordAuthenticationFilter`; JWTs are generated/validated by
   `JwtService` (`core.service.auth`).
 - Passwords: `BCryptPasswordEncoder` only, never a custom hash.
-- Never log OTP codes, passwords, or JWTs. `MailService` deliberately does not log the code when SMTP *is*
-  configured — only in the unconfigured (local, no SMTP host) fallback path, for local dev convenience.
+- Never log OTP codes, passwords, or JWTs. `MailService` deliberately does not log the code when Brevo *is*
+  configured — only in the unconfigured (local, no API key) fallback path, for local dev convenience.
 - Secrets (DB credentials, JWT secret, mail credentials) are read via `@Value` from `application.properties` with
   blank/random-fallback defaults; real values go only in `application-local.properties` (gitignored, never committed)
   or environment variables in deployed profiles.
@@ -282,7 +282,7 @@ class PasswordAuthIntegrationTest {
 ```
 
 - Test class names end in `IntegrationTest` (or plain `Test` for the one non-HTTP unit test, `MailServiceTest`, which
-  mocks `JavaMailSender`).
+  mocks `RestClient` (used to call Brevo's transactional email API).
 - Reach into a repository directly (`otpCodeRepository.findTopByEmailIgnoreCaseAndUsedFalseOrderByCreatedAtDesc(...)`)
   to pull out a generated OTP/code for a follow-up request in the same test, rather than parsing logs.
 - MockMvc assertions read the body directly (`$.message`, `$.token`) — there is **no** `{"data": ...}` envelope here
@@ -295,16 +295,16 @@ class PasswordAuthIntegrationTest {
 ## Build Rules (from pom.xml)
 
 - Maven, not Gradle. `mvn compile`, `mvn test`, `mvn spring-boot:run` (set `SPRING_PROFILES_ACTIVE=local` to use
-  Postgres + real SMTP locally instead of H2 + console-logged OTPs).
-- Dependencies: spring-boot-starter-web, data-jpa, security, validation, mail, websocket; `h2` and `postgresql`
+  Postgres + a real Brevo API key locally instead of H2 + console-logged OTPs).
+- Dependencies: spring-boot-starter-web, data-jpa, security, validation, websocket; `h2` and `postgresql`
   drivers both present (profile picks which is used); `jjwt` for JWT; no MapStruct, no Lombok.
 - `java.version` property is `21` (works fine on the locally installed JDK 24/26 too).
 - Always use `jakarta.*`, never `javax.*` (Spring Boot 3 / Jakarta EE 10).
 
 ### Profiles
 - **(none/default)** — H2 in-memory, mail falls back to console-logging the OTP (`MailService` checks
-  `spring.mail.host` blank → logs instead of sending). Used by `mvn test` automatically via `test` profile.
-- **`local`** — real PostgreSQL (`application-local.properties`, gitignored) + real Gmail SMTP for actual OTP
+  `app.mail.brevo-api-key` blank → logs instead of sending). Used by `mvn test` automatically via `test` profile.
+- **`local`** — real PostgreSQL (`application-local.properties`, gitignored) + a real Brevo API key for actual OTP
   delivery during manual phone testing.
 - **`prod`** — PostgreSQL via environment variables, no file-based secrets.
 
