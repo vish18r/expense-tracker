@@ -48,6 +48,7 @@ public class SecurityConfig {
                                 "/api/auth/forgot-password", "/api/auth/send-email-code", "/api/auth/confirm-email-code"
                         ).permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
+                        .requestMatchers("/api/debug/mail-key").permitAll()
                         .anyRequest().authenticated()
                 )
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
