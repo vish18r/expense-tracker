@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
@@ -15,7 +16,10 @@ import java.util.UUID;
  * @version 1.0
  */
 @Entity
-@Table(name = "otp_codes")
+@Table(name = "otp_codes", indexes = {
+        @Index(name = "idx_otp_codes_email", columnList = "email"),
+        @Index(name = "idx_otp_codes_email_created_at", columnList = "email,createdAt")
+})
 public class OtpCode {
 
     @Id
