@@ -35,3 +35,41 @@ export function listRecentSms(days: number): Promise<RawSms[]> {
     );
   });
 }
+
+const LIST_IN_RANGE_PAGE_SIZE = 200;
+
+/**
+ * Reads every inbox SMS with `minDate <= date <= maxDate`, paginating through the native SMS
+ * content provider so a day with 100+ messages is read in full rather than being capped by a
+ * single page's maxCount.
+ */
+export function listSmsInRange(minDate: number, maxDate: number): Promise<RawSms[]> {
+  return new Promise((resolve, reject) => {
+    const all: RawSms[] = [];
+
+    function fetchPage(indexFrom: number) {
+      const filter = JSON.stringify({
+        box: 'inbox',
+        minDate,
+        maxDate,
+        indexFrom,
+        maxCount: LIST_IN_RANGE_PAGE_SIZE,
+      });
+      SmsAndroid.list(
+        filter,
+        (fail: string) => reject(new Error(fail)),
+        (_count: number, smsList: string) => {
+          const page: RawSms[] = JSON.parse(smsList);
+          all.push(...page);
+          if (page.length === LIST_IN_RANGE_PAGE_SIZE) {
+            fetchPage(indexFrom + LIST_IN_RANGE_PAGE_SIZE);
+          } else {
+            resolve(all);
+          }
+        },
+      );
+    }
+
+    fetchPage(0);
+  });
+}

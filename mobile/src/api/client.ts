@@ -203,61 +203,6 @@ export async function quickParseOnServer(text: string): Promise<QuickEntryApiRes
   });
 }
 
-export type AccountResponse = {
-  id: string;
-  name: string;
-  openingBalance: number;
-  balance: number;
-};
-
-export type TransferResponse = {
-  id: string;
-  fromAccountId: string;
-  toAccountId: string;
-  amount: number;
-  transferDate: string;
-  note: string;
-};
-
-export async function fetchAccounts(): Promise<AccountResponse[]> {
-  return apiFetch<AccountResponse[]>('/api/accounts');
-}
-
-export async function createAccount(name: string, openingBalance: number): Promise<AccountResponse> {
-  return apiFetch<AccountResponse>('/api/accounts', {
-    method: 'POST',
-    body: JSON.stringify({ name, openingBalance }),
-  });
-}
-
-export async function updateAccount(id: string, name: string, openingBalance: number): Promise<AccountResponse> {
-  return apiFetch<AccountResponse>(`/api/accounts/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify({ name, openingBalance }),
-  });
-}
-
-export async function deleteAccount(id: string): Promise<void> {
-  await apiFetch<void>(`/api/accounts/${id}`, { method: 'DELETE' });
-}
-
-export async function fetchTransfers(): Promise<TransferResponse[]> {
-  return apiFetch<TransferResponse[]>('/api/transfers');
-}
-
-export async function createTransfer(
-  fromAccountId: string,
-  toAccountId: string,
-  amount: number,
-  transferDate: string,
-  note: string,
-): Promise<TransferResponse> {
-  return apiFetch<TransferResponse>('/api/transfers', {
-    method: 'POST',
-    body: JSON.stringify({ fromAccountId, toAccountId, amount, transferDate, note }),
-  });
-}
-
 export type SyncCategoryItem = {
   id: string | null;
   name: string;

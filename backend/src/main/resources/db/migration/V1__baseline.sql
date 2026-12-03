@@ -1,0 +1,6 @@
+-- Baseline marker. The schema at this point (tables, columns, and all indexes/constraints that
+-- existed before this Flyway migration was introduced) was created by Hibernate's
+-- spring.jpa.hibernate.ddl-auto=update over time, not by a migration. spring.flyway.baseline-*
+-- (see application-prod.properties / application-local.properties) tells Flyway to treat the
+-- database as already being at this version, so this file intentionally does nothing -- only
+-- V2 and later actually run.

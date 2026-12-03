@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
@@ -55,10 +56,14 @@ public class PushNotificationService {
      * logged) entirely if no FCM server key is configured; a failure for one device never
      * throws or affects other devices.
      *
+     * Runs off the request thread (see {@link com.expensetracker.config.AsyncConfig}) so the
+     * caller's HTTP response never waits on this network call to FCM.
+     *
      * @param userId the user whose devices should be notified
      * @param title  the notification title
      * @param body   the notification body
      */
+    @Async
     public void sendToUser(UUID userId, String title, String body) {
         if (!isConfigured()) {
             log.debug("FCM server key not configured; skipping push notification.");

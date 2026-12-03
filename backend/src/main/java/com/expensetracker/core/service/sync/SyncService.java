@@ -12,6 +12,7 @@ import com.expensetracker.api.rest.sync.dto.TransactionSyncItem;
 import com.expensetracker.domain.entity.transaction.TransactionEntity;
 import com.expensetracker.domain.repository.transaction.TransactionRepository;
 import com.expensetracker.api.rest.transaction.dto.TransactionResponse;
+import com.expensetracker.common.util.FingerprintUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,15 +64,21 @@ public class SyncService {
 
         int transactionApplied = 0;
         int transactionSkipped = 0;
+        int transactionDuplicateSms = 0;
         for (TransactionSyncItem item : nullToEmpty(request.transactions())) {
-            if (applyTransaction(userId, item)) {
-                transactionApplied++;
-            } else {
-                transactionSkipped++;
+            ApplyOutcome outcome = applyTransaction(userId, item);
+            switch (outcome) {
+                case APPLIED -> transactionApplied++;
+                case CONFLICT_SKIPPED -> transactionSkipped++;
+                case DUPLICATE_SMS_SKIPPED -> transactionDuplicateSms++;
             }
         }
 
-        return new SyncPushResponse(categoryApplied + transactionApplied, categorySkipped + transactionSkipped);
+        return new SyncPushResponse(
+                categoryApplied + transactionApplied,
+                categorySkipped + transactionSkipped,
+                transactionDuplicateSms
+        );
     }
 
     /**
@@ -91,7 +98,8 @@ public class SyncService {
                 .map(t -> new TransactionSyncItem(
                         t.getId(), t.getCategoryId(), t.getType(), t.getAmount(), t.getNote(), t.getPayment(),
                         t.getTransactionDate(), t.isDeleted(), t.getUpdatedAt(),
-                        t.getReceiptData(), t.getReceiptMimeType()
+                        t.getReceiptData(), t.getReceiptMimeType(),
+                        null, null, null
                 ))
                 .toList();
 
@@ -145,7 +153,16 @@ public class SyncService {
         return true;
     }
 
-    private boolean applyTransaction(UUID userId, TransactionSyncItem item) {
+    /** Outcome of applying one pushed transaction, for the push summary's per-reason counts. */
+    private enum ApplyOutcome {
+        APPLIED,
+        /** A newer server-side change already won the last-write-wins conflict. */
+        CONFLICT_SKIPPED,
+        /** This is a brand-new row, but its SMS fingerprint matches one this user already has. */
+        DUPLICATE_SMS_SKIPPED
+    }
+
+    private ApplyOutcome applyTransaction(UUID userId, TransactionSyncItem item) {
         Optional<TransactionEntity> existing = item.id() != null
                 ? transactionRepository.findByIdAndUserId(item.id(), userId)
                 : Optional.empty();
@@ -153,7 +170,7 @@ public class SyncService {
         if (existing.isPresent()) {
             TransactionEntity transaction = existing.get();
             if (!item.updatedAt().isAfter(transaction.getUpdatedAt())) {
-                return false;
+                return ApplyOutcome.CONFLICT_SKIPPED;
             }
             if (item.deleted()) {
                 transaction.markDeleted();
@@ -167,11 +184,17 @@ public class SyncService {
                 transaction.setReceipt(item.receiptData(), item.receiptMimeType());
             }
             transactionRepository.save(transaction);
-            return true;
+            return ApplyOutcome.APPLIED;
         }
 
         if (item.deleted()) {
-            return false;
+            return ApplyOutcome.CONFLICT_SKIPPED;
+        }
+
+        String fingerprint = computeFingerprint(item.smsSender(), item.smsBody(), item.smsReceivedAtEpochMillis());
+        if (fingerprint != null
+                && transactionRepository.existsByUserIdAndDeletedFalseAndSmsFingerprint(userId, fingerprint)) {
+            return ApplyOutcome.DUPLICATE_SMS_SKIPPED;
         }
 
         UUID newId = item.id() != null ? item.id() : UUID.randomUUID();
@@ -180,8 +203,22 @@ public class SyncService {
                 item.transactionDate()
         );
         transaction.setReceipt(item.receiptData(), item.receiptMimeType());
+        if (fingerprint != null) {
+            transaction.assignSmsMetadata(fingerprint, Instant.ofEpochMilli(item.smsReceivedAtEpochMillis()), item.smsSender());
+        }
         transactionRepository.save(transaction);
-        return true;
+        return ApplyOutcome.APPLIED;
+    }
+
+    /**
+     * Computes the SMS fingerprint for a transaction being created, or null if it wasn't
+     * imported from SMS (any of the three fields missing).
+     */
+    private static String computeFingerprint(String smsSender, String smsBody, Long smsReceivedAtEpochMillis) {
+        if (smsSender == null || smsBody == null || smsReceivedAtEpochMillis == null) {
+            return null;
+        }
+        return FingerprintUtil.fingerprint(smsSender, smsBody, smsReceivedAtEpochMillis);
     }
 
     private static <T> List<T> nullToEmpty(List<T> list) {

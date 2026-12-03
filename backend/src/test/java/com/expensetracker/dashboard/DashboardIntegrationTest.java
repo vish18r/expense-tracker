@@ -204,7 +204,7 @@ class DashboardIntegrationTest {
     private void createTransaction(String token, UUID categoryId, String type, String amount,
                                     LocalDate date) throws Exception {
         TransactionRequest request = new TransactionRequest(
-                categoryId, type, new BigDecimal(amount), "note", "cash", date
+                categoryId, type, new BigDecimal(amount), "note", "cash", date, null, null, null
         );
         mockMvc.perform(post("/api/transactions")
                         .header("Authorization", "Bearer " + token)

@@ -5,11 +5,11 @@ import com.expensetracker.core.service.category.CategoryService;
 import com.expensetracker.core.service.auth.CurrentUserResolver;
 import com.expensetracker.api.rest.category.dto.CategoryRequest;
 import com.expensetracker.api.rest.category.dto.CategoryResponse;
+import com.expensetracker.common.util.PageRequestSupport;
 import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.ws.DataChangeBroadcaster;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -65,7 +65,7 @@ public class CategoryController {
                                                          @RequestParam(defaultValue = "20") int size,
                                                          Authentication authentication) {
         UUID userId = currentUserResolver.resolve(authentication).getId();
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequestSupport.of(page, size);
         return ResponseEntity.ok(categoryService.list(userId, pageable));
     }
 

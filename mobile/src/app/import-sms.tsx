@@ -6,12 +6,31 @@ import { listRecentSms, requestSmsPermission } from '../sms';
 import { parseSms, type ParsedSmsTransaction } from '../smsParser';
 import { filterNewSmsCandidates } from '../smsImportDedup';
 import { formatMoney } from '../format';
+import { formatScanSummary, scanTodaySms } from '../smsScanToday';
 
 export default function ImportSmsScreen() {
   const [loading, setLoading] = useState(false);
   const [candidates, setCandidates] = useState<ParsedSmsTransaction[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [scanned, setScanned] = useState(false);
+  const [scanningToday, setScanningToday] = useState(false);
+
+  const scanToday = useCallback(async () => {
+    setScanningToday(true);
+    try {
+      const granted = await requestSmsPermission();
+      if (!granted) {
+        Alert.alert('Permission needed', 'SMS access is required to auto-import PhonePe/UPI transactions.');
+        return;
+      }
+      const summary = await scanTodaySms();
+      Alert.alert('Scan today', formatScanSummary(summary));
+    } catch (e: any) {
+      Alert.alert('Could not read SMS', e.message ?? 'Unknown error');
+    } finally {
+      setScanningToday(false);
+    }
+  }, []);
 
   const scan = useCallback(async () => {
     setLoading(true);
@@ -78,11 +97,19 @@ export default function ImportSmsScreen() {
       {!scanned ? (
         <View style={styles.intro}>
           <Text style={styles.introText}>
-            Scan your SMS inbox for PhonePe / UPI payment alerts from the last 90 days and import
-            them as transactions.
+            Scan your SMS inbox for PhonePe / UPI payment alerts and import them as transactions.
+            "Scan SMS inbox" covers the last 90 days and lets you pick which to import. "Scan
+            today" reads only today's messages and saves new ones automatically.
           </Text>
           <Pressable onPress={scan} style={styles.primaryBtn} disabled={loading}>
             <Text style={styles.primaryText}>{loading ? 'Scanning…' : 'Scan SMS inbox'}</Text>
+          </Pressable>
+          <Pressable
+            onPress={scanToday}
+            style={[styles.primaryBtn, styles.secondaryBtn]}
+            disabled={scanningToday}
+          >
+            <Text style={styles.primaryText}>{scanningToday ? 'Scanning…' : 'Scan today'}</Text>
           </Pressable>
         </View>
       ) : (
@@ -157,4 +184,5 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   primaryText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  secondaryBtn: { backgroundColor: '#57606a' },
 });

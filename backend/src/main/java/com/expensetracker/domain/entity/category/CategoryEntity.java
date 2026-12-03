@@ -10,12 +10,16 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
+ * Indexes on this table are now managed by Flyway (src/main/resources/db/migration), not these
+ * annotations -- ddl-auto is validate in every Postgres-backed profile, so Hibernate never acts
+ * on the {@code indexes} list below. idx_categories_user_id was dropped in V2 as redundant with
+ * idx_categories_user_updated_at (same leading column).
+ *
  * @author
  * @version 1.0
  */
 @Entity
 @Table(name = "categories", indexes = {
-        @Index(name = "idx_categories_user_id", columnList = "userId"),
         @Index(name = "idx_categories_user_updated_at", columnList = "userId,updatedAt")
 })
 public class CategoryEntity {

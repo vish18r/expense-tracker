@@ -64,7 +64,7 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
  * `if (version < N)` block in migrate() below whenever the schema changes -- never drop or
  * recreate existing tables, only ALTER TABLE / CREATE TABLE IF NOT EXISTS.
  */
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 /**
  * Applies any migration steps the database hasn't seen yet, tracked via PRAGMA user_version.
@@ -114,11 +114,27 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
     await db.execAsync('PRAGMA user_version = 2');
   }
 
-  // To add version 3 later:
-  // if (version < 3) {
-  //   await db.execAsync('ALTER TABLE transactions ADD COLUMN newColumn TEXT');
-  //   await db.execAsync('PRAGMA user_version = 3');
-  // }
+  if (version < 3) {
+    // Version 3: add SMS-fingerprint dedup columns to transactions, for the "Scan today"
+    // import flow -- a row is skipped only when both its exact SMS fingerprint and received
+    // time match an existing row, so two genuinely separate payments at different times (even
+    // with the same amount and merchant) are never merged.
+    for (const ddl of [
+      'ALTER TABLE transactions ADD COLUMN sms_fingerprint TEXT',
+      'ALTER TABLE transactions ADD COLUMN sms_received_at INTEGER',
+      'ALTER TABLE transactions ADD COLUMN sms_sender TEXT',
+    ]) {
+      try {
+        await db.execAsync(ddl);
+      } catch {
+        // Column already exists; ignore.
+      }
+    }
+    await db.execAsync(
+      'CREATE INDEX IF NOT EXISTS idx_tx_sms_dedup ON transactions (sms_fingerprint, sms_received_at)',
+    );
+    await db.execAsync('PRAGMA user_version = 3');
+  }
 }
 
 async function initDb(): Promise<SQLite.SQLiteDatabase> {
@@ -327,6 +343,65 @@ export async function markSmsImported(smsId: string, transactionId: number, refI
     transactionId,
     refId,
   );
+}
+
+/**
+ * Checks whether a non-deleted transaction already exists with this exact SMS fingerprint AND
+ * received time (to the millisecond). Both must match to count as the same SMS -- two payments
+ * with the same fingerprint inputs but different received times are never treated as the same
+ * message, and vice versa.
+ */
+export async function findSmsTransactionByFingerprint(
+  smsFingerprint: string,
+  smsReceivedAt: number,
+): Promise<boolean> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ c: number }>(
+    'SELECT COUNT(*) AS c FROM transactions WHERE deleted = 0 AND sms_fingerprint = ? AND sms_received_at = ?',
+    smsFingerprint,
+    smsReceivedAt,
+  );
+  return (row?.c ?? 0) > 0;
+}
+
+export type SmsTransactionInput = {
+  type: TxType;
+  amount: number;
+  category: string;
+  note: string;
+  payment: string;
+  date: string; // YYYY-MM-DD
+  smsFingerprint: string;
+  smsReceivedAt: number;
+  smsSender: string;
+};
+
+/**
+ * Inserts a new transaction imported from SMS, recording its fingerprint/received-time/sender
+ * so a later re-scan of the same SMS can be recognized and skipped. Always inserts a new row --
+ * never updates an existing one, so a scan can only ever add rows, never change them.
+ */
+export async function saveSmsTransaction(input: SmsTransactionInput): Promise<number> {
+  const db = await getDb();
+  const now = Date.now();
+  const result = await db.runAsync(
+    `INSERT INTO transactions
+       (type, amount, category, note, payment, date, receiptUri, uuid, updated_at, dirty, deleted,
+        sms_fingerprint, sms_received_at, sms_sender)
+     VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, 1, 0, ?, ?, ?)`,
+    input.type,
+    input.amount,
+    input.category,
+    input.note,
+    input.payment,
+    input.date,
+    Crypto.randomUUID(),
+    now,
+    input.smsFingerprint,
+    input.smsReceivedAt,
+    input.smsSender,
+  );
+  return result.lastInsertRowId;
 }
 
 // ---------- Notification-based capture ----------

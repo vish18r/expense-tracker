@@ -46,7 +46,8 @@ class TransactionScopingIntegrationTest {
     void ownerCanCreateAndFetchTransaction() throws Exception {
         String token = testUserFactory.createUserAndToken("owner-tx@example.com");
         TransactionRequest request = new TransactionRequest(
-                UUID.randomUUID(), "expense", new BigDecimal("25.50"), "Lunch", "cash", LocalDate.of(2026, 11, 1)
+                UUID.randomUUID(), "expense", new BigDecimal("25.50"), "Lunch", "cash", LocalDate.of(2026, 11, 1),
+                null, null, null
         );
 
         String response = mockMvc.perform(post("/api/transactions")
@@ -72,7 +73,8 @@ class TransactionScopingIntegrationTest {
         String otherToken = testUserFactory.createUserAndToken("other-tx2@example.com");
 
         TransactionRequest request = new TransactionRequest(
-                UUID.randomUUID(), "income", new BigDecimal("1000.00"), "Paycheck", "bank", LocalDate.of(2026, 11, 2)
+                UUID.randomUUID(), "income", new BigDecimal("1000.00"), "Paycheck", "bank", LocalDate.of(2026, 11, 2),
+                null, null, null
         );
 
         String response = mockMvc.perform(post("/api/transactions")
@@ -109,7 +111,7 @@ class TransactionScopingIntegrationTest {
     }
 
     private void createTransaction(String token, String type, String amount, LocalDate date) throws Exception {
-        TransactionRequest request = new TransactionRequest(UUID.randomUUID(), type, new BigDecimal(amount), "n", "cash", date);
+        TransactionRequest request = new TransactionRequest(UUID.randomUUID(), type, new BigDecimal(amount), "n", "cash", date, null, null, null);
         mockMvc.perform(post("/api/transactions")
                         .header("Authorization", "Bearer " + token)
                         .contentType("application/json")

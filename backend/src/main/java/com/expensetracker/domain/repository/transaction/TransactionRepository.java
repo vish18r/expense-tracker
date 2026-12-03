@@ -48,6 +48,16 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
     Optional<TransactionEntity> findByIdAndUserId(UUID id, UUID userId);
 
     /**
+     * Checks whether the given user already has a (non-deleted) transaction imported from the
+     * SMS with this exact fingerprint, to skip a repeat import instead of saving a duplicate.
+     *
+     * @param userId         the owning user's id
+     * @param smsFingerprint the SMS fingerprint to check
+     * @return true if a matching transaction already exists
+     */
+    boolean existsByUserIdAndDeletedFalseAndSmsFingerprint(UUID userId, String smsFingerprint);
+
+    /**
      * Checks whether the given user has at least one non-deleted transaction dated today, for
      * the daily reminder job's "already logged today" skip check.
      *
@@ -118,17 +128,6 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
                                     @Param("type") String type,
                                     @Param("from") LocalDate from,
                                     @Param("to") LocalDate to);
-
-    /**
-     * Sums non-deleted transaction amounts assigned to the given account, by type, as a single
-     * database aggregate, for an account's computed balance.
-     *
-     * @param accountId the account's id
-     * @param type      the transaction type ({@code "income"} or {@code "expense"})
-     * @return the summed amount, or null if no matching rows exist
-     */
-    @Query("SELECT SUM(t.amount) FROM TransactionEntity t WHERE t.accountId = :accountId AND t.deleted = false AND t.type = :type")
-    BigDecimal sumAmountByAccount(@Param("accountId") UUID accountId, @Param("type") String type);
 
     /**
      * Sums non-deleted expense amounts for the given user and date range, grouped by category,

@@ -1,24 +1,43 @@
 package com.expensetracker.core.service.transaction;
 
 
+import com.expensetracker.common.util.FingerprintUtil;
 import com.expensetracker.domain.entity.transaction.TransactionEntity;
 import com.expensetracker.domain.repository.transaction.TransactionRepository;
+import com.expensetracker.api.rest.transaction.dto.DuplicateGroupResponse;
+import com.expensetracker.api.rest.transaction.dto.DuplicateRemoveRequest;
+import com.expensetracker.api.rest.transaction.dto.DuplicateRemoveResponse;
+import com.expensetracker.api.rest.transaction.dto.DuplicatesResponse;
 import com.expensetracker.api.rest.transaction.dto.SummaryResponse;
 import com.expensetracker.api.rest.transaction.dto.TransactionRequest;
 import com.expensetracker.api.rest.transaction.dto.TransactionResponse;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Service layer for transaction business logic, scoped to the authenticated user.
@@ -27,14 +46,22 @@ import java.util.UUID;
 public class TransactionService {
 
     private final TransactionRepository transactionRepository;
+    private final ObjectMapper objectMapper;
+    private final String backupDir;
 
     /**
      * Creates the service with its repository dependency.
      *
      * @param transactionRepository repository for persisted transactions
+     * @param objectMapper          mapper used to write the pre-delete JSON backup
+     * @param backupDir             directory the pre-delete JSON backup is written to
      */
-    public TransactionService(TransactionRepository transactionRepository) {
+    public TransactionService(TransactionRepository transactionRepository,
+                               ObjectMapper objectMapper,
+                               @Value("${app.backup.dir:${java.io.tmpdir}/expense-tracker-backups}") String backupDir) {
         this.transactionRepository = transactionRepository;
+        this.objectMapper = objectMapper;
+        this.backupDir = backupDir;
     }
 
     /**
@@ -94,12 +121,190 @@ public class TransactionService {
      * @return the created transaction
      */
     public TransactionResponse create(UUID userId, TransactionRequest request) {
-        TransactionEntity transaction = new TransactionEntity(
+        TransactionEntity transaction = buildEntity(userId, request);
+        transactionRepository.save(transaction);
+        return TransactionResponse.from(transaction);
+    }
+
+    /**
+     * Result of {@link #createFromSmsImport}: either the transaction was saved ({@code imported
+     * == 1}, {@code transactionId} set), or it was skipped as a repeat import of an SMS this
+     * user already has a transaction for ({@code skipped == 1}, {@code transactionId} null).
+     */
+    public record ImportResult(int imported, int skipped, UUID transactionId) {
+    }
+
+    /**
+     * Creates a transaction imported from an SMS, skipping it instead of saving a duplicate if
+     * its fingerprint (sender + body + received time) matches one this user already has. Never
+     * updates or deletes an existing row.
+     *
+     * @param userId  the owning user's id
+     * @param request the transaction fields, including the SMS's sender/body/received time
+     * @return the import outcome
+     */
+    @Transactional
+    public ImportResult createFromSmsImport(UUID userId, TransactionRequest request) {
+        String fingerprint = computeFingerprint(request.smsSender(), request.smsBody(), request.smsReceivedAtEpochMillis());
+        if (fingerprint != null
+                && transactionRepository.existsByUserIdAndDeletedFalseAndSmsFingerprint(userId, fingerprint)) {
+            return new ImportResult(0, 1, null);
+        }
+
+        TransactionEntity transaction = buildEntity(userId, request);
+        if (fingerprint != null) {
+            transaction.assignSmsMetadata(
+                    fingerprint, Instant.ofEpochMilli(request.smsReceivedAtEpochMillis()), request.smsSender());
+        }
+        transactionRepository.save(transaction);
+        return new ImportResult(1, 0, transaction.getId());
+    }
+
+    /**
+     * Lists groups of this user's transactions flagged for duplicate review: an {@code "exact"}
+     * group shares one SMS fingerprint (a true repeat import), a {@code "possible_repeat"} group
+     * merely shares the same amount/date/note with different fingerprints. Nothing is deleted.
+     *
+     * @param userId the owning user's id
+     * @return the flagged groups
+     */
+    public DuplicatesResponse listDuplicates(UUID userId) {
+        List<TransactionEntity> all = transactionRepository.findByUserIdAndDeletedFalse(userId);
+
+        Map<String, List<TransactionEntity>> byFingerprint = all.stream()
+                .filter(t -> t.getSmsFingerprint() != null)
+                .collect(Collectors.groupingBy(TransactionEntity::getSmsFingerprint));
+
+        List<DuplicateGroupResponse> groups = new ArrayList<>();
+        Set<UUID> exactGroupMemberIds = new HashSet<>();
+
+        for (Map.Entry<String, List<TransactionEntity>> entry : byFingerprint.entrySet()) {
+            if (entry.getValue().size() > 1) {
+                List<TransactionEntity> sorted = entry.getValue().stream()
+                        .sorted(Comparator.comparing(TransactionEntity::getCreatedAt))
+                        .toList();
+                groups.add(new DuplicateGroupResponse(
+                        "exact", entry.getKey(), sorted.stream().map(TransactionResponse::from).toList()));
+                sorted.forEach(t -> exactGroupMemberIds.add(t.getId()));
+            }
+        }
+
+        record ContentKey(BigDecimal amount, LocalDate date, String note) {
+        }
+
+        Map<ContentKey, List<TransactionEntity>> byContent = all.stream()
+                .filter(t -> !exactGroupMemberIds.contains(t.getId()))
+                .collect(Collectors.groupingBy(t -> new ContentKey(t.getAmount(), t.getTransactionDate(), t.getNote())));
+
+        for (List<TransactionEntity> candidates : byContent.values()) {
+            if (candidates.size() > 1) {
+                List<TransactionEntity> sorted = candidates.stream()
+                        .sorted(Comparator.comparing(TransactionEntity::getCreatedAt))
+                        .toList();
+                groups.add(new DuplicateGroupResponse(
+                        "possible_repeat", null, sorted.stream().map(TransactionResponse::from).toList()));
+            }
+        }
+
+        return new DuplicatesResponse(groups);
+    }
+
+    /**
+     * Removes rows the caller has confirmed are exact duplicate SMS imports: only ids that
+     * belong to a group sharing one SMS fingerprint with at least one other row are removed, and
+     * the oldest row in each such group is always kept. Writes a JSON backup of the user's
+     * current transactions before deleting anything.
+     *
+     * @param userId  the owning user's id
+     * @param request the ids to remove and the required confirmation flag
+     * @return how many rows were deleted, and the backup file's name
+     * @throws ResponseStatusException 400 if {@code confirm} is not true
+     */
+    @Transactional
+    public DuplicateRemoveResponse removeDuplicates(UUID userId, DuplicateRemoveRequest request) {
+        if (!request.confirm()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "confirm must be true");
+        }
+
+        List<UUID> requestedIds = request.transactionIds() == null ? List.of() : request.transactionIds();
+        if (requestedIds.isEmpty()) {
+            return new DuplicateRemoveResponse(0, null);
+        }
+
+        List<TransactionEntity> allUserTransactions = transactionRepository.findByUserIdAndDeletedFalse(userId);
+        Map<String, List<TransactionEntity>> byFingerprint = allUserTransactions.stream()
+                .filter(t -> t.getSmsFingerprint() != null)
+                .collect(Collectors.groupingBy(TransactionEntity::getSmsFingerprint));
+
+        List<TransactionEntity> candidates = requestedIds.stream()
+                .map(id -> transactionRepository.findByIdAndUserId(id, userId))
+                .flatMap(Optional::stream)
+                .filter(t -> t.getSmsFingerprint() != null)
+                .filter(t -> {
+                    List<TransactionEntity> group = byFingerprint.get(t.getSmsFingerprint());
+                    return group != null && group.size() > 1;
+                })
+                .toList();
+
+        if (candidates.isEmpty()) {
+            return new DuplicateRemoveResponse(0, null);
+        }
+
+        String backupFileName = writeBackup(userId, allUserTransactions);
+
+        int deleted = 0;
+        for (TransactionEntity candidate : candidates) {
+            List<TransactionEntity> group = byFingerprint.get(candidate.getSmsFingerprint());
+            TransactionEntity oldest = group.stream()
+                    .min(Comparator.comparing(TransactionEntity::getCreatedAt))
+                    .orElseThrow();
+            if (candidate.getId().equals(oldest.getId())) {
+                continue;
+            }
+            candidate.markDeleted();
+            transactionRepository.save(candidate);
+            deleted++;
+        }
+
+        return new DuplicateRemoveResponse(deleted, backupFileName);
+    }
+
+    private TransactionEntity buildEntity(UUID userId, TransactionRequest request) {
+        return new TransactionEntity(
                 userId, request.categoryId(), request.type(), request.amount(),
                 request.note(), request.payment(), request.transactionDate()
         );
-        transactionRepository.save(transaction);
-        return TransactionResponse.from(transaction);
+    }
+
+    /**
+     * Computes the SMS fingerprint for a transaction being created, or null if it wasn't
+     * imported from SMS (any of the three fields missing).
+     */
+    private static String computeFingerprint(String smsSender, String smsBody, Long smsReceivedAtEpochMillis) {
+        if (smsSender == null || smsBody == null || smsReceivedAtEpochMillis == null) {
+            return null;
+        }
+        return FingerprintUtil.fingerprint(smsSender, smsBody, smsReceivedAtEpochMillis);
+    }
+
+    /**
+     * Writes a JSON backup of this user's current (non-deleted) transactions to disk before a
+     * duplicate-removal delete, so the deletion can be undone by hand if needed.
+     *
+     * @return the backup file's name, or null if it could not be written
+     */
+    private String writeBackup(UUID userId, List<TransactionEntity> transactions) {
+        try {
+            Path dir = Path.of(backupDir);
+            Files.createDirectories(dir);
+            String fileName = "transactions-" + userId + "-" + Instant.now().toEpochMilli() + ".json";
+            Path file = dir.resolve(fileName);
+            List<TransactionResponse> backup = transactions.stream().map(TransactionResponse::from).toList();
+            objectMapper.writeValue(file.toFile(), backup);
+            return fileName;
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not write duplicate-removal backup", e);
+        }
     }
 
     /**

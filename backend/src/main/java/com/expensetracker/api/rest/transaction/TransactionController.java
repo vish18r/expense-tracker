@@ -4,8 +4,13 @@ package com.expensetracker.api.rest.transaction;
 import com.expensetracker.core.service.transaction.TransactionService;
 import com.expensetracker.core.service.auth.CurrentUserResolver;
 import com.expensetracker.core.service.push.PushNotificationService;
+import com.expensetracker.common.util.PageRequestSupport;
 import com.expensetracker.common.util.QuickEntryParser;
 import com.expensetracker.api.rest.auth.dto.MessageResponse;
+import com.expensetracker.api.rest.transaction.dto.DuplicateRemoveRequest;
+import com.expensetracker.api.rest.transaction.dto.DuplicateRemoveResponse;
+import com.expensetracker.api.rest.transaction.dto.DuplicatesResponse;
+import com.expensetracker.api.rest.transaction.dto.ImportCountResponse;
 import com.expensetracker.api.rest.transaction.dto.QuickEntryRequest;
 import com.expensetracker.api.rest.transaction.dto.QuickEntryResponse;
 import com.expensetracker.api.rest.transaction.dto.SummaryResponse;
@@ -15,7 +20,6 @@ import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.ws.DataChangeBroadcaster;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -79,7 +83,7 @@ public class TransactionController {
                                                             @RequestParam(defaultValue = "20") int size,
                                                             Authentication authentication) {
         UUID userId = currentUserResolver.resolve(authentication).getId();
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequestSupport.of(page, size);
         return ResponseEntity.ok(transactionService.list(userId, month, search, pageable));
     }
 
@@ -104,14 +108,53 @@ public class TransactionController {
      * @return 201 with the created {@link TransactionResponse}
      */
     @PostMapping("/api/transactions")
-    public ResponseEntity<TransactionResponse> create(@Valid @RequestBody TransactionRequest request,
-                                                       Authentication authentication) {
+    public ResponseEntity<?> create(@Valid @RequestBody TransactionRequest request,
+                                     Authentication authentication) {
         UserEntity user = currentUserResolver.resolve(authentication);
+
+        if (request.smsBody() != null) {
+            TransactionService.ImportResult result = transactionService.createFromSmsImport(user.getId(), request);
+            if (result.imported() > 0) {
+                dataChangeBroadcaster.notifyDataChanged(user.getEmail(), "transaction", "created", result.transactionId());
+                pushNotificationService.sendToUser(user.getId(), "TransactionEntity added",
+                        "A new " + request.type() + " of " + request.amount() + " was imported from SMS.");
+            }
+            return ResponseEntity.ok(new ImportCountResponse(result.imported(), result.skipped()));
+        }
+
         TransactionResponse response = transactionService.create(user.getId(), request);
         dataChangeBroadcaster.notifyDataChanged(user.getEmail(), "transaction", "created", response.id());
         pushNotificationService.sendToUser(user.getId(), "TransactionEntity added",
                 "A new " + response.type() + " of " + response.amount() + " was added.");
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /**
+     * Lists groups of the authenticated user's transactions flagged for duplicate review.
+     * Nothing is deleted -- see {@link #removeDuplicates}.
+     *
+     * @param authentication the request's authentication
+     * @return the flagged groups
+     */
+    @GetMapping("/api/transactions/duplicates")
+    public ResponseEntity<DuplicatesResponse> duplicates(Authentication authentication) {
+        UUID userId = currentUserResolver.resolve(authentication).getId();
+        return ResponseEntity.ok(transactionService.listDuplicates(userId));
+    }
+
+    /**
+     * Removes confirmed exact-duplicate SMS imports, keeping the oldest row in each group.
+     * Writes a JSON backup of the user's transactions first.
+     *
+     * @param request        the ids to remove and the required confirmation flag
+     * @param authentication the request's authentication
+     * @return how many rows were deleted, and the backup file's name
+     */
+    @PostMapping("/api/transactions/duplicates/remove")
+    public ResponseEntity<DuplicateRemoveResponse> removeDuplicates(@RequestBody DuplicateRemoveRequest request,
+                                                                     Authentication authentication) {
+        UUID userId = currentUserResolver.resolve(authentication).getId();
+        return ResponseEntity.ok(transactionService.removeDuplicates(userId, request));
     }
 
     /**

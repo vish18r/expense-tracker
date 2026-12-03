@@ -6,6 +6,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -13,14 +14,23 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /**
+ * Indexes on this table are now managed by Flyway (src/main/resources/db/migration), not these
+ * annotations -- ddl-auto is validate in every Postgres-backed profile, so Hibernate never acts
+ * on the {@code indexes} list below. idx_transactions_user_id was dropped in V2 as redundant
+ * with idx_transactions_user_date (same leading column).
+ *
  * @author
  * @version 1.0
  */
 @Entity
 @Table(name = "transactions", indexes = {
-        @Index(name = "idx_transactions_user_id", columnList = "userId"),
         @Index(name = "idx_transactions_user_date", columnList = "userId,transactionDate"),
         @Index(name = "idx_transactions_user_updated_at", columnList = "userId,updatedAt")
+}, uniqueConstraints = {
+        // Rows with a null smsFingerprint (the vast majority -- manual entries) don't collide:
+        // standard SQL unique constraints treat NULL as distinct from any other value, in both
+        // Postgres and H2, so this only ever blocks a true repeat SMS import for the same user.
+        @UniqueConstraint(name = "uk_transactions_user_sms_fingerprint", columnNames = {"userId", "smsFingerprint"})
 })
 public class TransactionEntity {
 
@@ -61,8 +71,18 @@ public class TransactionEntity {
 
     private String receiptMimeType;
 
-    /** Optional: which of the user's accounts/wallets this entry is assigned to. */
-    private UUID accountId;
+    /**
+     * SHA-256 fingerprint of the source SMS (sender + body + received time), set only for
+     * transactions imported from SMS. Null for manually-entered transactions. Never changed
+     * after creation -- see {@link #assignSmsMetadata}.
+     */
+    private String smsFingerprint;
+
+    /** When the source SMS was received on-device, for transactions imported from SMS. */
+    private Instant smsReceivedAt;
+
+    /** The source SMS's sender, for transactions imported from SMS. */
+    private String smsSender;
 
     protected TransactionEntity() {
     }
@@ -183,13 +203,27 @@ public class TransactionEntity {
         touch();
     }
 
-    public UUID getAccountId() {
-        return accountId;
+    public String getSmsFingerprint() {
+        return smsFingerprint;
     }
 
-    public void setAccountId(UUID accountId) {
-        this.accountId = accountId;
-        touch();
+    public Instant getSmsReceivedAt() {
+        return smsReceivedAt;
+    }
+
+    public String getSmsSender() {
+        return smsSender;
+    }
+
+    /**
+     * Records the fingerprint of the SMS this transaction was imported from. Only ever called
+     * once, right after construction and before the first save -- the fingerprint, received
+     * time, and sender are immutable for the lifetime of the row.
+     */
+    public void assignSmsMetadata(String smsFingerprint, Instant smsReceivedAt, String smsSender) {
+        this.smsFingerprint = smsFingerprint;
+        this.smsReceivedAt = smsReceivedAt;
+        this.smsSender = smsSender;
     }
 
     /**
