@@ -146,18 +146,24 @@ export default function SettingsScreen() {
 
       <Text style={styles.sectionTitle}>Server</Text>
       <Text style={styles.label}>Server address</Text>
-      <TextInput
-        value={serverAddress}
-        onChangeText={saveServerAddress}
-        placeholder="http://10.0.2.2:8080"
-        autoCapitalize="none"
-        autoCorrect={false}
-        style={styles.input}
-      />
-      <Text style={styles.hint}>
-        Use http://10.0.2.2:8080 for the Android emulator, or your computer's local IP (e.g.
-        http://192.168.1.23:8080) for a real phone on the same WiFi.
-      </Text>
+      {__DEV__ ? (
+        <>
+          <TextInput
+            value={serverAddress}
+            onChangeText={saveServerAddress}
+            placeholder="http://10.0.2.2:8080"
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={styles.input}
+          />
+          <Text style={styles.hint}>
+            Use http://10.0.2.2:8080 for the Android emulator, or your computer's local IP (e.g.
+            http://192.168.1.23:8080) for a real phone on the same WiFi.
+          </Text>
+        </>
+      ) : (
+        <Text style={styles.hint}>{serverAddress}</Text>
+      )}
 
       <Text style={styles.sectionTitle}>Account</Text>
       {loggedIn ? (
