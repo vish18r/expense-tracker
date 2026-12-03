@@ -1,5 +1,7 @@
-import { Stack } from 'expo-router';
+import { useEffect } from 'react';
+import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as Notifications from 'expo-notifications';
 import { useFonts } from '@expo-google-fonts/poppins/useFonts';
 import {
   Poppins_400Regular,
@@ -9,6 +11,7 @@ import {
 } from '@expo-google-fonts/poppins';
 import { FontLoadedContext } from '../theme/FontContext';
 import { AppHeaderLeft, AppHeaderRight, AppHeaderTitle } from '../components/AppHeader';
+import { DAILY_REMINDER_IDENTIFIER } from '../reminders';
 
 export default function RootLayout() {
   // Falls back to the system font automatically if Poppins fails to load (fontsLoaded stays false).
@@ -18,6 +21,16 @@ export default function RootLayout() {
     Poppins_600SemiBold,
     Poppins_700Bold,
   });
+
+  // Tapping the daily reminder notification opens the add-entry screen.
+  useEffect(() => {
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      if (response.notification.request.identifier === DAILY_REMINDER_IDENTIFIER) {
+        router.push('/add');
+      }
+    });
+    return () => subscription.remove();
+  }, []);
 
   return (
     <FontLoadedContext.Provider value={fontsLoaded}>
@@ -45,6 +58,7 @@ export default function RootLayout() {
         />
         <Stack.Screen name="add" options={{ title: 'Add entry', presentation: 'modal' }} />
         <Stack.Screen name="categories" options={{ title: 'Categories' }} />
+        <Stack.Screen name="accounts" options={{ title: 'Accounts' }} />
         <Stack.Screen
           name="dashboard"
           options={{

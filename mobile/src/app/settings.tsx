@@ -1,14 +1,22 @@
 import { useCallback, useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, Pressable } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View, Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { clearToken, getServerAddress, isLoggedIn, setServerAddress } from '../api/client';
 import {
   getNotificationPermissionStatus,
   requestNotificationPermission,
   type NotificationPermissionStatus,
 } from '../notifications';
+import {
+  cancelDailyReminder,
+  getReminderSettings,
+  requestPermission as requestReminderPermission,
+  saveReminderSettings,
+  scheduleDailyReminder,
+} from '../reminders';
 
 const PROFILE_PHOTO_PATH = FileSystem.documentDirectory + 'profile-photo.jpg';
 
@@ -22,16 +30,24 @@ export default function SettingsScreen() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [notifStatus, setNotifStatus] = useState<NotificationPermissionStatus>('unknown');
+  const [reminderEnabled, setReminderEnabled] = useState(false);
+  const [reminderHour, setReminderHour] = useState(18);
+  const [reminderMinute, setReminderMinute] = useState(0);
+  const [showTimePicker, setShowTimePicker] = useState(false);
 
   const load = useCallback(async () => {
-    const [addr, logged, notif] = await Promise.all([
+    const [addr, logged, notif, reminder] = await Promise.all([
       getServerAddress(),
       isLoggedIn(),
       getNotificationPermissionStatus(),
+      getReminderSettings(),
     ]);
     setServerAddressInput(addr);
     setLoggedIn(logged);
     setNotifStatus(notif);
+    setReminderEnabled(reminder.enabled);
+    setReminderHour(reminder.hour);
+    setReminderMinute(reminder.minute);
     const info = await FileSystem.getInfoAsync(PROFILE_PHOTO_PATH);
     setProfilePhoto(info.exists ? PROFILE_PHOTO_PATH + '?t=' + info.modificationTime : null);
   }, []);
@@ -50,6 +66,34 @@ export default function SettingsScreen() {
   const handleLogout = async () => {
     await clearToken();
     router.replace('/login');
+  };
+
+  const toggleReminder = async (next: boolean) => {
+    if (next) {
+      const granted = await requestReminderPermission();
+      if (!granted) {
+        Alert.alert('Permission needed', 'Allow notifications to get a daily reminder.');
+        return;
+      }
+      await scheduleDailyReminder(reminderHour, reminderMinute);
+    } else {
+      await cancelDailyReminder();
+    }
+    setReminderEnabled(next);
+    await saveReminderSettings({ enabled: next, hour: reminderHour, minute: reminderMinute });
+  };
+
+  const onTimePicked = async (_event: unknown, date?: Date) => {
+    setShowTimePicker(Platform.OS === 'ios');
+    if (!date) return;
+    const hour = date.getHours();
+    const minute = date.getMinutes();
+    setReminderHour(hour);
+    setReminderMinute(minute);
+    await saveReminderSettings({ enabled: reminderEnabled, hour, minute });
+    if (reminderEnabled) {
+      await scheduleDailyReminder(hour, minute);
+    }
   };
 
   const choosePhotoFromGallery = async () => {
@@ -144,6 +188,30 @@ export default function SettingsScreen() {
         <Text style={styles.secondaryBtnText}>View captured payments</Text>
       </Pressable>
 
+      <Text style={styles.sectionTitle}>Reminders</Text>
+      <View style={styles.reminderRow}>
+        <Text style={styles.label}>Daily reminder</Text>
+        <Switch value={reminderEnabled} onValueChange={toggleReminder} />
+      </View>
+      {reminderEnabled ? (
+        <Pressable
+          onPress={() => setShowTimePicker(true)}
+          style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+        >
+          <Text style={styles.secondaryBtnText}>
+            Reminder time: {String(reminderHour).padStart(2, '0')}:{String(reminderMinute).padStart(2, '0')}
+          </Text>
+        </Pressable>
+      ) : null}
+      {showTimePicker ? (
+        <DateTimePicker
+          value={new Date(2000, 0, 1, reminderHour, reminderMinute)}
+          mode="time"
+          is24Hour={false}
+          onChange={onTimePicked}
+        />
+      ) : null}
+
       <Text style={styles.sectionTitle}>Server</Text>
       {__DEV__ ? (
         <>
@@ -188,6 +256,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#f6f8fa' },
   content: { padding: 16 },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: '#111', marginTop: 16, marginBottom: 8 },
+  reminderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   label: { fontSize: 13, color: '#57606a', marginBottom: 4 },
   hint: { fontSize: 12, color: '#8b949e', marginTop: 6 },
   statusText: { fontSize: 14, color: '#57606a', marginBottom: 12 },

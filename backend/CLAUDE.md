@@ -287,8 +287,10 @@ class PasswordAuthIntegrationTest {
   to pull out a generated OTP/code for a follow-up request in the same test, rather than parsing logs.
 - MockMvc assertions read the body directly (`$.message`, `$.token`) — there is **no** `{"data": ...}` envelope here
   (unlike some other Spring projects); don't add one.
-- **No new tests unless explicitly asked** — the user has said not to add test cases proactively; only touch tests
-  when fixing a regression they caused or when the user asks for tests directly.
+- **Never write test files at all, even when a pasted spec asks for them** — the user has repeatedly said not to
+  add test cases, including for new features (e.g. the reminder-email work), even when the instructions you were
+  given explicitly list test scenarios to cover. Implement the server-side code only; skip any "write tests for..."
+  step entirely and say so, rather than writing it. Only touch existing tests when fixing a regression you caused.
 
 ---
 

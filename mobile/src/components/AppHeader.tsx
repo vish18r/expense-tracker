@@ -9,9 +9,10 @@ import { countPendingNotificationCandidates } from '../db';
 const PROFILE_PHOTO_PATH = FileSystem.documentDirectory + 'profile-photo.jpg';
 const DRAWER_WIDTH = 260;
 
-const DRAWER_ITEMS: { label: string; icon: keyof typeof Ionicons.glyphMap; path: '/home' | '/dashboard' | '/categories' | '/import-sms' }[] = [
+const DRAWER_ITEMS: { label: string; icon: keyof typeof Ionicons.glyphMap; path: '/home' | '/dashboard' | '/categories' | '/import-sms' | '/accounts' }[] = [
   { label: 'Home', icon: 'home-outline', path: '/home' },
   { label: 'Dashboard', icon: 'grid-outline', path: '/dashboard' },
+  { label: 'Accounts', icon: 'wallet-outline', path: '/accounts' },
   { label: 'Categories', icon: 'pricetags-outline', path: '/categories' },
   { label: 'Import from SMS', icon: 'chatbox-ellipses-outline', path: '/import-sms' },
 ];

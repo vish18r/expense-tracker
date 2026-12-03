@@ -192,6 +192,47 @@ public class OtpService {
     }
 
     /**
+     * Verifies a submitted code for an arbitrary email address, consuming it on success,
+     * without creating, verifying, or issuing a JWT for any user account. Used to prove
+     * ownership of an address for a purpose other than login/signup (e.g. confirming a
+     * reminder-email address).
+     *
+     * @param email         the email the code was requested for
+     * @param submittedCode the 6-digit code submitted by the caller
+     * @return true if the code is valid and was just consumed; false otherwise (including rate limiting)
+     */
+    @Transactional
+    public boolean verifyCodeOwnershipOnly(String email, String submittedCode) {
+        String normalizedEmail = email.trim().toLowerCase();
+
+        if (!rateLimiter.allow("email-ownership:" + normalizedEmail, VERIFY_MAX_REQUESTS_PER_WINDOW, VERIFY_REQUEST_WINDOW)) {
+            return false;
+        }
+
+        var otpOpt = otpCodeRepository
+                .findTopByEmailIgnoreCaseAndUsedFalseOrderByCreatedAtDesc(normalizedEmail);
+        if (otpOpt.isEmpty()) {
+            return false;
+        }
+
+        OtpCode otpCode = otpOpt.get();
+        if (otpCode.isUsed() || otpCode.isExpired() || otpCode.getAttempts() >= otpMaxAttempts) {
+            return false;
+        }
+
+        boolean matches = passwordEncoder.matches(submittedCode, otpCode.getCodeHash());
+        if (!matches) {
+            otpCode.incrementAttempts();
+            otpCodeRepository.save(otpCode);
+            return false;
+        }
+
+        otpCode.markUsed();
+        otpCodeRepository.save(otpCode);
+        return true;
+    }
+
+    /**
      * Generates a random 6-digit numeric code.
      *
      * @return a 6-digit code as a string

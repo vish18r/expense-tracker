@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { filterAlreadyImportedSmsIds, markSmsImported, saveTransaction } from '../db';
+import { filterAlreadyImportedSmsIds, listImportedRefIds, markSmsImported, saveTransaction } from '../db';
 import { listRecentSms, requestSmsPermission } from '../sms';
 import { parseSms, type ParsedSmsTransaction } from '../smsParser';
+import { filterNewSmsCandidates } from '../smsImportDedup';
 import { formatMoney } from '../format';
 
 export default function ImportSmsScreen() {
@@ -25,7 +26,8 @@ export default function ImportSmsScreen() {
         .map(parseSms)
         .filter((p): p is ParsedSmsTransaction => p !== null);
       const alreadyImported = await filterAlreadyImportedSmsIds(parsed.map((p) => p.smsId));
-      const fresh = parsed.filter((p) => !alreadyImported.has(p.smsId));
+      const importedRefIds = await listImportedRefIds();
+      const fresh = filterNewSmsCandidates(parsed, alreadyImported, importedRefIds);
       setCandidates(fresh);
       setSelected(new Set(fresh.map((p) => p.smsId)));
       setScanned(true);
@@ -60,7 +62,7 @@ export default function ImportSmsScreen() {
           date: c.date,
           receiptUri: null,
         });
-        await markSmsImported(c.smsId, id);
+        await markSmsImported(c.smsId, id, c.refId);
       }
       Alert.alert('Imported', `Added ${toImport.length} transaction(s) from SMS.`);
       router.back();

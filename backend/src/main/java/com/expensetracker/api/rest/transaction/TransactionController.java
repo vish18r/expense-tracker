@@ -2,9 +2,12 @@ package com.expensetracker.api.rest.transaction;
 
 
 import com.expensetracker.core.service.transaction.TransactionService;
-import com.expensetracker.domain.entity.transaction.Transaction;
 import com.expensetracker.core.service.auth.CurrentUserResolver;
 import com.expensetracker.core.service.push.PushNotificationService;
+import com.expensetracker.common.util.QuickEntryParser;
+import com.expensetracker.api.rest.auth.dto.MessageResponse;
+import com.expensetracker.api.rest.transaction.dto.QuickEntryRequest;
+import com.expensetracker.api.rest.transaction.dto.QuickEntryResponse;
 import com.expensetracker.api.rest.transaction.dto.SummaryResponse;
 import com.expensetracker.api.rest.transaction.dto.TransactionRequest;
 import com.expensetracker.api.rest.transaction.dto.TransactionResponse;
@@ -109,6 +112,24 @@ public class TransactionController {
         pushNotificationService.sendToUser(user.getId(), "Transaction added",
                 "A new " + response.type() + " of " + response.amount() + " was added.");
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /**
+     * Parses a short free-text phrase (e.g. "lunch 250 cash") into transaction fields, for the
+     * home screen's quick-entry bar. Parsing only -- nothing is saved here; the mobile app opens
+     * the add-entry screen pre-filled with the result for the user to confirm.
+     *
+     * @param request the phrase to parse
+     * @return 200 with the parsed fields, or 400 if no amount could be found
+     */
+    @PostMapping("/api/transactions/quick")
+    public ResponseEntity<?> quickParse(@Valid @RequestBody QuickEntryRequest request) {
+        var parsed = QuickEntryParser.parse(request.text());
+        if (parsed.isEmpty()) {
+            return ResponseEntity.badRequest()
+                    .body(new MessageResponse("I couldn't find an amount. Try 'lunch 250'."));
+        }
+        return ResponseEntity.ok(QuickEntryResponse.from(parsed.get()));
     }
 
     /**

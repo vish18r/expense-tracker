@@ -13,7 +13,9 @@
     },
     "android": {
       "package": "com.nextenti.expensetracker",
-      "permissions": ["android.permission.READ_SMS"],
+      "permissions": [
+        "android.permission.READ_SMS"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -27,7 +29,22 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "./plugins/withAllowBackupFix.js"
+      "./plugins/withAllowBackupFix.js",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#1F6FEB"
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Used to add expenses by voice.",
+          "speechRecognitionPermission": "Used to add expenses by voice."
+        }
+      ]
     ],
     "extra": {
       "router": {

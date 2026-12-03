@@ -59,6 +59,68 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
   return dbPromise;
 }
 
+/**
+ * Current schema version, tracked via SQLite's PRAGMA user_version. Bump this and add a new
+ * `if (version < N)` block in migrate() below whenever the schema changes -- never drop or
+ * recreate existing tables, only ALTER TABLE / CREATE TABLE IF NOT EXISTS.
+ */
+const SCHEMA_VERSION = 2;
+
+/**
+ * Applies any migration steps the database hasn't seen yet, tracked via PRAGMA user_version.
+ * Each version block only runs once per install and never drops data.
+ */
+async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
+  const versionRow = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  const version = versionRow?.user_version ?? 0;
+
+  if (version < 1) {
+    // Version 1: add receiptUri + backend-sync bookkeeping columns (uuid/updated_at/dirty/
+    // deleted) for installs that predate them. Wrapped in try/catch since some installs
+    // already have these columns from before this versioned migration path existed.
+    try {
+      await db.execAsync('ALTER TABLE transactions ADD COLUMN receiptUri TEXT');
+    } catch {
+      // Column already exists; ignore.
+    }
+    for (const table of ['categories', 'transactions'] as const) {
+      for (const ddl of [
+        `ALTER TABLE ${table} ADD COLUMN uuid TEXT`,
+        `ALTER TABLE ${table} ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0`,
+        `ALTER TABLE ${table} ADD COLUMN dirty INTEGER NOT NULL DEFAULT 1`,
+        `ALTER TABLE ${table} ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0`,
+      ]) {
+        try {
+          await db.execAsync(ddl);
+        } catch {
+          // Column already exists; ignore.
+        }
+      }
+    }
+    await backfillSyncColumns(db, 'categories');
+    await backfillSyncColumns(db, 'transactions');
+    await db.execAsync('PRAGMA user_version = 1');
+  }
+
+  if (version < 2) {
+    // Version 2: add ref_id to imported_sms, so a re-imported SMS can be recognized by its
+    // UPI reference number (unique per real transaction) instead of only its row id, without
+    // treating two separate same-day/same-amount/same-merchant purchases as duplicates.
+    try {
+      await db.execAsync('ALTER TABLE imported_sms ADD COLUMN ref_id TEXT');
+    } catch {
+      // Column already exists; ignore.
+    }
+    await db.execAsync('PRAGMA user_version = 2');
+  }
+
+  // To add version 3 later:
+  // if (version < 3) {
+  //   await db.execAsync('ALTER TABLE transactions ADD COLUMN newColumn TEXT');
+  //   await db.execAsync('PRAGMA user_version = 3');
+  // }
+}
+
 async function initDb(): Promise<SQLite.SQLiteDatabase> {
   const db = await SQLite.openDatabaseAsync('expenses.db');
   await db.execAsync(`
@@ -78,34 +140,6 @@ async function initDb(): Promise<SQLite.SQLiteDatabase> {
       date TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_tx_date ON transactions (date);
-  `);
-
-  // Migration: add receiptUri to installs created before this column existed.
-  try {
-    await db.execAsync('ALTER TABLE transactions ADD COLUMN receiptUri TEXT');
-  } catch {
-    // Column already exists; ignore.
-  }
-
-  // Migration: add backend-sync bookkeeping columns to installs created before sync existed.
-  for (const table of ['categories', 'transactions']) {
-    for (const ddl of [
-      `ALTER TABLE ${table} ADD COLUMN uuid TEXT`,
-      `ALTER TABLE ${table} ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0`,
-      `ALTER TABLE ${table} ADD COLUMN dirty INTEGER NOT NULL DEFAULT 1`,
-      `ALTER TABLE ${table} ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0`,
-    ]) {
-      try {
-        await db.execAsync(ddl);
-      } catch {
-        // Column already exists; ignore.
-      }
-    }
-  }
-  await backfillSyncColumns(db, 'categories');
-  await backfillSyncColumns(db, 'transactions');
-
-  await db.execAsync(`
     CREATE TABLE IF NOT EXISTS sync_meta (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
@@ -125,6 +159,8 @@ async function initDb(): Promise<SQLite.SQLiteDatabase> {
       created_at INTEGER NOT NULL
     );
   `);
+
+  await migrate(db);
 
   const row = await db.getFirstAsync<{ c: number }>(
     'SELECT COUNT(*) AS c FROM categories',
@@ -188,6 +224,17 @@ export async function listTransactions(
     like,
     like,
   );
+}
+
+/** Returns true if at least one non-deleted transaction is dated today (device-local date). */
+export async function hasEntriesToday(): Promise<boolean> {
+  const db = await getDb();
+  const today = new Date().toISOString().slice(0, 10);
+  const row = await db.getFirstAsync<{ c: number }>(
+    'SELECT COUNT(*) AS c FROM transactions WHERE date = ? AND deleted = 0',
+    today,
+  );
+  return (row?.c ?? 0) > 0;
 }
 
 export async function getTransaction(id: number): Promise<Transaction | null> {
@@ -258,12 +305,27 @@ export async function filterAlreadyImportedSmsIds(smsIds: string[]): Promise<Set
   return new Set(rows.map((r) => r.sms_id));
 }
 
-export async function markSmsImported(smsId: string, transactionId: number): Promise<void> {
+/**
+ * Returns the set of UPI reference numbers already recorded against an imported SMS. A
+ * reference number is unique per real transaction (unlike date+amount+merchant, which two
+ * separate same-day purchases can share), so it safely catches a re-scanned SMS even if its
+ * row id changed, without mistaking two genuinely different transactions for duplicates.
+ */
+export async function listImportedRefIds(): Promise<Set<string>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ ref_id: string }>(
+    'SELECT ref_id FROM imported_sms WHERE ref_id IS NOT NULL',
+  );
+  return new Set(rows.map((r) => r.ref_id));
+}
+
+export async function markSmsImported(smsId: string, transactionId: number, refId: string | null = null): Promise<void> {
   const db = await getDb();
   await db.runAsync(
-    'INSERT OR REPLACE INTO imported_sms (sms_id, transaction_id) VALUES (?, ?)',
+    'INSERT OR REPLACE INTO imported_sms (sms_id, transaction_id, ref_id) VALUES (?, ?, ?)',
     smsId,
     transactionId,
+    refId,
   );
 }
 

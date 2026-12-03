@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import {
   countPendingNotificationCandidates,
   deleteTransaction,
+  hasEntriesToday,
   listTransactions,
   monthSummary,
   type MonthSummary,
@@ -11,6 +12,9 @@ import {
 } from '../db';
 import { currentMonth, formatMoney, monthLabel, shiftMonth } from '../format';
 import { syncNow } from '../sync';
+import { dismissReminderForToday, isReminderDismissedToday } from '../reminders';
+import ReminderBanner from '../components/ReminderBanner';
+import QuickEntryBar from '../components/QuickEntryBar';
 
 const EMPTY_SUMMARY: MonthSummary = { income: 0, expense: 0, byCategory: [] };
 const HISTORY_MONTHS_COUNT = 18;
@@ -21,6 +25,7 @@ export default function HomeScreen() {
   const [summary, setSummary] = useState<MonthSummary>(EMPTY_SUMMARY);
   const [pendingNotifications, setPendingNotifications] = useState(0);
   const [monthPickerVisible, setMonthPickerVisible] = useState(false);
+  const [showReminderBanner, setShowReminderBanner] = useState(false);
 
   const thisMonth = currentMonth();
   const isCurrentMonth = month === thisMonth;
@@ -44,7 +49,14 @@ export default function HomeScreen() {
     setItems(tx);
     setSummary(sum);
     setPendingNotifications(pending);
-  }, [month]);
+
+    if (isCurrentMonth) {
+      const [today, dismissed] = await Promise.all([hasEntriesToday(), isReminderDismissedToday()]);
+      setShowReminderBanner(!today && !dismissed);
+    } else {
+      setShowReminderBanner(false);
+    }
+  }, [month, isCurrentMonth]);
 
   // Reload whenever this screen comes into focus (e.g. after saving an entry)
   useFocusEffect(
@@ -78,6 +90,8 @@ export default function HomeScreen() {
       keyExtractor={(t) => String(t.id)}
       ListHeaderComponent={
         <View>
+          <QuickEntryBar />
+
           <Pressable
             onPress={() => setMonthPickerVisible(true)}
             style={({ pressed }) => [styles.monthSelector, pressed && styles.pressed]}
@@ -87,6 +101,16 @@ export default function HomeScreen() {
             </Text>
             <Text style={styles.monthSelectorChevron}>▾</Text>
           </Pressable>
+
+          {showReminderBanner ? (
+            <ReminderBanner
+              onAddNow={() => router.push('/add')}
+              onDismiss={async () => {
+                setShowReminderBanner(false);
+                await dismissReminderForToday();
+              }}
+            />
+          ) : null}
 
           <View style={styles.cards}>
             <SummaryCard label="Income" value={formatMoney(summary.income)} color="#1a7f37" />

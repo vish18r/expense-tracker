@@ -8,6 +8,7 @@ export const colors = {
   slateBlue: '#8497B8',
   red: '#C8102E',
   white: '#FFFFFF',
+  mutedGrey: '#6B7280',
 };
 
 export const fonts = {

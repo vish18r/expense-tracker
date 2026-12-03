@@ -24,15 +24,19 @@ export default function AddScreen() {
     prefillReceiptUri?: string;
     prefillAmount?: string;
     prefillNote?: string;
+    prefillCategory?: string;
+    prefillPayment?: string;
+    prefillDate?: string;
+    prefillType?: TxType;
   }>();
   const editingId = params.id ? Number(params.id) : undefined;
 
-  const [type, setType] = useState<TxType>('expense');
+  const [type, setType] = useState<TxType>(params.prefillType ?? 'expense');
   const [amount, setAmount] = useState(params.prefillAmount ?? '');
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(params.prefillCategory ?? '');
   const [note, setNote] = useState(params.prefillNote ?? '');
-  const [payment, setPayment] = useState<string>('UPI');
-  const [date, setDate] = useState(todayISO());
+  const [payment, setPayment] = useState<string>(params.prefillPayment ?? 'UPI');
+  const [date, setDate] = useState(params.prefillDate ?? todayISO());
   const [categories, setCategories] = useState<Category[]>([]);
   const [receiptUri, setReceiptUri] = useState<string | null>(params.prefillReceiptUri ?? null);
   const [scanningReceipt, setScanningReceipt] = useState(false);

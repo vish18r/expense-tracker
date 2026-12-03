@@ -1,0 +1,124 @@
+import { useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
+import { isLoggedIn, quickParseOnServer } from '../api/client';
+import { parseQuickEntry } from '../quickEntry';
+
+export default function QuickEntryBar() {
+  const [text, setText] = useState('');
+  const [listening, setListening] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  useSpeechRecognitionEvent('result', (event) => {
+    const transcript = event.results[0]?.transcript;
+    if (transcript) setText(transcript);
+  });
+  useSpeechRecognitionEvent('end', () => setListening(false));
+  useSpeechRecognitionEvent('error', () => setListening(false));
+
+  const startListening = async () => {
+    const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission needed', 'Allow microphone access to add expenses by voice.');
+      return;
+    }
+    setListening(true);
+    ExpoSpeechRecognitionModule.start({ lang: 'en-IN', interimResults: false });
+  };
+
+  const stopListening = () => {
+    ExpoSpeechRecognitionModule.stop();
+    setListening(false);
+  };
+
+  const handleAdd = async () => {
+    if (!text.trim()) return;
+    setSubmitting(true);
+    try {
+      let parsed:
+        | { amount: number; category: string; payment: string; date: string; note: string; type: 'expense' | 'income' }
+        | null = null;
+
+      const online = await isLoggedIn();
+      if (online) {
+        try {
+          parsed = await quickParseOnServer(text);
+        } catch {
+          // Fall through to offline parsing if the server call fails (e.g. no network).
+        }
+      }
+
+      if (!parsed) {
+        const local = parseQuickEntry(text);
+        if (!local.ok) {
+          Alert.alert("Couldn't understand that", local.error);
+          return;
+        }
+        parsed = local;
+      }
+
+      setText('');
+      router.push({
+        pathname: '/add',
+        params: {
+          prefillAmount: String(parsed.amount),
+          prefillNote: parsed.note,
+          prefillCategory: parsed.category,
+          prefillPayment: parsed.payment,
+          prefillDate: parsed.date,
+          prefillType: parsed.type,
+        },
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <View style={styles.bar}>
+      <TextInput
+        value={text}
+        onChangeText={setText}
+        placeholder="Quick add, e.g. lunch 250 cash"
+        placeholderTextColor="#8b949e"
+        style={styles.input}
+      />
+      <Pressable onPress={listening ? stopListening : startListening} style={styles.iconButton} hitSlop={8}>
+        <Ionicons name={listening ? 'mic' : 'mic-outline'} size={20} color={listening ? '#cf222e' : '#1f6feb'} />
+      </Pressable>
+      <Pressable
+        onPress={handleAdd}
+        disabled={!text.trim() || submitting}
+        style={[styles.addButton, (!text.trim() || submitting) && styles.addButtonDisabled]}
+      >
+        {submitting ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.addButtonText}>Add</Text>}
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#d0d7de',
+    paddingHorizontal: 10,
+    marginBottom: 12,
+    gap: 8,
+  },
+  input: { flex: 1, paddingVertical: 10, fontSize: 14, color: '#111' },
+  iconButton: { padding: 4 },
+  addButton: {
+    backgroundColor: '#1f6feb',
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+  },
+  addButtonDisabled: { backgroundColor: '#8497b8' },
+  addButtonText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+});

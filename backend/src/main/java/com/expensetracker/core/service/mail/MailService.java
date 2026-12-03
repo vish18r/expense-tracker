@@ -5,10 +5,17 @@ import com.expensetracker.common.exception.MailDeliveryException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.Year;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
@@ -26,10 +33,18 @@ public class MailService {
     private static final String FRIENDLY_SEND_FAILURE_MESSAGE = "We couldn't send the code. Please try again.";
     private static final String BREVO_SEND_URL = "https://api.brevo.com/v3/smtp/email";
 
+    /** Hosted on the app's own (public) GitHub repo -- email clients can't read files on the phone. */
+    private static final String LOGO_URL = "https://raw.githubusercontent.com/vish18r/expense-tracker/main/mobile/assets/header-logo.png";
+    /** The app's own registered deep-link scheme (see app.json's "scheme"), opened if the app is installed. */
+    private static final String ADD_ENTRY_URL = "expensetracker://add";
+    private static final String SETTINGS_URL = "expensetracker://settings";
+    private static final String UNSUBSCRIBE_URL = "expensetracker://settings";
+
     private final RestClient restClient;
     private final String fromAddress;
     private final String apiKey;
     private final boolean mailConfigured;
+    private final String dailyReminderTemplate;
 
     /**
      * Creates the service, determining whether mail sending is configured from the given API key.
@@ -45,6 +60,15 @@ public class MailService {
         this.fromAddress = fromAddress;
         this.apiKey = apiKey;
         this.mailConfigured = apiKey != null && !apiKey.isBlank();
+        this.dailyReminderTemplate = readTemplate("templates/daily-reminder.html");
+    }
+
+    private static String readTemplate(String classpathLocation) {
+        try {
+            return new ClassPathResource(classpathLocation).getContentAsString(StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not load mail template: " + classpathLocation, e);
+        }
     }
 
     /**
@@ -99,5 +123,63 @@ public class MailService {
      */
     public void sendOtpEmail(String toEmail, String otpCode) {
         sendOtp(toEmail, otpCode);
+    }
+
+    /**
+     * Sends the daily "log today's expenses" reminder email using the daily-reminder.html
+     * template (plus a plain-text version), or logs it to the console if mail is not configured.
+     *
+     * @param toEmail   the verified reminder-email address to send to
+     * @param firstName the recipient's first name (falls back to a generic greeting if blank)
+     * @param today     today's date (in the job's timezone), shown in the email body
+     * @throws MailDeliveryException with a friendly message if sending fails
+     */
+    public void sendDailyReminderEmail(String toEmail, String firstName, LocalDate today) {
+        String subject = "Don't forget today's expenses";
+        String greetingName = (firstName == null || firstName.isBlank()) ? "there" : firstName;
+        String todayDate = today.format(DateTimeFormatter.ofPattern("MMMM d, yyyy"));
+
+        String html = dailyReminderTemplate
+                .replace("{{logoUrl}}", LOGO_URL)
+                .replace("{{firstName}}", greetingName)
+                .replace("{{todayDate}}", todayDate)
+                .replace("{{addEntryUrl}}", ADD_ENTRY_URL)
+                .replace("{{settingsUrl}}", SETTINGS_URL)
+                .replace("{{unsubscribeUrl}}", UNSUBSCRIBE_URL)
+                .replace("{{year}}", String.valueOf(Year.now().getValue()));
+
+        String plainText = "Hi " + greetingName + ",\n\n"
+                + "You haven't logged any expenses for " + todayDate + " yet. Taking 30 seconds now keeps your "
+                + "monthly summary accurate and helps you spot where your money goes.\n\n"
+                + "Add today's expenses: open the Expense Tracker app.\n\n"
+                + "Quick tip: log expenses the same day, while they're fresh.\n\n"
+                + "You're receiving this because daily email reminders are turned on in your Expense Tracker settings.";
+
+        if (!mailConfigured) {
+            log.warn("BREVO_API_KEY is not configured; email sending is disabled. Skipping reminder email.");
+            return;
+        }
+
+        Map<String, Object> body = Map.of(
+                "sender", Map.of("email", fromAddress, "name", "Expense Tracker"),
+                "to", List.of(Map.of("email", toEmail)),
+                "subject", subject,
+                "htmlContent", html,
+                "textContent", plainText
+        );
+
+        try {
+            restClient.post()
+                    .uri(BREVO_SEND_URL)
+                    .header("api-key", apiKey)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .body(body)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException e) {
+            log.error("Failed to send daily reminder email: {}", e.getMessage());
+            throw new MailDeliveryException(FRIENDLY_SEND_FAILURE_MESSAGE, e);
+        }
     }
 }

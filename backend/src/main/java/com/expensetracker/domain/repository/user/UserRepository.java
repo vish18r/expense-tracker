@@ -4,6 +4,7 @@ package com.expensetracker.domain.repository.user;
 import com.expensetracker.domain.entity.user.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,4 +29,12 @@ public interface UserRepository extends JpaRepository<User, UUID> {
      * @return the matching user, if any
      */
     Optional<User> findByPhoneNumber(String phoneNumber);
+
+    /**
+     * Finds all users who have email reminders turned on with a verified reminder-email address,
+     * for the daily reminder job.
+     *
+     * @return matching users
+     */
+    List<User> findByEmailReminderTrueAndReminderEmailVerifiedTrue();
 }

@@ -42,6 +42,16 @@ public class User {
     @Column(nullable = false)
     private boolean verified;
 
+    @Column(nullable = false)
+    private boolean emailReminder;
+
+    private String reminderTime;
+
+    private String reminderEmail;
+
+    @Column(nullable = false)
+    private boolean reminderEmailVerified;
+
     protected User() {
     }
 
@@ -49,6 +59,9 @@ public class User {
         this.email = email;
         this.createdAt = Instant.now();
         this.verified = false;
+        this.emailReminder = false;
+        this.reminderTime = "18:00";
+        this.reminderEmailVerified = false;
     }
 
     public User(String email, String phoneNumber) {
@@ -112,5 +125,45 @@ public class User {
 
     public void setVerified(boolean verified) {
         this.verified = verified;
+    }
+
+    public boolean isEmailReminder() {
+        return emailReminder;
+    }
+
+    public void setEmailReminder(boolean emailReminder) {
+        this.emailReminder = emailReminder;
+    }
+
+    public String getReminderTime() {
+        return reminderTime;
+    }
+
+    public void setReminderTime(String reminderTime) {
+        this.reminderTime = reminderTime;
+    }
+
+    public String getReminderEmail() {
+        return reminderEmail;
+    }
+
+    public boolean isReminderEmailVerified() {
+        return reminderEmailVerified;
+    }
+
+    /**
+     * Sets the verified reminder-email address, also marking it verified. Used only after the
+     * OTP ownership check for this address has succeeded. Changing to a different address than
+     * the one currently on file resets emailReminder off, so reminders don't silently continue
+     * for a newly-changed, not-yet-re-confirmed-as-wanted address.
+     *
+     * @param reminderEmail the newly verified reminder-email address
+     */
+    public void setVerifiedReminderEmail(String reminderEmail) {
+        if (this.reminderEmail != null && !this.reminderEmail.equalsIgnoreCase(reminderEmail)) {
+            this.emailReminder = false;
+        }
+        this.reminderEmail = reminderEmail;
+        this.reminderEmailVerified = true;
     }
 }

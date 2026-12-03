@@ -61,6 +61,9 @@ public class Transaction {
 
     private String receiptMimeType;
 
+    /** Optional: which of the user's accounts/wallets this entry is assigned to. */
+    private UUID accountId;
+
     protected Transaction() {
     }
 
@@ -177,6 +180,15 @@ public class Transaction {
     public void setReceipt(String receiptData, String receiptMimeType) {
         this.receiptData = receiptData;
         this.receiptMimeType = receiptMimeType;
+        touch();
+    }
+
+    public UUID getAccountId() {
+        return accountId;
+    }
+
+    public void setAccountId(UUID accountId) {
+        this.accountId = accountId;
         touch();
     }
 
