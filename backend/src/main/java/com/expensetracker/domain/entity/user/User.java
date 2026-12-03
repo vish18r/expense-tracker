@@ -42,14 +42,14 @@ public class User {
     @Column(nullable = false)
     private boolean verified;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean emailReminder;
 
     private String reminderTime;
 
     private String reminderEmail;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean reminderEmailVerified;
 
     protected User() {
