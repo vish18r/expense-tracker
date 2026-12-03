@@ -127,20 +127,6 @@ export default function HomeScreen() {
             </Pressable>
           )}
 
-          <View style={styles.toolbar}>
-            <Pressable onPress={() => router.push('/dashboard')} style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}>
-              <Text style={styles.secondaryText}>Dashboard</Text>
-            </Pressable>
-            <Pressable onPress={() => router.push('/import-sms')} style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}>
-              <Text style={styles.secondaryText}>Import SMS</Text>
-            </Pressable>
-            <Pressable onPress={() => router.push('/categories')} style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}>
-              <Text style={styles.secondaryText}>Categories</Text>
-            </Pressable>
-            <Pressable onPress={() => router.push('/settings')} style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}>
-              <Text style={styles.secondaryText}>Settings</Text>
-            </Pressable>
-          </View>
           <Pressable onPress={() => router.push('/add')} style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}>
             <Text style={styles.primaryText}>+ Add income or expense</Text>
           </Pressable>
@@ -307,16 +293,6 @@ const styles = StyleSheet.create({
   barTrack: { flex: 1, height: 8, backgroundColor: '#eaeef2', borderRadius: 4, overflow: 'hidden' },
   barFill: { height: 8, backgroundColor: '#1f6feb' },
   barValue: { fontSize: 12, color: '#57606a', minWidth: 70, textAlign: 'right' },
-  toolbar: { flexDirection: 'row', gap: 8, marginBottom: 8, flexWrap: 'wrap' },
-  secondaryBtn: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#d0d7de',
-  },
-  secondaryText: { color: '#1f6feb', fontWeight: '600' },
   primaryBtn: {
     backgroundColor: '#1f6feb',
     borderRadius: 10,
