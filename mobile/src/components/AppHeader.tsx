@@ -51,6 +51,11 @@ export function AppHeaderRight() {
     router.replace('/login');
   };
 
+  const goToProfile = () => {
+    setMenuVisible(false);
+    router.push('/profile');
+  };
+
   const goToSettings = () => {
     setMenuVisible(false);
     router.push('/settings');
@@ -101,8 +106,14 @@ export function AppHeaderRight() {
 
             <View style={styles.menuDivider} />
 
+            {loggedIn ? (
+              <Pressable onPress={goToProfile} style={styles.menuItem}>
+                <Text style={styles.menuItemText}>View Profile</Text>
+              </Pressable>
+            ) : null}
+
             <Pressable onPress={goToSettings} style={styles.menuItem}>
-              <Text style={styles.menuItemText}>View Profile / Settings</Text>
+              <Text style={styles.menuItemText}>Settings</Text>
             </Pressable>
 
             {loggedIn ? (

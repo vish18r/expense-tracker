@@ -52,6 +52,7 @@ export default function RootLayout() {
             animation: 'fade',
           }}
         />
+        <Stack.Screen name="profile" options={{ title: 'View Profile' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="import-sms" options={{ title: 'Import from SMS' }} />
         <Stack.Screen name="import-notifications" options={{ title: 'Captured payments' }} />
