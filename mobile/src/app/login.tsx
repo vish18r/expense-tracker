@@ -88,30 +88,24 @@ export default function LoginScreen() {
         </View>
       </FadeSlideIn>
 
-      <FadeSlideIn delay={220}>
-        {__DEV__ ? (
-          <>
-            <View style={{ marginTop: 20 }}>
-              <TextField
-                label="Server address"
-                value={serverAddress}
-                onChangeText={saveServerAddress}
-                placeholder="http://10.0.2.2:8080"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </View>
-            <Text style={[styles.hint, { fontFamily: regularFont }]}>
-              Use http://10.0.2.2:8080 for the Android emulator, or your computer's local IP (e.g.
-              http://192.168.1.23:8080) for a real phone on the same WiFi.
-            </Text>
-          </>
-        ) : (
-          <View style={{ marginTop: 20, alignItems: 'center' }}>
-            <Text style={[styles.hint, { fontFamily: regularFont }]}>Server: {serverAddress}</Text>
+      {__DEV__ ? (
+        <FadeSlideIn delay={220}>
+          <View style={{ marginTop: 20 }}>
+            <TextField
+              label="Server address"
+              value={serverAddress}
+              onChangeText={saveServerAddress}
+              placeholder="http://10.0.2.2:8080"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
           </View>
-        )}
-      </FadeSlideIn>
+          <Text style={[styles.hint, { fontFamily: regularFont }]}>
+            Use http://10.0.2.2:8080 for the Android emulator, or your computer's local IP (e.g.
+            http://192.168.1.23:8080) for a real phone on the same WiFi.
+          </Text>
+        </FadeSlideIn>
+      ) : null}
     </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -145,9 +145,9 @@ export default function SettingsScreen() {
       </Pressable>
 
       <Text style={styles.sectionTitle}>Server</Text>
-      <Text style={styles.label}>Server address</Text>
       {__DEV__ ? (
         <>
+          <Text style={styles.label}>Server address</Text>
           <TextInput
             value={serverAddress}
             onChangeText={saveServerAddress}
@@ -161,9 +161,7 @@ export default function SettingsScreen() {
             http://192.168.1.23:8080) for a real phone on the same WiFi.
           </Text>
         </>
-      ) : (
-        <Text style={styles.hint}>{serverAddress}</Text>
-      )}
+      ) : null}
 
       <Text style={styles.sectionTitle}>Account</Text>
       {loggedIn ? (
