@@ -2,7 +2,7 @@ package com.expensetracker.auth;
 
 
 import com.expensetracker.api.rest.auth.AuthController;
-import com.expensetracker.domain.entity.auth.OtpCode;
+import com.expensetracker.domain.entity.auth.OtpCodeEntity;
 import com.expensetracker.domain.repository.auth.OtpCodeRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.expensetracker.api.rest.auth.dto.RequestOtpRequest;
@@ -54,7 +54,7 @@ class OtpFlowIntegrationTest {
     @Test
     void correctCodeSucceeds() throws Exception {
         String email = "correct@example.com";
-        OtpCode otp = new OtpCode(email, passwordEncoder.encode("123456"),
+        OtpCodeEntity otp = new OtpCodeEntity(email, passwordEncoder.encode("123456"),
                 Instant.now().plus(5, ChronoUnit.MINUTES));
         otpCodeRepository.save(otp);
 
@@ -71,7 +71,7 @@ class OtpFlowIntegrationTest {
     @Test
     void wrongCodeFails() throws Exception {
         String email = "wrong@example.com";
-        OtpCode otp = new OtpCode(email, passwordEncoder.encode("123456"),
+        OtpCodeEntity otp = new OtpCodeEntity(email, passwordEncoder.encode("123456"),
                 Instant.now().plus(5, ChronoUnit.MINUTES));
         otpCodeRepository.save(otp);
 
@@ -87,7 +87,7 @@ class OtpFlowIntegrationTest {
     @Test
     void expiredCodeFails() throws Exception {
         String email = "expired@example.com";
-        OtpCode otp = new OtpCode(email, passwordEncoder.encode("123456"),
+        OtpCodeEntity otp = new OtpCodeEntity(email, passwordEncoder.encode("123456"),
                 Instant.now().minus(1, ChronoUnit.MINUTES));
         otpCodeRepository.save(otp);
 
@@ -103,7 +103,7 @@ class OtpFlowIntegrationTest {
     @Test
     void reusedCodeFails() throws Exception {
         String email = "reused@example.com";
-        OtpCode otp = new OtpCode(email, passwordEncoder.encode("123456"),
+        OtpCodeEntity otp = new OtpCodeEntity(email, passwordEncoder.encode("123456"),
                 Instant.now().plus(5, ChronoUnit.MINUTES));
         otp.markUsed();
         otpCodeRepository.save(otp);
@@ -143,7 +143,7 @@ class OtpFlowIntegrationTest {
         String email = "verify-ratelimited@example.com";
 
         for (int i = 0; i < 10; i++) {
-            OtpCode otp = new OtpCode(email, passwordEncoder.encode("123456"),
+            OtpCodeEntity otp = new OtpCodeEntity(email, passwordEncoder.encode("123456"),
                     Instant.now().plus(5, ChronoUnit.MINUTES));
             otpCodeRepository.save(otp);
 

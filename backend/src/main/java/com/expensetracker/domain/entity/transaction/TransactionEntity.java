@@ -22,7 +22,7 @@ import java.util.UUID;
         @Index(name = "idx_transactions_user_date", columnList = "userId,transactionDate"),
         @Index(name = "idx_transactions_user_updated_at", columnList = "userId,updatedAt")
 })
-public class Transaction {
+public class TransactionEntity {
 
     @Id
     private UUID id;
@@ -64,10 +64,10 @@ public class Transaction {
     /** Optional: which of the user's accounts/wallets this entry is assigned to. */
     private UUID accountId;
 
-    protected Transaction() {
+    protected TransactionEntity() {
     }
 
-    public Transaction(UUID userId, UUID categoryId, String type, BigDecimal amount,
+    public TransactionEntity(UUID userId, UUID categoryId, String type, BigDecimal amount,
                         String note, String payment, LocalDate transactionDate) {
         this(UUID.randomUUID(), userId, categoryId, type, amount, note, payment, transactionDate);
     }
@@ -76,7 +76,7 @@ public class Transaction {
      * Creates a transaction with a caller-supplied id, used when applying a synced client record
      * so the same id is kept stable across devices instead of being re-assigned by the server.
      */
-    public Transaction(UUID id, UUID userId, UUID categoryId, String type, BigDecimal amount,
+    public TransactionEntity(UUID id, UUID userId, UUID categoryId, String type, BigDecimal amount,
                         String note, String payment, LocalDate transactionDate) {
         this.id = id;
         this.userId = userId;

@@ -1,7 +1,7 @@
 package com.expensetracker.core.service.transaction;
 
 
-import com.expensetracker.domain.entity.transaction.Transaction;
+import com.expensetracker.domain.entity.transaction.TransactionEntity;
 import com.expensetracker.domain.repository.transaction.TransactionRepository;
 import com.expensetracker.api.rest.transaction.dto.SummaryResponse;
 import com.expensetracker.api.rest.transaction.dto.TransactionRequest;
@@ -94,7 +94,7 @@ public class TransactionService {
      * @return the created transaction
      */
     public TransactionResponse create(UUID userId, TransactionRequest request) {
-        Transaction transaction = new Transaction(
+        TransactionEntity transaction = new TransactionEntity(
                 userId, request.categoryId(), request.type(), request.amount(),
                 request.note(), request.payment(), request.transactionDate()
         );
@@ -112,7 +112,7 @@ public class TransactionService {
      * @throws ResponseStatusException 404 if no such transaction exists for this user
      */
     public TransactionResponse update(UUID userId, UUID transactionId, TransactionRequest request) {
-        Transaction transaction = findOwned(userId, transactionId);
+        TransactionEntity transaction = findOwned(userId, transactionId);
         transaction.setCategoryId(request.categoryId());
         transaction.setType(request.type());
         transaction.setAmount(request.amount());
@@ -131,7 +131,7 @@ public class TransactionService {
      * @throws ResponseStatusException 404 if no such transaction exists for this user
      */
     public void delete(UUID userId, UUID transactionId) {
-        Transaction transaction = findOwned(userId, transactionId);
+        TransactionEntity transaction = findOwned(userId, transactionId);
         transaction.markDeleted();
         transactionRepository.save(transaction);
     }
@@ -155,7 +155,7 @@ public class TransactionService {
         BigDecimal expense = BigDecimal.ZERO;
         Map<UUID, BigDecimal> byCategory = new HashMap<>();
 
-        for (Transaction transaction : transactions) {
+        for (TransactionEntity transaction : transactions) {
             if ("income".equals(transaction.getType())) {
                 income = income.add(transaction.getAmount());
             } else {
@@ -175,9 +175,9 @@ public class TransactionService {
         }
     }
 
-    private Transaction findOwned(UUID userId, UUID transactionId) {
+    private TransactionEntity findOwned(UUID userId, UUID transactionId) {
         return transactionRepository.findByIdAndUserId(transactionId, userId)
                 .filter(t -> !t.isDeleted())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "TransactionEntity not found"));
     }
 }

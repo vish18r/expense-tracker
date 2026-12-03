@@ -11,7 +11,7 @@ import com.expensetracker.api.rest.transaction.dto.QuickEntryResponse;
 import com.expensetracker.api.rest.transaction.dto.SummaryResponse;
 import com.expensetracker.api.rest.transaction.dto.TransactionRequest;
 import com.expensetracker.api.rest.transaction.dto.TransactionResponse;
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.ws.DataChangeBroadcaster;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -106,10 +106,10 @@ public class TransactionController {
     @PostMapping("/api/transactions")
     public ResponseEntity<TransactionResponse> create(@Valid @RequestBody TransactionRequest request,
                                                        Authentication authentication) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         TransactionResponse response = transactionService.create(user.getId(), request);
         dataChangeBroadcaster.notifyDataChanged(user.getEmail(), "transaction", "created", response.id());
-        pushNotificationService.sendToUser(user.getId(), "Transaction added",
+        pushNotificationService.sendToUser(user.getId(), "TransactionEntity added",
                 "A new " + response.type() + " of " + response.amount() + " was added.");
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -144,7 +144,7 @@ public class TransactionController {
     public ResponseEntity<TransactionResponse> update(@PathVariable UUID id,
                                                        @Valid @RequestBody TransactionRequest request,
                                                        Authentication authentication) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         TransactionResponse response = transactionService.update(user.getId(), id, request);
         dataChangeBroadcaster.notifyDataChanged(user.getEmail(), "transaction", "updated", id);
         return ResponseEntity.ok(response);
@@ -159,7 +159,7 @@ public class TransactionController {
      */
     @DeleteMapping("/api/transactions/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id, Authentication authentication) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         transactionService.delete(user.getId(), id);
         dataChangeBroadcaster.notifyDataChanged(user.getEmail(), "transaction", "deleted", id);
         return ResponseEntity.noContent().build();

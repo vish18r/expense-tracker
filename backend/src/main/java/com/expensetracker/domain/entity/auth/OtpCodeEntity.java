@@ -20,7 +20,7 @@ import java.util.UUID;
         @Index(name = "idx_otp_codes_email", columnList = "email"),
         @Index(name = "idx_otp_codes_email_created_at", columnList = "email,createdAt")
 })
-public class OtpCode {
+public class OtpCodeEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -44,10 +44,10 @@ public class OtpCode {
     @Column(nullable = false)
     private boolean used;
 
-    protected OtpCode() {
+    protected OtpCodeEntity() {
     }
 
-    public OtpCode(String email, String codeHash, Instant expiresAt) {
+    public OtpCodeEntity(String email, String codeHash, Instant expiresAt) {
         this.email = email;
         this.codeHash = codeHash;
         this.createdAt = Instant.now();

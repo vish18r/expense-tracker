@@ -2,15 +2,15 @@ package com.expensetracker.core.service.group;
 
 
 import com.expensetracker.common.enums.group.GroupRole;
-import com.expensetracker.domain.entity.group.Group;
-import com.expensetracker.domain.entity.group.GroupMember;
+import com.expensetracker.domain.entity.group.GroupEntity;
+import com.expensetracker.domain.entity.group.GroupMemberEntity;
 import com.expensetracker.domain.repository.group.GroupMemberRepository;
 import com.expensetracker.domain.repository.group.GroupRepository;
 import com.expensetracker.api.rest.group.dto.CreateGroupRequest;
 import com.expensetracker.api.rest.group.dto.GroupMemberResponse;
 import com.expensetracker.api.rest.group.dto.GroupResponse;
 import com.expensetracker.api.rest.group.dto.InviteMemberRequest;
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.domain.repository.user.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -55,12 +55,12 @@ public class GroupService {
      */
     @Transactional
     public GroupResponse create(UUID ownerId, CreateGroupRequest request) {
-        Group group = new Group(request.name(), ownerId);
+        GroupEntity group = new GroupEntity(request.name(), ownerId);
         groupRepository.save(group);
 
-        User owner = userRepository.findById(ownerId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
-        groupMemberRepository.save(new GroupMember(group.getId(), ownerId, owner.getEmail(), GroupRole.OWNER));
+        UserEntity owner = userRepository.findById(ownerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "UserEntity not found"));
+        groupMemberRepository.save(new GroupMemberEntity(group.getId(), ownerId, owner.getEmail(), GroupRole.OWNER));
 
         return GroupResponse.from(group);
     }
@@ -107,15 +107,15 @@ public class GroupService {
     public GroupMemberResponse invite(UUID groupId, UUID callerId, InviteMemberRequest request) {
         requireRole(groupId, callerId, GroupRole.OWNER);
 
-        User invitee = userRepository.findByEmailIgnoreCase(request.email())
+        UserEntity invitee = userRepository.findByEmailIgnoreCase(request.email())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "No account exists for that email yet"));
 
         if (groupMemberRepository.findByGroupIdAndUserId(groupId, invitee.getId()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User is already a member");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "UserEntity is already a member");
         }
 
-        GroupMember member = new GroupMember(groupId, invitee.getId(), invitee.getEmail(), request.role());
+        GroupMemberEntity member = new GroupMemberEntity(groupId, invitee.getId(), invitee.getEmail(), request.role());
         groupMemberRepository.save(member);
         return GroupMemberResponse.from(member);
     }
@@ -135,7 +135,7 @@ public class GroupService {
     public GroupMemberResponse updateRole(UUID groupId, UUID callerId, UUID memberId, GroupRole newRole) {
         requireRole(groupId, callerId, GroupRole.OWNER);
 
-        GroupMember member = groupMemberRepository.findByIdAndGroupId(memberId, groupId)
+        GroupMemberEntity member = groupMemberRepository.findByIdAndGroupId(memberId, groupId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Member not found"));
 
         member.setRole(newRole);
@@ -156,25 +156,25 @@ public class GroupService {
     public void removeMember(UUID groupId, UUID callerId, UUID memberId) {
         requireRole(groupId, callerId, GroupRole.OWNER);
 
-        GroupMember member = groupMemberRepository.findByIdAndGroupId(memberId, groupId)
+        GroupMemberEntity member = groupMemberRepository.findByIdAndGroupId(memberId, groupId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Member not found"));
 
         groupMemberRepository.delete(member);
     }
 
-    private Group findGroup(UUID groupId) {
+    private GroupEntity findGroup(UUID groupId) {
         return groupRepository.findById(groupId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Group not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "GroupEntity not found"));
     }
 
-    private GroupMember requireMembership(UUID groupId, UUID callerId) {
+    private GroupMemberEntity requireMembership(UUID groupId, UUID callerId) {
         findGroup(groupId);
         return groupMemberRepository.findByGroupIdAndUserId(groupId, callerId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Group not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "GroupEntity not found"));
     }
 
     private void requireRole(UUID groupId, UUID callerId, GroupRole minRole) {
-        GroupMember membership = requireMembership(groupId, callerId);
+        GroupMemberEntity membership = requireMembership(groupId, callerId);
         if (minRole == GroupRole.OWNER && membership.getRole() != GroupRole.OWNER) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the group owner can do this");
         }

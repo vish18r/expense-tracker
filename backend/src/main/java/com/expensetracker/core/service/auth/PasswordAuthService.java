@@ -1,11 +1,11 @@
 package com.expensetracker.core.service.auth;
 
 
-import com.expensetracker.domain.entity.auth.OtpCode;
+import com.expensetracker.domain.entity.auth.OtpCodeEntity;
 import com.expensetracker.domain.repository.auth.OtpCodeRepository;
 import com.expensetracker.common.util.RateLimiter;
 import com.expensetracker.core.service.mail.MailService;
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.domain.repository.user.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -107,7 +107,7 @@ public class PasswordAuthService {
             return RegisterResult.rateLimited();
         }
 
-        User user = new User(normalizedEmail, mobile.trim(), firstName.trim(), lastName.trim());
+        UserEntity user = new UserEntity(normalizedEmail, mobile.trim(), firstName.trim(), lastName.trim());
         user.setPasswordHash(passwordEncoder.encode(password));
 
         boolean alreadyConfirmed = otpCodeRepository
@@ -165,13 +165,13 @@ public class PasswordAuthService {
             return ConfirmEmailCodeResult.rateLimited();
         }
 
-        Optional<OtpCode> otpOpt = otpCodeRepository
+        Optional<OtpCodeEntity> otpOpt = otpCodeRepository
                 .findTopByEmailIgnoreCaseAndUsedFalseOrderByCreatedAtDesc(normalizedEmail);
         if (otpOpt.isEmpty()) {
             return ConfirmEmailCodeResult.invalid();
         }
 
-        OtpCode otpCode = otpOpt.get();
+        OtpCodeEntity otpCode = otpOpt.get();
         if (otpCode.isUsed() || otpCode.isExpired() || otpCode.getAttempts() >= otpMaxAttempts) {
             return ConfirmEmailCodeResult.invalid();
         }
@@ -203,13 +203,13 @@ public class PasswordAuthService {
             return VerifyEmailResult.rateLimited();
         }
 
-        Optional<OtpCode> otpOpt = otpCodeRepository
+        Optional<OtpCodeEntity> otpOpt = otpCodeRepository
                 .findTopByEmailIgnoreCaseAndUsedFalseOrderByCreatedAtDesc(normalizedEmail);
         if (otpOpt.isEmpty()) {
             return VerifyEmailResult.invalid();
         }
 
-        OtpCode otpCode = otpOpt.get();
+        OtpCodeEntity otpCode = otpOpt.get();
         if (otpCode.isUsed() || otpCode.isExpired() || otpCode.getAttempts() >= otpMaxAttempts) {
             return VerifyEmailResult.invalid();
         }
@@ -223,7 +223,7 @@ public class PasswordAuthService {
         otpCode.markUsed();
         otpCodeRepository.save(otpCode);
 
-        User user = userRepository.findByEmailIgnoreCase(normalizedEmail).orElse(null);
+        UserEntity user = userRepository.findByEmailIgnoreCase(normalizedEmail).orElse(null);
         if (user == null) {
             return VerifyEmailResult.invalid();
         }
@@ -248,12 +248,12 @@ public class PasswordAuthService {
             return LoginResult.rateLimited();
         }
 
-        Optional<User> userOpt = findByIdentifier(normalizedIdentifier);
+        Optional<UserEntity> userOpt = findByIdentifier(normalizedIdentifier);
         if (userOpt.isEmpty()) {
             return LoginResult.invalidCredentials();
         }
 
-        User user = userOpt.get();
+        UserEntity user = userOpt.get();
         if (user.getPasswordHash() == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
             return LoginResult.invalidCredentials();
         }
@@ -285,8 +285,8 @@ public class PasswordAuthService {
         return false;
     }
 
-    private Optional<User> findByIdentifier(String identifier) {
-        Optional<User> byEmail = userRepository.findByEmailIgnoreCase(identifier);
+    private Optional<UserEntity> findByIdentifier(String identifier) {
+        Optional<UserEntity> byEmail = userRepository.findByEmailIgnoreCase(identifier);
         if (byEmail.isPresent()) {
             return byEmail;
         }
@@ -298,7 +298,7 @@ public class PasswordAuthService {
         String codeHash = passwordEncoder.encode(code);
         Instant expiresAt = Instant.now().plus(otpExpirationMinutes, ChronoUnit.MINUTES);
 
-        otpCodeRepository.save(new OtpCode(email, codeHash, expiresAt));
+        otpCodeRepository.save(new OtpCodeEntity(email, codeHash, expiresAt));
         mailService.sendOtp(email, code);
     }
 

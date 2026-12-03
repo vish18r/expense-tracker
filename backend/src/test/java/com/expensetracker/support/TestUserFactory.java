@@ -1,7 +1,7 @@
 package com.expensetracker.support;
 
 import com.expensetracker.core.service.auth.JwtService;
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.domain.repository.user.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -26,8 +26,8 @@ public class TestUserFactory {
      * @return a JWT authenticating as that user
      */
     public String createUserAndToken(String email) {
-        User user = userRepository.findByEmailIgnoreCase(email).orElseGet(() -> {
-            User created = new User(email);
+        UserEntity user = userRepository.findByEmailIgnoreCase(email).orElseGet(() -> {
+            UserEntity created = new UserEntity(email);
             created.setVerified(true);
             return userRepository.save(created);
         });

@@ -1,6 +1,6 @@
 package com.expensetracker.api.rest.user.dto;
 
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -13,12 +13,12 @@ public record UserResponse(
 ) {
 
     /**
-     * Builds a {@link UserResponse} from a {@link User} entity.
+     * Builds a {@link UserResponse} from a {@link UserEntity} entity.
      *
      * @param user the source entity
      * @return the mapped response DTO
      */
-    public static UserResponse from(User user) {
+    public static UserResponse from(UserEntity user) {
         return new UserResponse(
                 user.getId(), user.getEmail(), user.getFirstName(), user.getLastName(),
                 user.getPhoneNumber(), user.getCreatedAt(), user.isVerified()

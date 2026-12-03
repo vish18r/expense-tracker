@@ -13,7 +13,7 @@ import java.util.UUID;
 
 /**
  * A movement of money from one of the user's accounts to another (e.g. cash deposited into a
- * bank account). Distinct from {@link com.expensetracker.domain.entity.transaction.Transaction},
+ * bank account). Distinct from {@link com.expensetracker.domain.entity.transaction.TransactionEntity},
  * since a transfer is neither income nor expense -- it doesn't change the user's total net worth.
  */
 @Entity
@@ -22,7 +22,7 @@ import java.util.UUID;
         @Index(name = "idx_transfers_from_account", columnList = "fromAccountId"),
         @Index(name = "idx_transfers_to_account", columnList = "toAccountId")
 })
-public class Transfer {
+public class TransferEntity {
 
     @Id
     private UUID id;
@@ -51,10 +51,10 @@ public class Transfer {
     @Column(nullable = false)
     private boolean deleted;
 
-    protected Transfer() {
+    protected TransferEntity() {
     }
 
-    public Transfer(UUID userId, UUID fromAccountId, UUID toAccountId, BigDecimal amount,
+    public TransferEntity(UUID userId, UUID fromAccountId, UUID toAccountId, BigDecimal amount,
                      LocalDate transferDate, String note) {
         this.id = UUID.randomUUID();
         this.userId = userId;

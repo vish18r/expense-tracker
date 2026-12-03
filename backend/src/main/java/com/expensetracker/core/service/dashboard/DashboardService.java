@@ -1,6 +1,6 @@
 package com.expensetracker.core.service.dashboard;
 
-import com.expensetracker.domain.entity.category.Category;
+import com.expensetracker.domain.entity.category.CategoryEntity;
 import com.expensetracker.domain.repository.category.CategoryRepository;
 import com.expensetracker.api.rest.dashboard.dto.CategoryBreakdownItem;
 import com.expensetracker.api.rest.dashboard.dto.DashboardResponse;
@@ -116,7 +116,7 @@ public class DashboardService {
 
         List<UUID> categoryIds = rows.stream().map(row -> (UUID) row[0]).toList();
         Map<UUID, String> namesById = categoryRepository.findAllById(categoryIds).stream()
-                .collect(Collectors.toMap(Category::getId, Category::getName));
+                .collect(Collectors.toMap(CategoryEntity::getId, CategoryEntity::getName));
 
         return rows.stream()
                 .map(row -> toBreakdownItem(row, namesById, totalExpense))

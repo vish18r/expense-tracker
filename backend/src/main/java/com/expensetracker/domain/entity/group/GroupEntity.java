@@ -16,7 +16,7 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "groups")
-public class Group {
+public class GroupEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -31,10 +31,10 @@ public class Group {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
-    protected Group() {
+    protected GroupEntity() {
     }
 
-    public Group(String name, UUID ownerId) {
+    public GroupEntity(String name, UUID ownerId) {
         this.name = name;
         this.ownerId = ownerId;
         this.createdAt = Instant.now();

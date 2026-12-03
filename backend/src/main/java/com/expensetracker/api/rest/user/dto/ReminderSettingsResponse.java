@@ -1,6 +1,6 @@
 package com.expensetracker.api.rest.user.dto;
 
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 
 /**
  * Response DTO for the authenticated user's reminder settings.
@@ -12,7 +12,7 @@ public record ReminderSettingsResponse(
         boolean reminderEmailVerified
 ) {
 
-    public static ReminderSettingsResponse from(User user) {
+    public static ReminderSettingsResponse from(UserEntity user) {
         return new ReminderSettingsResponse(
                 user.isEmailReminder(),
                 user.getReminderTime(),

@@ -4,7 +4,7 @@ import com.expensetracker.api.rest.account.dto.AccountRequest;
 import com.expensetracker.api.rest.account.dto.AccountResponse;
 import com.expensetracker.core.service.account.AccountService;
 import com.expensetracker.core.service.auth.CurrentUserResolver;
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -35,20 +35,20 @@ public class AccountController {
 
     @GetMapping("/api/accounts")
     public ResponseEntity<List<AccountResponse>> list(Authentication authentication) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         return ResponseEntity.ok(accountService.list(user.getId()));
     }
 
     @PostMapping("/api/accounts")
     public ResponseEntity<AccountResponse> create(Authentication authentication, @Valid @RequestBody AccountRequest request) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         return ResponseEntity.ok(accountService.create(user.getId(), request.name(), request.openingBalance()));
     }
 
     @PutMapping("/api/accounts/{id}")
     public ResponseEntity<AccountResponse> update(Authentication authentication, @PathVariable UUID id,
                                                    @Valid @RequestBody AccountRequest request) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         return accountService.update(user.getId(), id, request.name(), request.openingBalance())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -56,7 +56,7 @@ public class AccountController {
 
     @DeleteMapping("/api/accounts/{id}")
     public ResponseEntity<Void> delete(Authentication authentication, @PathVariable UUID id) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         boolean deleted = accountService.delete(user.getId(), id);
         return deleted ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }

@@ -1,6 +1,6 @@
 package com.expensetracker.api.rest.group.dto;
 
-import com.expensetracker.domain.entity.group.Group;
+import com.expensetracker.domain.entity.group.GroupEntity;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -10,12 +10,12 @@ import java.util.UUID;
 public record GroupResponse(UUID id, String name, UUID ownerId, Instant createdAt) {
 
     /**
-     * Builds a {@link GroupResponse} from a {@link Group} entity.
+     * Builds a {@link GroupResponse} from a {@link GroupEntity} entity.
      *
      * @param group the source entity
      * @return the mapped response DTO
      */
-    public static GroupResponse from(Group group) {
+    public static GroupResponse from(GroupEntity group) {
         return new GroupResponse(group.getId(), group.getName(), group.getOwnerId(), group.getCreatedAt());
     }
 }

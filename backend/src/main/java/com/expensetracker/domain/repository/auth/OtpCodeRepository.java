@@ -1,7 +1,7 @@
 package com.expensetracker.domain.repository.auth;
 
 
-import com.expensetracker.domain.entity.auth.OtpCode;
+import com.expensetracker.domain.entity.auth.OtpCodeEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.Instant;
@@ -13,7 +13,7 @@ import java.util.UUID;
  * @author
  * @version 1.0
  */
-public interface OtpCodeRepository extends JpaRepository<OtpCode, UUID> {
+public interface OtpCodeRepository extends JpaRepository<OtpCodeEntity, UUID> {
 
     /**
      * Finds the most recently created, unused OTP code for the given email.
@@ -21,7 +21,7 @@ public interface OtpCodeRepository extends JpaRepository<OtpCode, UUID> {
      * @param email the email to search for
      * @return the latest unused OTP code, if any
      */
-    Optional<OtpCode> findTopByEmailIgnoreCaseAndUsedFalseOrderByCreatedAtDesc(String email);
+    Optional<OtpCodeEntity> findTopByEmailIgnoreCaseAndUsedFalseOrderByCreatedAtDesc(String email);
 
     /**
      * Finds the most recently created, used (confirmed) OTP code for the given email.
@@ -29,7 +29,7 @@ public interface OtpCodeRepository extends JpaRepository<OtpCode, UUID> {
      * @param email the email to search for
      * @return the latest confirmed OTP code, if any
      */
-    Optional<OtpCode> findTopByEmailIgnoreCaseAndUsedTrueOrderByCreatedAtDesc(String email);
+    Optional<OtpCodeEntity> findTopByEmailIgnoreCaseAndUsedTrueOrderByCreatedAtDesc(String email);
 
     /**
      * Finds all OTP codes created for the given email since the given instant.
@@ -38,5 +38,5 @@ public interface OtpCodeRepository extends JpaRepository<OtpCode, UUID> {
      * @param after the lower bound (exclusive) on creation time
      * @return matching OTP codes
      */
-    List<OtpCode> findByEmailIgnoreCaseAndCreatedAtAfter(String email, Instant after);
+    List<OtpCodeEntity> findByEmailIgnoreCaseAndCreatedAtAfter(String email, Instant after);
 }

@@ -1,11 +1,11 @@
 package com.expensetracker.core.service.auth;
 
 
-import com.expensetracker.domain.entity.auth.OtpCode;
+import com.expensetracker.domain.entity.auth.OtpCodeEntity;
 import com.expensetracker.domain.repository.auth.OtpCodeRepository;
 import com.expensetracker.common.util.RateLimiter;
 import com.expensetracker.core.service.mail.MailService;
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.domain.repository.user.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -102,7 +102,7 @@ public class OtpService {
         String codeHash = passwordEncoder.encode(code);
         Instant expiresAt = Instant.now().plus(otpExpirationMinutes, ChronoUnit.MINUTES);
 
-        OtpCode otpCode = new OtpCode(normalizedEmail, codeHash, expiresAt);
+        OtpCodeEntity otpCode = new OtpCodeEntity(normalizedEmail, codeHash, expiresAt);
         otpCodeRepository.save(otpCode);
 
         mailService.sendOtpEmail(normalizedEmail, code);
@@ -128,7 +128,7 @@ public class OtpService {
             return SignupResult.alreadyExists();
         }
 
-        userRepository.save(new User(normalizedEmail, phoneNumber, firstName, lastName));
+        userRepository.save(new UserEntity(normalizedEmail, phoneNumber, firstName, lastName));
 
         OtpRequestResult otpResult = requestOtp(normalizedEmail);
         return otpResult.isRateLimited() ? SignupResult.rateLimited() : SignupResult.created();
@@ -157,7 +157,7 @@ public class OtpService {
             return OtpVerifyResult.invalid();
         }
 
-        OtpCode otpCode = otpOpt.get();
+        OtpCodeEntity otpCode = otpOpt.get();
 
         if (otpCode.isUsed()) {
             return OtpVerifyResult.invalid();
@@ -182,8 +182,8 @@ public class OtpService {
         otpCode.markUsed();
         otpCodeRepository.save(otpCode);
 
-        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
-                .orElseGet(() -> new User(normalizedEmail));
+        UserEntity user = userRepository.findByEmailIgnoreCase(normalizedEmail)
+                .orElseGet(() -> new UserEntity(normalizedEmail));
         user.setVerified(true);
         userRepository.save(user);
 
@@ -215,7 +215,7 @@ public class OtpService {
             return false;
         }
 
-        OtpCode otpCode = otpOpt.get();
+        OtpCodeEntity otpCode = otpOpt.get();
         if (otpCode.isUsed() || otpCode.isExpired() || otpCode.getAttempts() >= otpMaxAttempts) {
             return false;
         }

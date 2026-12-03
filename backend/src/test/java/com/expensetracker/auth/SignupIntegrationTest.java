@@ -2,7 +2,7 @@ package com.expensetracker.auth;
 
 
 import com.expensetracker.api.rest.auth.AuthController;
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.expensetracker.api.rest.auth.dto.SignupRequest;
 import org.junit.jupiter.api.Test;
@@ -36,7 +36,7 @@ class SignupIntegrationTest {
     void firstTimeSignupSucceeds() throws Exception {
         mockMvc.perform(post("/api/auth/signup")
                         .contentType("application/json")
-                        .content(objectMapper.writeValueAsString(new SignupRequest("New", "User", "newuser@example.com", "9876543210"))))
+                        .content(objectMapper.writeValueAsString(new SignupRequest("New", "UserEntity", "newuser@example.com", "9876543210"))))
                 .andExpect(status().isOk());
     }
 
@@ -45,7 +45,7 @@ class SignupIntegrationTest {
      */
     @Test
     void duplicateSignupIsRejected() throws Exception {
-        SignupRequest request = new SignupRequest("Dup", "User", "dup@example.com", "9876543210");
+        SignupRequest request = new SignupRequest("Dup", "UserEntity", "dup@example.com", "9876543210");
 
         mockMvc.perform(post("/api/auth/signup")
                         .contentType("application/json")

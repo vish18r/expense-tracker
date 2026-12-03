@@ -1,7 +1,7 @@
 package com.expensetracker.core.service.category;
 
 
-import com.expensetracker.domain.entity.category.Category;
+import com.expensetracker.domain.entity.category.CategoryEntity;
 import com.expensetracker.domain.repository.category.CategoryRepository;
 import com.expensetracker.api.rest.category.dto.CategoryRequest;
 import com.expensetracker.api.rest.category.dto.CategoryResponse;
@@ -49,7 +49,7 @@ public class CategoryService {
      * @return the created category
      */
     public CategoryResponse create(UUID userId, CategoryRequest request) {
-        Category category = new Category(userId, request.name(), request.type());
+        CategoryEntity category = new CategoryEntity(userId, request.name(), request.type());
         categoryRepository.save(category);
         return CategoryResponse.from(category);
     }
@@ -64,7 +64,7 @@ public class CategoryService {
      * @throws ResponseStatusException 404 if no such category exists for this user
      */
     public CategoryResponse update(UUID userId, UUID categoryId, CategoryRequest request) {
-        Category category = findOwned(userId, categoryId);
+        CategoryEntity category = findOwned(userId, categoryId);
         category.setName(request.name());
         category.setType(request.type());
         categoryRepository.save(category);
@@ -79,7 +79,7 @@ public class CategoryService {
      * @throws ResponseStatusException 404 if no such category exists for this user
      */
     public void delete(UUID userId, UUID categoryId) {
-        Category category = findOwned(userId, categoryId);
+        CategoryEntity category = findOwned(userId, categoryId);
         category.markDeleted();
         categoryRepository.save(category);
     }
@@ -96,9 +96,9 @@ public class CategoryService {
         return CategoryResponse.from(findOwned(userId, categoryId));
     }
 
-    private Category findOwned(UUID userId, UUID categoryId) {
+    private CategoryEntity findOwned(UUID userId, UUID categoryId) {
         return categoryRepository.findByIdAndUserId(categoryId, userId)
                 .filter(c -> !c.isDeleted())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "CategoryEntity not found"));
     }
 }

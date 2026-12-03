@@ -2,7 +2,7 @@ package com.expensetracker.core.service.account;
 
 import com.expensetracker.api.rest.account.dto.TransferRequest;
 import com.expensetracker.api.rest.account.dto.TransferResponse;
-import com.expensetracker.domain.entity.account.Transfer;
+import com.expensetracker.domain.entity.account.TransferEntity;
 import com.expensetracker.domain.repository.account.AccountRepository;
 import com.expensetracker.domain.repository.account.TransferRepository;
 import org.springframework.stereotype.Service;
@@ -45,7 +45,7 @@ public class TransferService {
             return TransferResult.rejectedAccountNotFound();
         }
 
-        Transfer transfer = new Transfer(userId, request.fromAccountId(), request.toAccountId(),
+        TransferEntity transfer = new TransferEntity(userId, request.fromAccountId(), request.toAccountId(),
                 request.amount(), request.transferDate(), request.note());
         transferRepository.save(transfer);
         return TransferResult.created(TransferResponse.from(transfer));

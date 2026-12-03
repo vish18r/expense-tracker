@@ -24,7 +24,7 @@ import java.util.UUID;
         @Index(name = "idx_group_members_group_id", columnList = "groupId"),
         @Index(name = "idx_group_members_user_id", columnList = "userId")
 })
-public class GroupMember {
+public class GroupMemberEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -46,10 +46,10 @@ public class GroupMember {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
-    protected GroupMember() {
+    protected GroupMemberEntity() {
     }
 
-    public GroupMember(UUID groupId, UUID userId, String email, GroupRole role) {
+    public GroupMemberEntity(UUID groupId, UUID userId, String email, GroupRole role) {
         this.groupId = groupId;
         this.userId = userId;
         this.email = email;

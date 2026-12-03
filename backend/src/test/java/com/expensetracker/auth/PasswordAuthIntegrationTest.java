@@ -3,7 +3,7 @@ package com.expensetracker.auth;
 
 import com.expensetracker.api.rest.auth.PasswordAuthController;
 import com.expensetracker.core.service.mail.MailService;
-import com.expensetracker.domain.entity.auth.OtpCode;
+import com.expensetracker.domain.entity.auth.OtpCodeEntity;
 import com.expensetracker.domain.repository.auth.OtpCodeRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.expensetracker.api.rest.auth.dto.LoginRequest;
@@ -124,7 +124,7 @@ class PasswordAuthIntegrationTest {
                 .andExpect(status().isOk());
 
         // Insert a known code with a later timestamp so it is the one found as "latest unused".
-        OtpCode knownCode = new OtpCode(email, passwordEncoder.encode("123456"),
+        OtpCodeEntity knownCode = new OtpCodeEntity(email, passwordEncoder.encode("123456"),
                 Instant.now().plus(5, ChronoUnit.MINUTES).plusSeconds(1));
         otpCodeRepository.save(knownCode);
 

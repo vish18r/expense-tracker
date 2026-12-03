@@ -1,7 +1,7 @@
 package com.expensetracker.api.rest.push;
 
 
-import com.expensetracker.domain.entity.push.DeviceToken;
+import com.expensetracker.domain.entity.push.DeviceTokenEntity;
 import com.expensetracker.domain.repository.push.DeviceTokenRepository;
 import com.expensetracker.core.service.auth.CurrentUserResolver;
 import com.expensetracker.api.rest.auth.dto.MessageResponse;
@@ -49,11 +49,11 @@ public class DeviceController {
                                                      Authentication authentication) {
         UUID userId = currentUserResolver.resolve(authentication).getId();
 
-        DeviceToken deviceToken = deviceTokenRepository.findByToken(request.token())
-                .orElseGet(() -> new DeviceToken(userId, request.token()));
+        DeviceTokenEntity deviceToken = deviceTokenRepository.findByToken(request.token())
+                .orElseGet(() -> new DeviceTokenEntity(userId, request.token()));
 
         if (!deviceToken.getUserId().equals(userId)) {
-            deviceToken = new DeviceToken(userId, request.token());
+            deviceToken = new DeviceTokenEntity(userId, request.token());
         }
 
         deviceTokenRepository.save(deviceToken);

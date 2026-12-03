@@ -5,7 +5,7 @@ import com.expensetracker.core.service.category.CategoryService;
 import com.expensetracker.core.service.auth.CurrentUserResolver;
 import com.expensetracker.api.rest.category.dto.CategoryRequest;
 import com.expensetracker.api.rest.category.dto.CategoryResponse;
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.ws.DataChangeBroadcaster;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -92,7 +92,7 @@ public class CategoryController {
     @PostMapping
     public ResponseEntity<CategoryResponse> create(@Valid @RequestBody CategoryRequest request,
                                                     Authentication authentication) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         CategoryResponse response = categoryService.create(user.getId(), request);
         dataChangeBroadcaster.notifyDataChanged(user.getEmail(), "category", "created", response.id());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -110,7 +110,7 @@ public class CategoryController {
     public ResponseEntity<CategoryResponse> update(@PathVariable UUID id,
                                                     @Valid @RequestBody CategoryRequest request,
                                                     Authentication authentication) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         CategoryResponse response = categoryService.update(user.getId(), id, request);
         dataChangeBroadcaster.notifyDataChanged(user.getEmail(), "category", "updated", id);
         return ResponseEntity.ok(response);
@@ -125,7 +125,7 @@ public class CategoryController {
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id, Authentication authentication) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         categoryService.delete(user.getId(), id);
         dataChangeBroadcaster.notifyDataChanged(user.getEmail(), "category", "deleted", id);
         return ResponseEntity.noContent().build();

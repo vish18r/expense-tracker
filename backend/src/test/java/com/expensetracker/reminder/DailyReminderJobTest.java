@@ -4,7 +4,7 @@ package com.expensetracker.reminder;
 import com.expensetracker.common.exception.MailDeliveryException;
 import com.expensetracker.core.service.mail.MailService;
 import com.expensetracker.core.service.reminder.DailyReminderJob;
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.domain.repository.transaction.TransactionRepository;
 import com.expensetracker.domain.repository.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,8 +48,8 @@ class DailyReminderJobTest {
         job = new DailyReminderJob(userRepository, transactionRepository, mailService);
     }
 
-    private User userWithReminderEmail(String loginEmail, String reminderEmail) {
-        User user = new User(loginEmail);
+    private UserEntity userWithReminderEmail(String loginEmail, String reminderEmail) {
+        UserEntity user = new UserEntity(loginEmail);
         user.setVerifiedReminderEmail(reminderEmail);
         user.setEmailReminder(true);
         return user;
@@ -61,7 +61,7 @@ class DailyReminderJobTest {
      */
     @Test
     void userWithNoTransactionsTodayGetsOneEmailToReminderEmail() {
-        User user = userWithReminderEmail("login@example.com", "reminder@example.com");
+        UserEntity user = userWithReminderEmail("login@example.com", "reminder@example.com");
         when(userRepository.findByEmailReminderTrueAndReminderEmailVerifiedTrue()).thenReturn(List.of(user));
         when(transactionRepository.existsByUserIdAndDeletedFalseAndTransactionDate(eq(user.getId()), any(LocalDate.class)))
                 .thenReturn(false);
@@ -77,7 +77,7 @@ class DailyReminderJobTest {
      */
     @Test
     void userWithTransactionTodayGetsNoEmail() {
-        User user = userWithReminderEmail("login2@example.com", "reminder2@example.com");
+        UserEntity user = userWithReminderEmail("login2@example.com", "reminder2@example.com");
         when(userRepository.findByEmailReminderTrueAndReminderEmailVerifiedTrue()).thenReturn(List.of(user));
         when(transactionRepository.existsByUserIdAndDeletedFalseAndTransactionDate(eq(user.getId()), any(LocalDate.class)))
                 .thenReturn(true);
@@ -106,8 +106,8 @@ class DailyReminderJobTest {
      */
     @Test
     void mailFailureForOneUserDoesNotStopTheRunForOthers() {
-        User failingUser = userWithReminderEmail("fail@example.com", "fail-reminder@example.com");
-        User okUser = userWithReminderEmail("ok@example.com", "ok-reminder@example.com");
+        UserEntity failingUser = userWithReminderEmail("fail@example.com", "fail-reminder@example.com");
+        UserEntity okUser = userWithReminderEmail("ok@example.com", "ok-reminder@example.com");
         when(userRepository.findByEmailReminderTrueAndReminderEmailVerifiedTrue())
                 .thenReturn(List.of(failingUser, okUser));
         when(transactionRepository.existsByUserIdAndDeletedFalseAndTransactionDate(any(), any(LocalDate.class)))

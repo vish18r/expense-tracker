@@ -1,6 +1,6 @@
 package com.expensetracker.api.rest.transaction.dto;
 
-import com.expensetracker.domain.entity.transaction.Transaction;
+import com.expensetracker.domain.entity.transaction.TransactionEntity;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -22,12 +22,12 @@ public record TransactionResponse(
 ) {
 
     /**
-     * Builds a {@link TransactionResponse} from a {@link Transaction} entity.
+     * Builds a {@link TransactionResponse} from a {@link TransactionEntity} entity.
      *
      * @param transaction the source entity
      * @return the mapped response DTO
      */
-    public static TransactionResponse from(Transaction transaction) {
+    public static TransactionResponse from(TransactionEntity transaction) {
         return new TransactionResponse(
                 transaction.getId(), transaction.getCategoryId(), transaction.getType(),
                 transaction.getAmount(), transaction.getNote(), transaction.getPayment(),

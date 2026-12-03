@@ -1,6 +1,6 @@
 package com.expensetracker.core.service.sync;
 
-import com.expensetracker.domain.entity.category.Category;
+import com.expensetracker.domain.entity.category.CategoryEntity;
 import com.expensetracker.domain.repository.category.CategoryRepository;
 import com.expensetracker.api.rest.category.dto.CategoryResponse;
 import com.expensetracker.api.rest.sync.dto.BackupResponse;
@@ -9,7 +9,7 @@ import com.expensetracker.api.rest.sync.dto.SyncPullResponse;
 import com.expensetracker.api.rest.sync.dto.SyncPushRequest;
 import com.expensetracker.api.rest.sync.dto.SyncPushResponse;
 import com.expensetracker.api.rest.sync.dto.TransactionSyncItem;
-import com.expensetracker.domain.entity.transaction.Transaction;
+import com.expensetracker.domain.entity.transaction.TransactionEntity;
 import com.expensetracker.domain.repository.transaction.TransactionRepository;
 import com.expensetracker.api.rest.transaction.dto.TransactionResponse;
 import org.springframework.stereotype.Service;
@@ -117,12 +117,12 @@ public class SyncService {
     }
 
     private boolean applyCategory(UUID userId, CategorySyncItem item) {
-        Optional<Category> existing = item.id() != null
+        Optional<CategoryEntity> existing = item.id() != null
                 ? categoryRepository.findByIdAndUserId(item.id(), userId)
                 : Optional.empty();
 
         if (existing.isPresent()) {
-            Category category = existing.get();
+            CategoryEntity category = existing.get();
             if (!item.updatedAt().isAfter(category.getUpdatedAt())) {
                 return false;
             }
@@ -141,17 +141,17 @@ public class SyncService {
         }
 
         UUID newId = item.id() != null ? item.id() : UUID.randomUUID();
-        categoryRepository.save(new Category(newId, userId, item.name(), item.type()));
+        categoryRepository.save(new CategoryEntity(newId, userId, item.name(), item.type()));
         return true;
     }
 
     private boolean applyTransaction(UUID userId, TransactionSyncItem item) {
-        Optional<Transaction> existing = item.id() != null
+        Optional<TransactionEntity> existing = item.id() != null
                 ? transactionRepository.findByIdAndUserId(item.id(), userId)
                 : Optional.empty();
 
         if (existing.isPresent()) {
-            Transaction transaction = existing.get();
+            TransactionEntity transaction = existing.get();
             if (!item.updatedAt().isAfter(transaction.getUpdatedAt())) {
                 return false;
             }
@@ -175,7 +175,7 @@ public class SyncService {
         }
 
         UUID newId = item.id() != null ? item.id() : UUID.randomUUID();
-        Transaction transaction = new Transaction(
+        TransactionEntity transaction = new TransactionEntity(
                 newId, userId, item.categoryId(), item.type(), item.amount(), item.note(), item.payment(),
                 item.transactionDate()
         );

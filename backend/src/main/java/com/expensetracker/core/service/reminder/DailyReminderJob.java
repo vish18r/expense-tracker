@@ -1,7 +1,7 @@
 package com.expensetracker.core.service.reminder;
 
 import com.expensetracker.core.service.mail.MailService;
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.domain.repository.transaction.TransactionRepository;
 import com.expensetracker.domain.repository.user.UserRepository;
 import org.slf4j.Logger;
@@ -42,7 +42,7 @@ public class DailyReminderJob {
     public void run() {
         LocalDate today = LocalDate.now(INDIA_ZONE);
 
-        for (User user : userRepository.findByEmailReminderTrueAndReminderEmailVerifiedTrue()) {
+        for (UserEntity user : userRepository.findByEmailReminderTrueAndReminderEmailVerifiedTrue()) {
             try {
                 boolean alreadyLoggedToday = transactionRepository
                         .existsByUserIdAndDeletedFalseAndTransactionDate(user.getId(), today);

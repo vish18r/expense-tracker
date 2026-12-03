@@ -6,7 +6,7 @@ import com.expensetracker.api.rest.auth.dto.MessageResponse;
 import com.expensetracker.core.service.account.TransferResult;
 import com.expensetracker.core.service.account.TransferService;
 import com.expensetracker.core.service.auth.CurrentUserResolver;
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,18 +34,18 @@ public class TransferController {
 
     @GetMapping("/api/transfers")
     public ResponseEntity<List<TransferResponse>> list(Authentication authentication) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         return ResponseEntity.ok(transferService.list(user.getId()));
     }
 
     @PostMapping("/api/transfers")
     public ResponseEntity<?> create(Authentication authentication, @Valid @RequestBody TransferRequest request) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         TransferResult result = transferService.create(user.getId(), request);
 
         if (result.sameAccount()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new MessageResponse("Transfer must be between two different accounts."));
+                    .body(new MessageResponse("TransferEntity must be between two different accounts."));
         }
         if (result.accountNotFound()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)

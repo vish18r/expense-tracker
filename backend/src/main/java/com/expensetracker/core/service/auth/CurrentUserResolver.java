@@ -2,7 +2,7 @@ package com.expensetracker.core.service.auth;
 
 
 import com.expensetracker.config.JwtAuthenticationFilter;
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.domain.repository.user.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Resolves the authenticated {@link User} entity from the email embedded in the request's JWT.
+ * Resolves the authenticated {@link UserEntity} entity from the email embedded in the request's JWT.
  */
 @Component
 public class CurrentUserResolver {
@@ -27,15 +27,15 @@ public class CurrentUserResolver {
     }
 
     /**
-     * Resolves the {@link User} entity for the given authentication.
+     * Resolves the {@link UserEntity} entity for the given authentication.
      *
      * @param authentication the authentication populated by {@link JwtAuthenticationFilter}
      * @return the authenticated user's entity
      * @throws ResponseStatusException 401 if the token's subject no longer maps to a user
      */
-    public User resolve(Authentication authentication) {
+    public UserEntity resolve(Authentication authentication) {
         String email = (String) authentication.getPrincipal();
         return userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "UserEntity not found"));
     }
 }

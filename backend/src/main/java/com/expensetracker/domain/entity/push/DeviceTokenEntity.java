@@ -19,7 +19,7 @@ import java.util.UUID;
 @Table(name = "device_tokens", indexes = {
         @Index(name = "idx_device_tokens_user_id", columnList = "userId")
 })
-public class DeviceToken {
+public class DeviceTokenEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -34,10 +34,10 @@ public class DeviceToken {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
-    protected DeviceToken() {
+    protected DeviceTokenEntity() {
     }
 
-    public DeviceToken(UUID userId, String token) {
+    public DeviceTokenEntity(UUID userId, String token) {
         this.userId = userId;
         this.token = token;
         this.createdAt = Instant.now();

@@ -1,7 +1,7 @@
 package com.expensetracker.core.service.account;
 
 import com.expensetracker.api.rest.account.dto.AccountResponse;
-import com.expensetracker.domain.entity.account.Account;
+import com.expensetracker.domain.entity.account.AccountEntity;
 import com.expensetracker.domain.repository.account.AccountRepository;
 import com.expensetracker.domain.repository.account.TransferRepository;
 import com.expensetracker.domain.repository.transaction.TransactionRepository;
@@ -53,7 +53,7 @@ public class AccountService {
      */
     @Transactional
     public AccountResponse create(UUID userId, String name, BigDecimal openingBalance) {
-        Account account = new Account(userId, name, openingBalance);
+        AccountEntity account = new AccountEntity(userId, name, openingBalance);
         accountRepository.save(account);
         return AccountResponse.from(account, computeBalance(account));
     }
@@ -86,17 +86,17 @@ public class AccountService {
      */
     @Transactional
     public boolean delete(UUID userId, UUID accountId) {
-        Optional<Account> accountOpt = accountRepository.findByIdAndUserId(accountId, userId);
+        Optional<AccountEntity> accountOpt = accountRepository.findByIdAndUserId(accountId, userId);
         if (accountOpt.isEmpty()) {
             return false;
         }
-        Account account = accountOpt.get();
+        AccountEntity account = accountOpt.get();
         account.markDeleted();
         accountRepository.save(account);
         return true;
     }
 
-    private BigDecimal computeBalance(Account account) {
+    private BigDecimal computeBalance(AccountEntity account) {
         BigDecimal income = nullToZero(transactionRepository.sumAmountByAccount(account.getId(), "income"));
         BigDecimal expense = nullToZero(transactionRepository.sumAmountByAccount(account.getId(), "expense"));
         BigDecimal transfersIn = transferRepository.sumIncomingForAccount(account.getId());

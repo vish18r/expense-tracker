@@ -1,7 +1,7 @@
 package com.expensetracker.domain.repository.user;
 
 
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -12,7 +12,7 @@ import java.util.UUID;
  * @author
  * @version 1.0
  */
-public interface UserRepository extends JpaRepository<User, UUID> {
+public interface UserRepository extends JpaRepository<UserEntity, UUID> {
 
     /**
      * Finds a user by email, ignoring case.
@@ -20,7 +20,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
      * @param email the email to search for
      * @return the matching user, if any
      */
-    Optional<User> findByEmailIgnoreCase(String email);
+    Optional<UserEntity> findByEmailIgnoreCase(String email);
 
     /**
      * Finds a user by phone number.
@@ -28,7 +28,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
      * @param phoneNumber the phone number to search for
      * @return the matching user, if any
      */
-    Optional<User> findByPhoneNumber(String phoneNumber);
+    Optional<UserEntity> findByPhoneNumber(String phoneNumber);
 
     /**
      * Finds all users who have email reminders turned on with a verified reminder-email address,
@@ -36,5 +36,5 @@ public interface UserRepository extends JpaRepository<User, UUID> {
      *
      * @return matching users
      */
-    List<User> findByEmailReminderTrueAndReminderEmailVerifiedTrue();
+    List<UserEntity> findByEmailReminderTrueAndReminderEmailVerifiedTrue();
 }

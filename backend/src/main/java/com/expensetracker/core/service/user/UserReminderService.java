@@ -2,7 +2,7 @@ package com.expensetracker.core.service.user;
 
 import com.expensetracker.core.service.auth.OtpRequestResult;
 import com.expensetracker.core.service.auth.OtpService;
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.domain.repository.user.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +32,7 @@ public class UserReminderService {
      * @return {@link UpdateReminderResult} indicating success or that the email isn't verified yet
      */
     @Transactional
-    public UpdateReminderResult updateReminder(User user, boolean emailReminder, String reminderTime) {
+    public UpdateReminderResult updateReminder(UserEntity user, boolean emailReminder, String reminderTime) {
         if (emailReminder && !user.isReminderEmailVerified()) {
             return UpdateReminderResult.rejectedEmailNotVerified();
         }
@@ -62,7 +62,7 @@ public class UserReminderService {
      * @return true if the code was valid and the address is now verified for this user
      */
     @Transactional
-    public boolean confirmReminderEmail(User user, String email, String submittedCode) {
+    public boolean confirmReminderEmail(UserEntity user, String email, String submittedCode) {
         boolean verified = otpService.verifyCodeOwnershipOnly(email, submittedCode);
         if (!verified) {
             return false;

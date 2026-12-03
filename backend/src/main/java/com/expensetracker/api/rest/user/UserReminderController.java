@@ -10,7 +10,7 @@ import com.expensetracker.core.service.auth.OtpRequestResult;
 import com.expensetracker.core.service.auth.OtpService;
 import com.expensetracker.core.service.user.UpdateReminderResult;
 import com.expensetracker.core.service.user.UserReminderService;
-import com.expensetracker.domain.entity.user.User;
+import com.expensetracker.domain.entity.user.UserEntity;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -43,13 +43,13 @@ public class UserReminderController {
 
     @GetMapping("/reminder")
     public ResponseEntity<ReminderSettingsResponse> getReminder(Authentication authentication) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         return ResponseEntity.ok(ReminderSettingsResponse.from(user));
     }
 
     @PutMapping("/reminder")
     public ResponseEntity<?> updateReminder(Authentication authentication, @Valid @RequestBody UpdateReminderRequest request) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         UpdateReminderResult result = userReminderService.updateReminder(user, request.emailReminder(), request.reminderTime());
 
         if (result.emailNotVerified()) {
@@ -71,7 +71,7 @@ public class UserReminderController {
 
     @PostMapping("/reminder-email/verify")
     public ResponseEntity<?> verifyReminderEmail(Authentication authentication, @Valid @RequestBody VerifyReminderEmailRequest request) {
-        User user = currentUserResolver.resolve(authentication);
+        UserEntity user = currentUserResolver.resolve(authentication);
         boolean verified = userReminderService.confirmReminderEmail(user, request.email(), request.code());
 
         if (!verified) {

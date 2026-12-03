@@ -19,7 +19,7 @@ import java.util.UUID;
 @Table(name = "users", indexes = {
         @Index(name = "idx_users_phone_number", columnList = "phoneNumber")
 })
-public class User {
+public class UserEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -52,10 +52,10 @@ public class User {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean reminderEmailVerified;
 
-    protected User() {
+    protected UserEntity() {
     }
 
-    public User(String email) {
+    public UserEntity(String email) {
         this.email = email;
         this.createdAt = Instant.now();
         this.verified = false;
@@ -64,12 +64,12 @@ public class User {
         this.reminderEmailVerified = false;
     }
 
-    public User(String email, String phoneNumber) {
+    public UserEntity(String email, String phoneNumber) {
         this(email);
         this.phoneNumber = phoneNumber;
     }
 
-    public User(String email, String phoneNumber, String firstName, String lastName) {
+    public UserEntity(String email, String phoneNumber, String firstName, String lastName) {
         this(email, phoneNumber);
         this.firstName = firstName;
         this.lastName = lastName;

@@ -1,4 +1,4 @@
-package com.expensetracker.domain.entity.account;
+package com.expensetracker.domain.entity.category;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -6,21 +6,19 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
 /**
- * A wallet/account (e.g. "Cash", "UPI", "HDFC Bank") a user tracks money in separately.
- * Its running balance is computed, not stored: openingBalance plus income/expense transactions
- * assigned to it, plus/minus transfers in/out of it (see {@link com.expensetracker.core.service.account.AccountService}).
+ * @author
+ * @version 1.0
  */
 @Entity
-@Table(name = "accounts", indexes = {
-        @Index(name = "idx_accounts_user_id", columnList = "userId"),
-        @Index(name = "idx_accounts_user_updated_at", columnList = "userId,updatedAt")
+@Table(name = "categories", indexes = {
+        @Index(name = "idx_categories_user_id", columnList = "userId"),
+        @Index(name = "idx_categories_user_updated_at", columnList = "userId,updatedAt")
 })
-public class Account {
+public class CategoryEntity {
 
     @Id
     private UUID id;
@@ -31,8 +29,8 @@ public class Account {
     @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false, precision = 15, scale = 2)
-    private BigDecimal openingBalance;
+    @Column(nullable = false)
+    private String type;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -43,22 +41,22 @@ public class Account {
     @Column(nullable = false)
     private boolean deleted;
 
-    protected Account() {
+    protected CategoryEntity() {
     }
 
-    public Account(UUID userId, String name, BigDecimal openingBalance) {
-        this(UUID.randomUUID(), userId, name, openingBalance);
+    public CategoryEntity(UUID userId, String name, String type) {
+        this(UUID.randomUUID(), userId, name, type);
     }
 
     /**
-     * Creates an account with a caller-supplied id, used when applying a synced client record
+     * Creates a category with a caller-supplied id, used when applying a synced client record
      * so the same id is kept stable across devices instead of being re-assigned by the server.
      */
-    public Account(UUID id, UUID userId, String name, BigDecimal openingBalance) {
+    public CategoryEntity(UUID id, UUID userId, String name, String type) {
         this.id = id;
         this.userId = userId;
         this.name = name;
-        this.openingBalance = openingBalance;
+        this.type = type;
         this.createdAt = Instant.now();
         this.updatedAt = Instant.now();
     }
@@ -80,12 +78,12 @@ public class Account {
         touch();
     }
 
-    public BigDecimal getOpeningBalance() {
-        return openingBalance;
+    public String getType() {
+        return type;
     }
 
-    public void setOpeningBalance(BigDecimal openingBalance) {
-        this.openingBalance = openingBalance;
+    public void setType(String type) {
+        this.type = type;
         touch();
     }
 
@@ -101,6 +99,9 @@ public class Account {
         return deleted;
     }
 
+    /**
+     * Marks this category as soft-deleted.
+     */
     public void markDeleted() {
         this.deleted = true;
         touch();

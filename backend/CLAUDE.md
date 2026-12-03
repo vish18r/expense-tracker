@@ -51,7 +51,7 @@ fields directly. There is no MapStruct here.
 | Controller     | `*Controller`         | `TransactionController`          |
 | Service        | `*Service`            | `TransactionService`             |
 | Repository     | `*Repository`         | `TransactionRepository`          |
-| Entity         | (domain noun, no suffix) | `Transaction`, `Category`, `User` |
+| Entity         | `*Entity`             | `TransactionEntity`, `CategoryEntity`, `UserEntity` |
 | Request DTO    | `*Request`            | `RegisterRequest`                 |
 | Response DTO   | `*Response`           | `TokenResponse`, `MessageResponse` |
 | Result object  | `*Result`             | `RegisterResult`, `LoginResult`  |
@@ -89,16 +89,16 @@ via a `deleted` boolean + `markDeleted()`.
 ```java
 @Entity
 @Table(name = "transactions", indexes = { @Index(name = "idx_transactions_user_id", columnList = "userId") })
-public class Transaction {
+public class TransactionEntity {
     @Id
     private UUID id;
 
-    public Transaction(UUID userId, UUID categoryId, String type, BigDecimal amount,
+    public TransactionEntity(UUID userId, UUID categoryId, String type, BigDecimal amount,
                         String note, String payment, LocalDate transactionDate) {
         this(UUID.randomUUID(), userId, categoryId, type, amount, note, payment, transactionDate);
     }
 
-    public Transaction(UUID id, UUID userId, UUID categoryId, String type, BigDecimal amount,
+    public TransactionEntity(UUID id, UUID userId, UUID categoryId, String type, BigDecimal amount,
                         String note, String payment, LocalDate transactionDate) {
         this.id = id;
         // ...

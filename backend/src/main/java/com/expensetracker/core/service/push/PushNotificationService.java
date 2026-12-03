@@ -1,7 +1,7 @@
 package com.expensetracker.core.service.push;
 
 
-import com.expensetracker.domain.entity.push.DeviceToken;
+import com.expensetracker.domain.entity.push.DeviceTokenEntity;
 import com.expensetracker.domain.repository.push.DeviceTokenRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,7 +65,7 @@ public class PushNotificationService {
             return;
         }
 
-        for (DeviceToken deviceToken : deviceTokenRepository.findByUserId(userId)) {
+        for (DeviceTokenEntity deviceToken : deviceTokenRepository.findByUserId(userId)) {
             try {
                 sendToToken(deviceToken.getToken(), title, body);
             } catch (Exception e) {

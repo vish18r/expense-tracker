@@ -1,6 +1,6 @@
 package com.expensetracker.api.rest.category.dto;
 
-import com.expensetracker.domain.entity.category.Category;
+import com.expensetracker.domain.entity.category.CategoryEntity;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -10,12 +10,12 @@ import java.util.UUID;
 public record CategoryResponse(UUID id, String name, String type, Instant createdAt, Instant updatedAt) {
 
     /**
-     * Builds a {@link CategoryResponse} from a {@link Category} entity.
+     * Builds a {@link CategoryResponse} from a {@link CategoryEntity} entity.
      *
      * @param category the source entity
      * @return the mapped response DTO
      */
-    public static CategoryResponse from(Category category) {
+    public static CategoryResponse from(CategoryEntity category) {
         return new CategoryResponse(
                 category.getId(), category.getName(), category.getType(),
                 category.getCreatedAt(), category.getUpdatedAt()
