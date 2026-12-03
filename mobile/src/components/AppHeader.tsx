@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
 import { clearToken, fetchMe, isLoggedIn, type MeResponse } from '../api/client';
@@ -58,7 +59,7 @@ export function AppHeaderRight() {
   return (
     <View style={styles.rightRow}>
       <Pressable onPress={() => router.push('/import-notifications')} style={styles.bellWrap}>
-        <Text style={styles.bellIcon}>🔔</Text>
+        <Ionicons name="notifications-outline" size={22} color="#1f2328" />
         {pendingCount > 0 ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{pendingCount > 9 ? '9+' : pendingCount}</Text>
@@ -70,7 +71,7 @@ export function AppHeaderRight() {
           <Image source={{ uri: profilePhoto }} style={styles.avatar} />
         ) : (
           <View style={[styles.avatar, styles.avatarPlaceholder]}>
-            <Text style={styles.avatarPlaceholderText}>👤</Text>
+            <Ionicons name="person" size={16} color="#57606a" />
           </View>
         )}
       </Pressable>
@@ -132,7 +133,6 @@ const styles = StyleSheet.create({
   titleText: { fontSize: 17, fontWeight: '700', color: '#111' },
   rightRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginRight: 12 },
   bellWrap: { position: 'relative' },
-  bellIcon: { fontSize: 20 },
   badge: {
     position: 'absolute',
     top: -4,
@@ -148,7 +148,6 @@ const styles = StyleSheet.create({
   badgeText: { color: '#fff', fontSize: 9, fontWeight: '700' },
   avatar: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#eaeef2' },
   avatarPlaceholder: { alignItems: 'center', justifyContent: 'center' },
-  avatarPlaceholderText: { fontSize: 14 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.15)', alignItems: 'flex-end' },
   menuCard: {
     marginTop: 56,
