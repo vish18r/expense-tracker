@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -76,7 +77,7 @@ public class CategoryService {
      */
     @CacheEvict(cacheNames = "categories", key = "#userId")
     public CategoryResponse create(UUID userId, CategoryRequest request) {
-        CategoryEntity category = new CategoryEntity(userId, request.name(), request.type());
+        CategoryEntity category = CategoryEntity.builder().userId(userId).name(request.name()).type(request.type()).build();
         categoryRepository.save(category);
         return CategoryResponse.from(category);
     }
@@ -95,6 +96,7 @@ public class CategoryService {
         CategoryEntity category = findOwned(userId, categoryId);
         category.setName(request.name());
         category.setType(request.type());
+        category.setUpdatedAt(Instant.now());
         categoryRepository.save(category);
         return CategoryResponse.from(category);
     }
@@ -109,7 +111,8 @@ public class CategoryService {
     @CacheEvict(cacheNames = "categories", key = "#userId")
     public void delete(UUID userId, UUID categoryId) {
         CategoryEntity category = findOwned(userId, categoryId);
-        category.markDeleted();
+        category.setDeleted(true);
+        category.setUpdatedAt(Instant.now());
         categoryRepository.save(category);
     }
 

@@ -27,7 +27,7 @@ public class TestUserFactory {
      */
     public String createUserAndToken(String email) {
         UserEntity user = userRepository.findByEmailIgnoreCase(email).orElseGet(() -> {
-            UserEntity created = new UserEntity(email);
+            UserEntity created = UserEntity.builder().email(email).build();
             created.setVerified(true);
             return userRepository.save(created);
         });

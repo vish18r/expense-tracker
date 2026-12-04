@@ -6,9 +6,14 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 /**
  * @author
@@ -16,6 +21,12 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "groups")
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@ToString
+@EqualsAndHashCode
 public class GroupEntity {
 
     @Id
@@ -28,31 +39,7 @@ public class GroupEntity {
     @Column(nullable = false)
     private UUID ownerId;
 
+    @Builder.Default
     @Column(nullable = false, updatable = false)
-    private Instant createdAt;
-
-    protected GroupEntity() {
-    }
-
-    public GroupEntity(String name, UUID ownerId) {
-        this.name = name;
-        this.ownerId = ownerId;
-        this.createdAt = Instant.now();
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public UUID getOwnerId() {
-        return ownerId;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
+    private Instant createdAt = Instant.now();
 }

@@ -55,12 +55,12 @@ public class GroupService {
      */
     @Transactional
     public GroupResponse create(UUID ownerId, CreateGroupRequest request) {
-        GroupEntity group = new GroupEntity(request.name(), ownerId);
+        GroupEntity group = GroupEntity.builder().name(request.name()).ownerId(ownerId).build();
         groupRepository.save(group);
 
         UserEntity owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "UserEntity not found"));
-        groupMemberRepository.save(new GroupMemberEntity(group.getId(), ownerId, owner.getEmail(), GroupRole.OWNER));
+        groupMemberRepository.save(GroupMemberEntity.builder().groupId(group.getId()).userId(ownerId).email(owner.getEmail()).role(GroupRole.OWNER).build());
 
         return GroupResponse.from(group);
     }
@@ -115,7 +115,7 @@ public class GroupService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "UserEntity is already a member");
         }
 
-        GroupMemberEntity member = new GroupMemberEntity(groupId, invitee.getId(), invitee.getEmail(), request.role());
+        GroupMemberEntity member = GroupMemberEntity.builder().groupId(groupId).userId(invitee.getId()).email(invitee.getEmail()).role(request.role()).build();
         groupMemberRepository.save(member);
         return GroupMemberResponse.from(member);
     }

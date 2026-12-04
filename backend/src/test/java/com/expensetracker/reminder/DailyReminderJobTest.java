@@ -49,8 +49,9 @@ class DailyReminderJobTest {
     }
 
     private UserEntity userWithReminderEmail(String loginEmail, String reminderEmail) {
-        UserEntity user = new UserEntity(loginEmail);
-        user.setVerifiedReminderEmail(reminderEmail);
+        UserEntity user = UserEntity.builder().email(loginEmail).build();
+        user.setReminderEmail(reminderEmail);
+        user.setReminderEmailVerified(true);
         user.setEmailReminder(true);
         return user;
     }

@@ -7,6 +7,10 @@ import com.expensetracker.api.rest.sync.dto.BackupResponse;
 import com.expensetracker.api.rest.sync.dto.SyncPullResponse;
 import com.expensetracker.api.rest.sync.dto.SyncPushRequest;
 import com.expensetracker.api.rest.sync.dto.SyncPushResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -25,6 +29,8 @@ import java.util.UUID;
  */
 @RestController
 public class SyncController {
+
+    private static final Logger logger = LoggerFactory.getLogger(SyncController.class);
 
     private final SyncService syncService;
     private final CurrentUserResolver currentUserResolver;
@@ -48,10 +54,14 @@ public class SyncController {
      * @param authentication the request's authentication
      * @return counts of applied versus conflict-skipped records
      */
-    @PostMapping("/api/sync/push")
+    @PostMapping(path = "/api/sync/push",
+            produces = MediaType.APPLICATION_JSON_VALUE,
+            consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<SyncPushResponse> push(@RequestBody SyncPushRequest request, Authentication authentication) {
+        logger.info("--Inside push method--");
+
         UUID userId = currentUserResolver.resolve(authentication).getId();
-        return ResponseEntity.ok(syncService.push(userId, request));
+        return ResponseEntity.status(HttpStatus.OK).body(syncService.push(userId, request));
     }
 
     /**
@@ -61,12 +71,15 @@ public class SyncController {
      * @param authentication the request's authentication
      * @return the matching changes, plus the server's current time
      */
-    @GetMapping("/api/sync/pull")
+    @GetMapping(path = "/api/sync/pull",
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<SyncPullResponse> pull(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant since,
             Authentication authentication) {
+        logger.info("--Inside pull method--");
+
         UUID userId = currentUserResolver.resolve(authentication).getId();
-        return ResponseEntity.ok(syncService.pull(userId, since));
+        return ResponseEntity.status(HttpStatus.OK).body(syncService.pull(userId, since));
     }
 
     /**
@@ -75,9 +88,12 @@ public class SyncController {
      * @param authentication the request's authentication
      * @return the full backup payload
      */
-    @GetMapping("/api/backup")
+    @GetMapping(path = "/api/backup",
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<BackupResponse> backup(Authentication authentication) {
+        logger.info("--Inside backup method--");
+
         UUID userId = currentUserResolver.resolve(authentication).getId();
-        return ResponseEntity.ok(syncService.backup(userId));
+        return ResponseEntity.status(HttpStatus.OK).body(syncService.backup(userId));
     }
 }

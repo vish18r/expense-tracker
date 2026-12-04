@@ -7,9 +7,14 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
-
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 /**
  * @author
@@ -19,6 +24,12 @@ import java.util.UUID;
 @Table(name = "device_tokens", indexes = {
         @Index(name = "idx_device_tokens_user_id", columnList = "userId")
 })
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@ToString(exclude = "token")
+@EqualsAndHashCode
 public class DeviceTokenEntity {
 
     @Id
@@ -31,31 +42,7 @@ public class DeviceTokenEntity {
     @Column(nullable = false, unique = true)
     private String token;
 
+    @Builder.Default
     @Column(nullable = false, updatable = false)
-    private Instant createdAt;
-
-    protected DeviceTokenEntity() {
-    }
-
-    public DeviceTokenEntity(UUID userId, String token) {
-        this.userId = userId;
-        this.token = token;
-        this.createdAt = Instant.now();
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getUserId() {
-        return userId;
-    }
-
-    public String getToken() {
-        return token;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
+    private Instant createdAt = Instant.now();
 }

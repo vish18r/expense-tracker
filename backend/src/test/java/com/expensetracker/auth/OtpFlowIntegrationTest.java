@@ -54,8 +54,7 @@ class OtpFlowIntegrationTest {
     @Test
     void correctCodeSucceeds() throws Exception {
         String email = "correct@example.com";
-        OtpCodeEntity otp = new OtpCodeEntity(email, passwordEncoder.encode("123456"),
-                Instant.now().plus(5, ChronoUnit.MINUTES));
+        OtpCodeEntity otp = OtpCodeEntity.builder().email(email).codeHash(passwordEncoder.encode("123456")).expiresAt(Instant.now().plus(5, ChronoUnit.MINUTES)).build();
         otpCodeRepository.save(otp);
 
         mockMvc.perform(post("/api/auth/verify-otp")
@@ -71,8 +70,7 @@ class OtpFlowIntegrationTest {
     @Test
     void wrongCodeFails() throws Exception {
         String email = "wrong@example.com";
-        OtpCodeEntity otp = new OtpCodeEntity(email, passwordEncoder.encode("123456"),
-                Instant.now().plus(5, ChronoUnit.MINUTES));
+        OtpCodeEntity otp = OtpCodeEntity.builder().email(email).codeHash(passwordEncoder.encode("123456")).expiresAt(Instant.now().plus(5, ChronoUnit.MINUTES)).build();
         otpCodeRepository.save(otp);
 
         mockMvc.perform(post("/api/auth/verify-otp")
@@ -87,8 +85,7 @@ class OtpFlowIntegrationTest {
     @Test
     void expiredCodeFails() throws Exception {
         String email = "expired@example.com";
-        OtpCodeEntity otp = new OtpCodeEntity(email, passwordEncoder.encode("123456"),
-                Instant.now().minus(1, ChronoUnit.MINUTES));
+        OtpCodeEntity otp = OtpCodeEntity.builder().email(email).codeHash(passwordEncoder.encode("123456")).expiresAt(Instant.now().minus(1, ChronoUnit.MINUTES)).build();
         otpCodeRepository.save(otp);
 
         mockMvc.perform(post("/api/auth/verify-otp")
@@ -103,9 +100,8 @@ class OtpFlowIntegrationTest {
     @Test
     void reusedCodeFails() throws Exception {
         String email = "reused@example.com";
-        OtpCodeEntity otp = new OtpCodeEntity(email, passwordEncoder.encode("123456"),
-                Instant.now().plus(5, ChronoUnit.MINUTES));
-        otp.markUsed();
+        OtpCodeEntity otp = OtpCodeEntity.builder().email(email).codeHash(passwordEncoder.encode("123456")).expiresAt(Instant.now().plus(5, ChronoUnit.MINUTES)).build();
+        otp.setUsed(true);
         otpCodeRepository.save(otp);
 
         mockMvc.perform(post("/api/auth/verify-otp")
@@ -143,8 +139,7 @@ class OtpFlowIntegrationTest {
         String email = "verify-ratelimited@example.com";
 
         for (int i = 0; i < 10; i++) {
-            OtpCodeEntity otp = new OtpCodeEntity(email, passwordEncoder.encode("123456"),
-                    Instant.now().plus(5, ChronoUnit.MINUTES));
+            OtpCodeEntity otp = OtpCodeEntity.builder().email(email).codeHash(passwordEncoder.encode("123456")).expiresAt(Instant.now().plus(5, ChronoUnit.MINUTES)).build();
             otpCodeRepository.save(otp);
 
             mockMvc.perform(post("/api/auth/verify-otp")

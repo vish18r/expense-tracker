@@ -153,8 +153,9 @@ public class TransactionService {
 
         TransactionEntity transaction = buildEntity(userId, request);
         if (fingerprint != null) {
-            transaction.assignSmsMetadata(
-                    fingerprint, Instant.ofEpochMilli(request.smsReceivedAtEpochMillis()), request.smsSender());
+            transaction.setSmsFingerprint(fingerprint);
+            transaction.setSmsReceivedAt(Instant.ofEpochMilli(request.smsReceivedAtEpochMillis()));
+            transaction.setSmsSender(request.smsSender());
         }
         transactionRepository.save(transaction);
         return new ImportResult(1, 0, transaction.getId());
@@ -261,7 +262,8 @@ public class TransactionService {
             if (candidate.getId().equals(oldest.getId())) {
                 continue;
             }
-            candidate.markDeleted();
+            candidate.setDeleted(true);
+            candidate.setUpdatedAt(Instant.now());
             transactionRepository.save(candidate);
             deleted++;
         }
@@ -270,10 +272,15 @@ public class TransactionService {
     }
 
     private TransactionEntity buildEntity(UUID userId, TransactionRequest request) {
-        return new TransactionEntity(
-                userId, request.categoryId(), request.type(), request.amount(),
-                request.note(), request.payment(), request.transactionDate()
-        );
+        return TransactionEntity.builder()
+                .userId(userId)
+                .categoryId(request.categoryId())
+                .type(request.type())
+                .amount(request.amount())
+                .note(request.note())
+                .payment(request.payment())
+                .transactionDate(request.transactionDate())
+                .build();
     }
 
     /**
@@ -324,6 +331,7 @@ public class TransactionService {
         transaction.setNote(request.note());
         transaction.setPayment(request.payment());
         transaction.setTransactionDate(request.transactionDate());
+        transaction.setUpdatedAt(Instant.now());
         transactionRepository.save(transaction);
         return TransactionResponse.from(transaction);
     }
@@ -337,7 +345,8 @@ public class TransactionService {
      */
     public void delete(UUID userId, UUID transactionId) {
         TransactionEntity transaction = findOwned(userId, transactionId);
-        transaction.markDeleted();
+        transaction.setDeleted(true);
+        transaction.setUpdatedAt(Instant.now());
         transactionRepository.save(transaction);
     }
 

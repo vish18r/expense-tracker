@@ -5,9 +5,14 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
-
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 /**
  * Indexes on this table are now managed by Flyway (src/main/resources/db/migration), not these
@@ -22,10 +27,18 @@ import java.util.UUID;
 @Table(name = "categories", indexes = {
         @Index(name = "idx_categories_user_updated_at", columnList = "userId,updatedAt")
 })
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@ToString
+@EqualsAndHashCode
 public class CategoryEntity {
 
+    /** Defaults to a server-generated id; pass an id to the builder to keep a synced client id. */
     @Id
-    private UUID id;
+    @Builder.Default
+    private UUID id = UUID.randomUUID();
 
     @Column(nullable = false)
     private UUID userId;
@@ -36,82 +49,14 @@ public class CategoryEntity {
     @Column(nullable = false)
     private String type;
 
+    @Builder.Default
     @Column(nullable = false, updatable = false)
-    private Instant createdAt;
+    private Instant createdAt = Instant.now();
 
+    @Builder.Default
     @Column(nullable = false)
-    private Instant updatedAt;
+    private Instant updatedAt = Instant.now();
 
     @Column(nullable = false)
     private boolean deleted;
-
-    protected CategoryEntity() {
-    }
-
-    public CategoryEntity(UUID userId, String name, String type) {
-        this(UUID.randomUUID(), userId, name, type);
-    }
-
-    /**
-     * Creates a category with a caller-supplied id, used when applying a synced client record
-     * so the same id is kept stable across devices instead of being re-assigned by the server.
-     */
-    public CategoryEntity(UUID id, UUID userId, String name, String type) {
-        this.id = id;
-        this.userId = userId;
-        this.name = name;
-        this.type = type;
-        this.createdAt = Instant.now();
-        this.updatedAt = Instant.now();
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getUserId() {
-        return userId;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-        touch();
-    }
-
-    public String getType() {
-        return type;
-    }
-
-    public void setType(String type) {
-        this.type = type;
-        touch();
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public boolean isDeleted() {
-        return deleted;
-    }
-
-    /**
-     * Marks this category as soft-deleted.
-     */
-    public void markDeleted() {
-        this.deleted = true;
-        touch();
-    }
-
-    private void touch() {
-        this.updatedAt = Instant.now();
-    }
 }

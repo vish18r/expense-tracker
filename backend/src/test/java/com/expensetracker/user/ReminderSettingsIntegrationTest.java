@@ -68,8 +68,7 @@ class ReminderSettingsIntegrationTest {
         String token = testUserFactory.createUserAndToken("reminder-wrongcode@example.com");
         String reminderEmail = "reminder-target-1@example.com";
 
-        otpCodeRepository.save(new OtpCodeEntity(reminderEmail, passwordEncoder.encode("123456"),
-                Instant.now().plus(5, ChronoUnit.MINUTES)));
+        otpCodeRepository.save(OtpCodeEntity.builder().email(reminderEmail).codeHash(passwordEncoder.encode("123456")).expiresAt(Instant.now().plus(5, ChronoUnit.MINUTES)).build());
 
         mockMvc.perform(post("/api/me/reminder-email/verify")
                         .header("Authorization", "Bearer " + token)
@@ -87,8 +86,7 @@ class ReminderSettingsIntegrationTest {
         String token = testUserFactory.createUserAndToken("reminder-happy@example.com");
         String reminderEmail = "reminder-target-2@example.com";
 
-        otpCodeRepository.save(new OtpCodeEntity(reminderEmail, passwordEncoder.encode("654321"),
-                Instant.now().plus(5, ChronoUnit.MINUTES)));
+        otpCodeRepository.save(OtpCodeEntity.builder().email(reminderEmail).codeHash(passwordEncoder.encode("654321")).expiresAt(Instant.now().plus(5, ChronoUnit.MINUTES)).build());
 
         mockMvc.perform(post("/api/me/reminder-email/verify")
                         .header("Authorization", "Bearer " + token)
@@ -116,8 +114,7 @@ class ReminderSettingsIntegrationTest {
         String firstEmail = "reminder-change-first@example.com";
         String secondEmail = "reminder-change-second@example.com";
 
-        otpCodeRepository.save(new OtpCodeEntity(firstEmail, passwordEncoder.encode("111111"),
-                Instant.now().plus(5, ChronoUnit.MINUTES)));
+        otpCodeRepository.save(OtpCodeEntity.builder().email(firstEmail).codeHash(passwordEncoder.encode("111111")).expiresAt(Instant.now().plus(5, ChronoUnit.MINUTES)).build());
         mockMvc.perform(post("/api/me/reminder-email/verify")
                         .header("Authorization", "Bearer " + token)
                         .contentType("application/json")
@@ -131,8 +128,7 @@ class ReminderSettingsIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.emailReminder").value(true));
 
-        otpCodeRepository.save(new OtpCodeEntity(secondEmail, passwordEncoder.encode("222222"),
-                Instant.now().plus(5, ChronoUnit.MINUTES)));
+        otpCodeRepository.save(OtpCodeEntity.builder().email(secondEmail).codeHash(passwordEncoder.encode("222222")).expiresAt(Instant.now().plus(5, ChronoUnit.MINUTES)).build());
         mockMvc.perform(post("/api/me/reminder-email/verify")
                         .header("Authorization", "Bearer " + token)
                         .contentType("application/json")

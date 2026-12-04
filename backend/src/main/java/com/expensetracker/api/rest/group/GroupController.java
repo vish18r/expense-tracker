@@ -9,6 +9,9 @@ import com.expensetracker.api.rest.group.dto.GroupResponse;
 import com.expensetracker.api.rest.group.dto.InviteMemberRequest;
 import com.expensetracker.api.rest.group.dto.UpdateRoleRequest;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -32,6 +35,8 @@ import java.util.UUID;
 @RequestMapping("/api/groups")
 public class GroupController {
 
+    private static final Logger logger = LoggerFactory.getLogger(GroupController.class);
+
     private final GroupService groupService;
     private final CurrentUserResolver currentUserResolver;
 
@@ -53,9 +58,12 @@ public class GroupController {
      * @param authentication the request's authentication
      * @return 201 with the created {@link GroupResponse}
      */
-    @PostMapping
+    @PostMapping(produces = MediaType.APPLICATION_JSON_VALUE,
+            consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<GroupResponse> create(@Valid @RequestBody CreateGroupRequest request,
                                                  Authentication authentication) {
+        logger.info("--Inside create method--");
+
         UUID callerId = currentUserResolver.resolve(authentication).getId();
         return ResponseEntity.status(HttpStatus.CREATED).body(groupService.create(callerId, request));
     }
@@ -67,10 +75,13 @@ public class GroupController {
      * @param authentication the request's authentication
      * @return the matching {@link GroupResponse}
      */
-    @GetMapping("/{id}")
+    @GetMapping(path = "/{id}",
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<GroupResponse> get(@PathVariable UUID id, Authentication authentication) {
+        logger.info("--Inside get method--");
+
         UUID callerId = currentUserResolver.resolve(authentication).getId();
-        return ResponseEntity.ok(groupService.get(id, callerId));
+        return ResponseEntity.status(HttpStatus.OK).body(groupService.get(id, callerId));
     }
 
     /**
@@ -80,11 +91,14 @@ public class GroupController {
      * @param authentication the request's authentication
      * @return the group's members
      */
-    @GetMapping("/{id}/members")
+    @GetMapping(path = "/{id}/members",
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<GroupMemberResponse>> listMembers(@PathVariable UUID id,
                                                                   Authentication authentication) {
+        logger.info("--Inside listMembers method--");
+
         UUID callerId = currentUserResolver.resolve(authentication).getId();
-        return ResponseEntity.ok(groupService.listMembers(id, callerId));
+        return ResponseEntity.status(HttpStatus.OK).body(groupService.listMembers(id, callerId));
     }
 
     /**
@@ -95,10 +109,14 @@ public class GroupController {
      * @param authentication the request's authentication
      * @return 201 with the created {@link GroupMemberResponse}
      */
-    @PostMapping("/{id}/invite")
+    @PostMapping(path = "/{id}/invite",
+            produces = MediaType.APPLICATION_JSON_VALUE,
+            consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<GroupMemberResponse> invite(@PathVariable UUID id,
                                                        @Valid @RequestBody InviteMemberRequest request,
                                                        Authentication authentication) {
+        logger.info("--Inside invite method--");
+
         UUID callerId = currentUserResolver.resolve(authentication).getId();
         return ResponseEntity.status(HttpStatus.CREATED).body(groupService.invite(id, callerId, request));
     }
@@ -112,13 +130,17 @@ public class GroupController {
      * @param authentication the request's authentication
      * @return the updated {@link GroupMemberResponse}
      */
-    @PutMapping("/{id}/members/{memberId}")
+    @PutMapping(path = "/{id}/members/{memberId}",
+            produces = MediaType.APPLICATION_JSON_VALUE,
+            consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<GroupMemberResponse> updateRole(@PathVariable UUID id,
                                                            @PathVariable UUID memberId,
                                                            @Valid @RequestBody UpdateRoleRequest request,
                                                            Authentication authentication) {
+        logger.info("--Inside updateRole method--");
+
         UUID callerId = currentUserResolver.resolve(authentication).getId();
-        return ResponseEntity.ok(groupService.updateRole(id, callerId, memberId, request.role()));
+        return ResponseEntity.status(HttpStatus.OK).body(groupService.updateRole(id, callerId, memberId, request.role()));
     }
 
     /**
@@ -129,9 +151,11 @@ public class GroupController {
      * @param authentication the request's authentication
      * @return 204 on success
      */
-    @DeleteMapping("/{id}/members/{memberId}")
+    @DeleteMapping(path = "/{id}/members/{memberId}")
     public ResponseEntity<Void> removeMember(@PathVariable UUID id, @PathVariable UUID memberId,
                                               Authentication authentication) {
+        logger.info("--Inside removeMember method--");
+
         UUID callerId = currentUserResolver.resolve(authentication).getId();
         groupService.removeMember(id, callerId, memberId);
         return ResponseEntity.noContent().build();

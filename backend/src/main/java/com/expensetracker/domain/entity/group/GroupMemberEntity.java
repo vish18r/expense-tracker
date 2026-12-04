@@ -1,6 +1,5 @@
 package com.expensetracker.domain.entity.group;
 
-
 import com.expensetracker.common.enums.group.GroupRole;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,9 +10,14 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
-
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 /**
  * @author
@@ -24,6 +28,12 @@ import java.util.UUID;
         @Index(name = "idx_group_members_group_id", columnList = "groupId"),
         @Index(name = "idx_group_members_user_id", columnList = "userId")
 })
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@ToString
+@EqualsAndHashCode
 public class GroupMemberEntity {
 
     @Id
@@ -43,45 +53,7 @@ public class GroupMemberEntity {
     @Enumerated(EnumType.STRING)
     private GroupRole role;
 
+    @Builder.Default
     @Column(nullable = false, updatable = false)
-    private Instant createdAt;
-
-    protected GroupMemberEntity() {
-    }
-
-    public GroupMemberEntity(UUID groupId, UUID userId, String email, GroupRole role) {
-        this.groupId = groupId;
-        this.userId = userId;
-        this.email = email;
-        this.role = role;
-        this.createdAt = Instant.now();
-    }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getGroupId() {
-        return groupId;
-    }
-
-    public UUID getUserId() {
-        return userId;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public GroupRole getRole() {
-        return role;
-    }
-
-    public void setRole(GroupRole role) {
-        this.role = role;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
+    private Instant createdAt = Instant.now();
 }

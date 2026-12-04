@@ -135,11 +135,12 @@ public class SyncService {
                 return false;
             }
             if (item.deleted()) {
-                category.markDeleted();
+                category.setDeleted(true);
             } else {
                 category.setName(item.name());
                 category.setType(item.type());
             }
+            category.setUpdatedAt(Instant.now());
             categoryRepository.save(category);
             return true;
         }
@@ -149,7 +150,7 @@ public class SyncService {
         }
 
         UUID newId = item.id() != null ? item.id() : UUID.randomUUID();
-        categoryRepository.save(new CategoryEntity(newId, userId, item.name(), item.type()));
+        categoryRepository.save(CategoryEntity.builder().id(newId).userId(userId).name(item.name()).type(item.type()).build());
         return true;
     }
 
@@ -173,7 +174,7 @@ public class SyncService {
                 return ApplyOutcome.CONFLICT_SKIPPED;
             }
             if (item.deleted()) {
-                transaction.markDeleted();
+                transaction.setDeleted(true);
             } else {
                 transaction.setCategoryId(item.categoryId());
                 transaction.setType(item.type());
@@ -181,8 +182,10 @@ public class SyncService {
                 transaction.setNote(item.note());
                 transaction.setPayment(item.payment());
                 transaction.setTransactionDate(item.transactionDate());
-                transaction.setReceipt(item.receiptData(), item.receiptMimeType());
+                transaction.setReceiptData(item.receiptData());
+                transaction.setReceiptMimeType(item.receiptMimeType());
             }
+            transaction.setUpdatedAt(Instant.now());
             transactionRepository.save(transaction);
             return ApplyOutcome.APPLIED;
         }
@@ -198,13 +201,22 @@ public class SyncService {
         }
 
         UUID newId = item.id() != null ? item.id() : UUID.randomUUID();
-        TransactionEntity transaction = new TransactionEntity(
-                newId, userId, item.categoryId(), item.type(), item.amount(), item.note(), item.payment(),
-                item.transactionDate()
-        );
-        transaction.setReceipt(item.receiptData(), item.receiptMimeType());
+        TransactionEntity transaction = TransactionEntity.builder()
+                .id(newId)
+                .userId(userId)
+                .categoryId(item.categoryId())
+                .type(item.type())
+                .amount(item.amount())
+                .note(item.note())
+                .payment(item.payment())
+                .transactionDate(item.transactionDate())
+                .build();
+        transaction.setReceiptData(item.receiptData());
+        transaction.setReceiptMimeType(item.receiptMimeType());
         if (fingerprint != null) {
-            transaction.assignSmsMetadata(fingerprint, Instant.ofEpochMilli(item.smsReceivedAtEpochMillis()), item.smsSender());
+            transaction.setSmsFingerprint(fingerprint);
+            transaction.setSmsReceivedAt(Instant.ofEpochMilli(item.smsReceivedAtEpochMillis()));
+            transaction.setSmsSender(item.smsSender());
         }
         transactionRepository.save(transaction);
         return ApplyOutcome.APPLIED;

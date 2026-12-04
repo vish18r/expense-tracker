@@ -124,8 +124,7 @@ class PasswordAuthIntegrationTest {
                 .andExpect(status().isOk());
 
         // Insert a known code with a later timestamp so it is the one found as "latest unused".
-        OtpCodeEntity knownCode = new OtpCodeEntity(email, passwordEncoder.encode("123456"),
-                Instant.now().plus(5, ChronoUnit.MINUTES).plusSeconds(1));
+        OtpCodeEntity knownCode = OtpCodeEntity.builder().email(email).codeHash(passwordEncoder.encode("123456")).expiresAt(Instant.now().plus(5, ChronoUnit.MINUTES).plusSeconds(1)).build();
         otpCodeRepository.save(knownCode);
 
         VerifyEmailRequest verifyRequest = new VerifyEmailRequest(email, "123456");

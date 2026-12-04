@@ -7,6 +7,7 @@ import com.expensetracker.core.service.push.PushNotificationService;
 import com.expensetracker.common.util.PageRequestSupport;
 import com.expensetracker.common.util.QuickEntryParser;
 import com.expensetracker.api.rest.auth.dto.MessageResponse;
+import com.expensetracker.common.util.MessageUtil;
 import com.expensetracker.api.rest.transaction.dto.DuplicateRemoveRequest;
 import com.expensetracker.api.rest.transaction.dto.DuplicateRemoveResponse;
 import com.expensetracker.api.rest.transaction.dto.DuplicatesResponse;
@@ -19,6 +20,9 @@ import com.expensetracker.api.rest.transaction.dto.TransactionResponse;
 import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.ws.DataChangeBroadcaster;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.MediaType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -42,10 +46,13 @@ import java.util.UUID;
 @RestController
 public class TransactionController {
 
+    private static final Logger logger = LoggerFactory.getLogger(TransactionController.class);
+
     private final TransactionService transactionService;
     private final CurrentUserResolver currentUserResolver;
     private final DataChangeBroadcaster dataChangeBroadcaster;
     private final PushNotificationService pushNotificationService;
+    private final MessageUtil messageUtil;
 
     /**
      * Creates the controller with its service dependencies.
@@ -58,11 +65,13 @@ public class TransactionController {
     public TransactionController(TransactionService transactionService,
                                   CurrentUserResolver currentUserResolver,
                                   DataChangeBroadcaster dataChangeBroadcaster,
-                                  PushNotificationService pushNotificationService) {
+                                  PushNotificationService pushNotificationService,
+                                  MessageUtil messageUtil) {
         this.transactionService = transactionService;
         this.currentUserResolver = currentUserResolver;
         this.dataChangeBroadcaster = dataChangeBroadcaster;
         this.pushNotificationService = pushNotificationService;
+        this.messageUtil = messageUtil;
     }
 
     /**
@@ -76,15 +85,18 @@ public class TransactionController {
      * @param authentication the request's authentication
      * @return a page of {@link TransactionResponse}
      */
-    @GetMapping("/api/transactions")
+    @GetMapping(path = "/api/transactions",
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Page<TransactionResponse>> list(@RequestParam(required = false) String month,
                                                             @RequestParam(required = false) String search,
                                                             @RequestParam(defaultValue = "0") int page,
                                                             @RequestParam(defaultValue = "20") int size,
                                                             Authentication authentication) {
+        logger.info("--Inside list method--");
+
         UUID userId = currentUserResolver.resolve(authentication).getId();
         Pageable pageable = PageRequestSupport.of(page, size);
-        return ResponseEntity.ok(transactionService.list(userId, month, search, pageable));
+        return ResponseEntity.status(HttpStatus.OK).body(transactionService.list(userId, month, search, pageable));
     }
 
     /**
@@ -94,10 +106,13 @@ public class TransactionController {
      * @param authentication the request's authentication
      * @return the matching {@link TransactionResponse}
      */
-    @GetMapping("/api/transactions/{id}")
+    @GetMapping(path = "/api/transactions/{id}",
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<TransactionResponse> get(@PathVariable UUID id, Authentication authentication) {
+        logger.info("--Inside get method--");
+
         UUID userId = currentUserResolver.resolve(authentication).getId();
-        return ResponseEntity.ok(transactionService.get(userId, id));
+        return ResponseEntity.status(HttpStatus.OK).body(transactionService.get(userId, id));
     }
 
     /**
@@ -107,9 +122,13 @@ public class TransactionController {
      * @param authentication the request's authentication
      * @return 201 with the created {@link TransactionResponse}
      */
-    @PostMapping("/api/transactions")
+    @PostMapping(path = "/api/transactions",
+            produces = MediaType.APPLICATION_JSON_VALUE,
+            consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> create(@Valid @RequestBody TransactionRequest request,
                                      Authentication authentication) {
+        logger.info("--Inside create method--");
+
         UserEntity user = currentUserResolver.resolve(authentication);
 
         if (request.smsBody() != null) {
@@ -119,7 +138,7 @@ public class TransactionController {
                 pushNotificationService.sendToUser(user.getId(), "TransactionEntity added",
                         "A new " + request.type() + " of " + request.amount() + " was imported from SMS.");
             }
-            return ResponseEntity.ok(new ImportCountResponse(result.imported(), result.skipped()));
+            return ResponseEntity.status(HttpStatus.OK).body(new ImportCountResponse(result.imported(), result.skipped()));
         }
 
         TransactionResponse response = transactionService.create(user.getId(), request);
@@ -136,10 +155,13 @@ public class TransactionController {
      * @param authentication the request's authentication
      * @return the flagged groups
      */
-    @GetMapping("/api/transactions/duplicates")
+    @GetMapping(path = "/api/transactions/duplicates",
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<DuplicatesResponse> duplicates(Authentication authentication) {
+        logger.info("--Inside duplicates method--");
+
         UUID userId = currentUserResolver.resolve(authentication).getId();
-        return ResponseEntity.ok(transactionService.listDuplicates(userId));
+        return ResponseEntity.status(HttpStatus.OK).body(transactionService.listDuplicates(userId));
     }
 
     /**
@@ -150,11 +172,15 @@ public class TransactionController {
      * @param authentication the request's authentication
      * @return how many rows were deleted, and the backup file's name
      */
-    @PostMapping("/api/transactions/duplicates/remove")
+    @PostMapping(path = "/api/transactions/duplicates/remove",
+            produces = MediaType.APPLICATION_JSON_VALUE,
+            consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<DuplicateRemoveResponse> removeDuplicates(@RequestBody DuplicateRemoveRequest request,
                                                                      Authentication authentication) {
+        logger.info("--Inside removeDuplicates method--");
+
         UUID userId = currentUserResolver.resolve(authentication).getId();
-        return ResponseEntity.ok(transactionService.removeDuplicates(userId, request));
+        return ResponseEntity.status(HttpStatus.OK).body(transactionService.removeDuplicates(userId, request));
     }
 
     /**
@@ -165,14 +191,18 @@ public class TransactionController {
      * @param request the phrase to parse
      * @return 200 with the parsed fields, or 400 if no amount could be found
      */
-    @PostMapping("/api/transactions/quick")
+    @PostMapping(path = "/api/transactions/quick",
+            produces = MediaType.APPLICATION_JSON_VALUE,
+            consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> quickParse(@Valid @RequestBody QuickEntryRequest request) {
+        logger.info("--Inside quickParse method--");
+
         var parsed = QuickEntryParser.parse(request.text());
         if (parsed.isEmpty()) {
             return ResponseEntity.badRequest()
-                    .body(new MessageResponse("I couldn't find an amount. Try 'lunch 250'."));
+                    .body(new MessageResponse(messageUtil.get("transaction.amount.missing")));
         }
-        return ResponseEntity.ok(QuickEntryResponse.from(parsed.get()));
+        return ResponseEntity.status(HttpStatus.OK).body(QuickEntryResponse.from(parsed.get()));
     }
 
     /**
@@ -183,14 +213,18 @@ public class TransactionController {
      * @param authentication the request's authentication
      * @return the updated {@link TransactionResponse}
      */
-    @PutMapping("/api/transactions/{id}")
+    @PutMapping(path = "/api/transactions/{id}",
+            produces = MediaType.APPLICATION_JSON_VALUE,
+            consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<TransactionResponse> update(@PathVariable UUID id,
                                                        @Valid @RequestBody TransactionRequest request,
                                                        Authentication authentication) {
+        logger.info("--Inside update method--");
+
         UserEntity user = currentUserResolver.resolve(authentication);
         TransactionResponse response = transactionService.update(user.getId(), id, request);
         dataChangeBroadcaster.notifyDataChanged(user.getEmail(), "transaction", "updated", id);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
     /**
@@ -200,8 +234,10 @@ public class TransactionController {
      * @param authentication the request's authentication
      * @return 204 on success
      */
-    @DeleteMapping("/api/transactions/{id}")
+    @DeleteMapping(path = "/api/transactions/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id, Authentication authentication) {
+        logger.info("--Inside delete method--");
+
         UserEntity user = currentUserResolver.resolve(authentication);
         transactionService.delete(user.getId(), id);
         dataChangeBroadcaster.notifyDataChanged(user.getEmail(), "transaction", "deleted", id);
@@ -215,9 +251,12 @@ public class TransactionController {
      * @param authentication the request's authentication
      * @return the computed {@link SummaryResponse}
      */
-    @GetMapping("/api/summary")
+    @GetMapping(path = "/api/summary",
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<SummaryResponse> summary(@RequestParam String month, Authentication authentication) {
+        logger.info("--Inside summary method--");
+
         UUID userId = currentUserResolver.resolve(authentication).getId();
-        return ResponseEntity.ok(transactionService.summarize(userId, month));
+        return ResponseEntity.status(HttpStatus.OK).body(transactionService.summarize(userId, month));
     }
 }

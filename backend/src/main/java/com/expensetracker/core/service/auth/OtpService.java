@@ -24,9 +24,6 @@ import java.time.temporal.ChronoUnit;
 @Service
 public class OtpService {
 
-    public static final String GENERIC_SUCCESS_MESSAGE =
-            "If an account can be reached at that email, a verification code has been sent.";
-
     private static final int VERIFY_MAX_REQUESTS_PER_WINDOW = 10;
     private static final Duration VERIFY_REQUEST_WINDOW = Duration.ofMinutes(10);
 
@@ -102,7 +99,11 @@ public class OtpService {
         String codeHash = passwordEncoder.encode(code);
         Instant expiresAt = Instant.now().plus(otpExpirationMinutes, ChronoUnit.MINUTES);
 
-        OtpCodeEntity otpCode = new OtpCodeEntity(normalizedEmail, codeHash, expiresAt);
+        OtpCodeEntity otpCode = OtpCodeEntity.builder()
+                .email(normalizedEmail)
+                .codeHash(codeHash)
+                .expiresAt(expiresAt)
+                .build();
         otpCodeRepository.save(otpCode);
 
         mailService.sendOtpEmail(normalizedEmail, code);
@@ -128,7 +129,12 @@ public class OtpService {
             return SignupResult.alreadyExists();
         }
 
-        userRepository.save(new UserEntity(normalizedEmail, phoneNumber, firstName, lastName));
+        userRepository.save(UserEntity.builder()
+                .email(normalizedEmail)
+                .phoneNumber(phoneNumber)
+                .firstName(firstName)
+                .lastName(lastName)
+                .build());
 
         OtpRequestResult otpResult = requestOtp(normalizedEmail);
         return otpResult.isRateLimited() ? SignupResult.rateLimited() : SignupResult.created();
@@ -163,7 +169,7 @@ public class OtpService {
             return OtpVerifyResult.invalid();
         }
 
-        if (otpCode.isExpired()) {
+        if (isExpired(otpCode)) {
             return OtpVerifyResult.invalid();
         }
 
@@ -174,16 +180,16 @@ public class OtpService {
         boolean matches = passwordEncoder.matches(submittedCode, otpCode.getCodeHash());
 
         if (!matches) {
-            otpCode.incrementAttempts();
+            recordFailedAttempt(otpCode);
             otpCodeRepository.save(otpCode);
             return OtpVerifyResult.invalid();
         }
 
-        otpCode.markUsed();
+        markUsed(otpCode);
         otpCodeRepository.save(otpCode);
 
         UserEntity user = userRepository.findByEmailIgnoreCase(normalizedEmail)
-                .orElseGet(() -> new UserEntity(normalizedEmail));
+                .orElseGet(() -> UserEntity.builder().email(normalizedEmail).build());
         user.setVerified(true);
         userRepository.save(user);
 
@@ -216,20 +222,32 @@ public class OtpService {
         }
 
         OtpCodeEntity otpCode = otpOpt.get();
-        if (otpCode.isUsed() || otpCode.isExpired() || otpCode.getAttempts() >= otpMaxAttempts) {
+        if (otpCode.isUsed() || isExpired(otpCode) || otpCode.getAttempts() >= otpMaxAttempts) {
             return false;
         }
 
         boolean matches = passwordEncoder.matches(submittedCode, otpCode.getCodeHash());
         if (!matches) {
-            otpCode.incrementAttempts();
+            recordFailedAttempt(otpCode);
             otpCodeRepository.save(otpCode);
             return false;
         }
 
-        otpCode.markUsed();
+        markUsed(otpCode);
         otpCodeRepository.save(otpCode);
         return true;
+    }
+
+    public boolean isExpired(OtpCodeEntity otpCode) {
+        return Instant.now().isAfter(otpCode.getExpiresAt());
+    }
+
+    public void recordFailedAttempt(OtpCodeEntity otpCode) {
+        otpCode.setAttempts(otpCode.getAttempts() + 1);
+    }
+
+    public void markUsed(OtpCodeEntity otpCode) {
+        otpCode.setUsed(true);
     }
 
     /**

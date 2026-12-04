@@ -67,7 +67,13 @@ public class UserReminderService {
         if (!verified) {
             return false;
         }
-        user.setVerifiedReminderEmail(email.trim().toLowerCase());
+        String normalizedEmail = email.trim().toLowerCase();
+        // Switching to a different address turns reminders off until the user re-enables them.
+        if (user.getReminderEmail() != null && !user.getReminderEmail().equalsIgnoreCase(normalizedEmail)) {
+            user.setEmailReminder(false);
+        }
+        user.setReminderEmail(normalizedEmail);
+        user.setReminderEmailVerified(true);
         userRepository.save(user);
         return true;
     }

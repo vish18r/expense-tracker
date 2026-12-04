@@ -4,6 +4,10 @@ package com.expensetracker.api.rest.dashboard;
 import com.expensetracker.core.service.dashboard.DashboardService;
 import com.expensetracker.core.service.auth.CurrentUserResolver;
 import com.expensetracker.api.rest.dashboard.dto.DashboardResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +22,8 @@ import java.util.UUID;
  */
 @RestController
 public class DashboardController {
+
+    private static final Logger logger = LoggerFactory.getLogger(DashboardController.class);
 
     private final DashboardService dashboardService;
     private final CurrentUserResolver currentUserResolver;
@@ -42,11 +48,14 @@ public class DashboardController {
      * @param authentication the request's authentication
      * @return the computed {@link DashboardResponse}
      */
-    @GetMapping("/api/dashboard")
+    @GetMapping(path = "/api/dashboard",
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<DashboardResponse> dashboard(@RequestParam String month,
                                                         @RequestParam(defaultValue = "6") int months,
                                                         Authentication authentication) {
+        logger.info("--Inside dashboard method--");
+
         UUID userId = currentUserResolver.resolve(authentication).getId();
-        return ResponseEntity.ok(dashboardService.getDashboard(userId, month, months));
+        return ResponseEntity.status(HttpStatus.OK).body(dashboardService.getDashboard(userId, month, months));
     }
 }
