@@ -8,6 +8,7 @@ import { currentMonth, formatMoney, monthLabel, shiftMonth } from '../format';
 import { fetchDashboard, isLoggedIn, type DashboardResponse } from '../api/client';
 import { scanReceipt } from '../receiptOcr';
 import { persistReceiptFile } from '../receiptStorage';
+import { syncNow } from '../sync';
 import FadeSlideIn from '../components/FadeSlideIn';
 
 const MONTHS_SHOWN = 6;
@@ -62,6 +63,11 @@ export default function DashboardScreen() {
   };
 
   const loadSynced = useCallback(async () => {
+    try {
+      await syncNow();
+    } catch {
+      // Push/pull failures shouldn't block trying to read whatever the server already has.
+    }
     try {
       const data = await fetchDashboard(month, MONTHS_SHOWN);
       applyServerData(data);

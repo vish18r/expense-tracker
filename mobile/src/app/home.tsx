@@ -73,7 +73,7 @@ export default function HomeScreen() {
         style: 'destructive',
         onPress: async () => {
           await deleteTransaction(t.id);
-          load();
+          await load();
         },
       },
     ]);
