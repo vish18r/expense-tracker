@@ -477,7 +477,7 @@ export async function monthlyTrend(months: string[]): Promise<MonthTotals[]> {
   for (const m of months) {
     const rows = await db.getAllAsync<{ type: TxType; total: number }>(
       `SELECT type, SUM(amount) AS total FROM transactions
-       WHERE substr(date, 1, 7) = ? GROUP BY type`,
+       WHERE substr(date, 1, 7) = ? AND deleted = 0 GROUP BY type`,
       m,
     );
     result.push({
@@ -494,12 +494,12 @@ export async function monthSummary(month: string): Promise<MonthSummary> {
   const db = await getDb();
   const totals = await db.getAllAsync<{ type: TxType; total: number }>(
     `SELECT type, SUM(amount) AS total FROM transactions
-     WHERE substr(date, 1, 7) = ? GROUP BY type`,
+     WHERE substr(date, 1, 7) = ? AND deleted = 0 GROUP BY type`,
     month,
   );
   const byCategory = await db.getAllAsync<{ category: string; total: number }>(
     `SELECT category, SUM(amount) AS total FROM transactions
-     WHERE substr(date, 1, 7) = ? AND type = 'expense'
+     WHERE substr(date, 1, 7) = ? AND deleted = 0 AND type = 'expense'
      GROUP BY category ORDER BY total DESC LIMIT 5`,
     month,
   );
