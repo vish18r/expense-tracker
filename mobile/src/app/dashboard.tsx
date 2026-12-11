@@ -10,6 +10,8 @@ import { scanReceipt } from '../receiptOcr';
 import { persistReceiptFile } from '../receiptStorage';
 import { syncNow } from '../sync';
 import FadeSlideIn from '../components/FadeSlideIn';
+import { colors } from '../theme/colors';
+import { categoryIcon } from '../categoryIcons';
 
 const MONTHS_SHOWN = 6;
 const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -210,16 +212,16 @@ export default function DashboardScreen() {
 
       <FadeSlideIn delay={180}>
       <View style={styles.kpiRow}>
-        <Kpi label="Net savings" value={formatMoney(net)} color={net >= 0 ? '#1a7f37' : '#cf222e'} />
+        <Kpi label="Net savings" value={formatMoney(net)} color={net >= 0 ? colors.incomeGreen : colors.expenseRed} />
         <Kpi
           label="Savings rate"
           value={savingsRate === null ? '—' : `${savingsRate}%`}
-          color={savingsRate !== null && savingsRate >= 0 ? '#1a7f37' : '#cf222e'}
+          color={savingsRate !== null && savingsRate >= 0 ? colors.incomeGreen : colors.expenseRed}
         />
       </View>
       <View style={styles.kpiRow}>
-        <Kpi label="Avg. daily spend" value={formatMoney(Math.round(avgDaily))} color="#111" />
-        <Kpi label="Total spent" value={formatMoney(summary.expense)} color="#cf222e" />
+        <Kpi label="Avg. daily spend" value={formatMoney(Math.round(avgDaily))} color={colors.textPrimary} />
+        <Kpi label="Total spent" value={formatMoney(summary.expense)} color={colors.expenseRed} />
       </View>
       </FadeSlideIn>
 
@@ -227,8 +229,8 @@ export default function DashboardScreen() {
       <View style={styles.panel}>
         <Text style={styles.panelTitle}>Last {MONTHS_SHOWN} months</Text>
         <View style={styles.legend}>
-          <LegendDot color="#1a7f37" label="Income" />
-          <LegendDot color="#cf222e" label="Expense" />
+          <LegendDot color={colors.incomeGreen} label="Income" />
+          <LegendDot color={colors.primary} label="Expense" />
         </View>
         <View style={styles.chart}>
           {trend.map((t) => {
@@ -237,8 +239,8 @@ export default function DashboardScreen() {
             return (
               <View key={t.month} style={styles.barGroup}>
                 <View style={styles.barPair}>
-                  <Bar value={t.income} max={maxBar} color="#1a7f37" />
-                  <Bar value={t.expense} max={maxBar} color="#cf222e" />
+                  <Bar value={t.income} max={maxBar} color={colors.incomeGreen} />
+                  <Bar value={t.expense} max={maxBar} color={colors.primary} />
                 </View>
                 <Text style={[styles.barLabel, isSelected && styles.barLabelActive]}>
                   {SHORT[m - 1]}
@@ -261,7 +263,9 @@ export default function DashboardScreen() {
             return (
               <View key={c.category} style={styles.catRow}>
                 <View style={styles.catHeader}>
-                  <Text style={styles.catName}>{c.category}</Text>
+                  <Text style={styles.catName}>
+                    {categoryIcon(c.category)} {c.category}
+                  </Text>
                   <Text style={styles.catValue}>
                     {formatMoney(c.total)} · {Math.round(pct)}%
                   </Text>
@@ -305,58 +309,81 @@ function LegendDot({ color, label }: { color: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f6f8fa' },
+  screen: { flex: 1, backgroundColor: colors.screenBg },
   content: { padding: 16, paddingBottom: 40 },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   navBtn: { paddingHorizontal: 16, paddingVertical: 4 },
-  navText: { fontSize: 28, color: '#1f6feb' },
-  monthText: { fontSize: 18, fontWeight: '600', color: '#111' },
+  navText: { fontSize: 28, color: colors.primary },
+  monthText: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
   statusRow: { alignItems: 'center', marginBottom: 8 },
   toolbar: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   toolbarBtn: {
     flex: 1,
-    backgroundColor: '#fff',
-    borderRadius: 10,
+    backgroundColor: colors.cardBg,
+    borderRadius: 12,
     paddingVertical: 10,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#d0d7de',
+    shadowColor: colors.primary,
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
   },
-  toolbarBtnText: { color: '#1f6feb', fontWeight: '600', fontSize: 13 },
+  toolbarBtnText: { color: colors.primary, fontWeight: '600', fontSize: 13 },
   pressed: { opacity: 0.7 },
-  syncedLabel: { fontSize: 12, color: '#1a7f37', fontWeight: '600' },
-  offlineLabel: { fontSize: 12, color: '#8b949e', fontWeight: '600' },
+  syncedLabel: { fontSize: 12, color: colors.incomeGreen, fontWeight: '600' },
+  offlineLabel: { fontSize: 12, color: colors.textSecondary, fontWeight: '600' },
   errorPanel: {
-    backgroundColor: '#fff0f0',
-    borderRadius: 10,
+    backgroundColor: '#FCEAE7',
+    borderRadius: 14,
     padding: 12,
     marginBottom: 12,
     alignItems: 'center',
   },
-  errorText: { color: '#cf222e', fontSize: 13, marginBottom: 8, textAlign: 'center' },
-  retryBtn: { backgroundColor: '#cf222e', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 20 },
+  errorText: { color: colors.expenseRed, fontSize: 13, marginBottom: 8, textAlign: 'center' },
+  retryBtn: { backgroundColor: colors.expenseRed, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 20 },
   retryText: { color: '#fff', fontWeight: '700' },
   kpiRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  kpi: { flex: 1, backgroundColor: '#fff', borderRadius: 12, padding: 12 },
-  kpiLabel: { fontSize: 12, color: '#57606a' },
+  kpi: {
+    flex: 1,
+    backgroundColor: colors.cardBg,
+    borderRadius: 14,
+    padding: 12,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  kpiLabel: { fontSize: 12, color: colors.textSecondary },
   kpiValue: { fontSize: 17, fontWeight: '700', marginTop: 4 },
-  panel: { backgroundColor: '#fff', borderRadius: 12, padding: 14, marginTop: 8 },
-  panelTitle: { fontWeight: '600', color: '#111', marginBottom: 8 },
+  panel: {
+    backgroundColor: colors.cardBg,
+    borderRadius: 16,
+    padding: 14,
+    marginTop: 8,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  panelTitle: { fontWeight: '700', color: colors.textPrimary, marginBottom: 8 },
   legend: { flexDirection: 'row', gap: 14, marginBottom: 8 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 10, height: 10, borderRadius: 5 },
-  muted: { color: '#57606a', fontSize: 13 },
+  muted: { color: colors.textSecondary, fontSize: 13 },
   chart: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 150, paddingTop: 8 },
   barGroup: { flex: 1, alignItems: 'center' },
   barPair: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 120 },
   bar: { width: 10, borderRadius: 4 },
-  barLabel: { marginTop: 6, fontSize: 11, color: '#57606a' },
-  barLabelActive: { color: '#1f6feb', fontWeight: '700' },
+  barLabel: { marginTop: 6, fontSize: 11, color: colors.textSecondary },
+  barLabelActive: { color: colors.primary, fontWeight: '700' },
   catRow: { marginBottom: 10 },
   catHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
-  catName: { fontSize: 14, color: '#111' },
-  catValue: { fontSize: 12, color: '#57606a' },
-  barTrack: { height: 8, backgroundColor: '#eaeef2', borderRadius: 4, overflow: 'hidden' },
-  barFill: { height: 8, backgroundColor: '#1f6feb' },
+  catName: { fontSize: 14, color: colors.textPrimary, fontWeight: '500' },
+  catValue: { fontSize: 12, color: colors.textSecondary },
+  barTrack: { height: 8, backgroundColor: colors.trackBg, borderRadius: 4, overflow: 'hidden' },
+  barFill: { height: 8, backgroundColor: colors.primary, borderRadius: 4 },
   scanningRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
 });

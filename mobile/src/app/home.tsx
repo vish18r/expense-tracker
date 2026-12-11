@@ -15,6 +15,8 @@ import { syncNow } from '../sync';
 import { dismissReminderForToday, isReminderDismissedToday } from '../reminders';
 import ReminderBanner from '../components/ReminderBanner';
 import QuickEntryBar from '../components/QuickEntryBar';
+import { colors } from '../theme/colors';
+import { categoryIcon } from '../categoryIcons';
 
 const EMPTY_SUMMARY: MonthSummary = { income: 0, expense: 0, byCategory: [] };
 const HISTORY_MONTHS_COUNT = 18;
@@ -81,6 +83,19 @@ export default function HomeScreen() {
 
   const net = summary.income - summary.expense;
 
+  const daysForAverage = useMemo(() => {
+    if (isCurrentMonth) return Math.max(1, new Date().getDate());
+    const [y, m] = month.split('-').map(Number);
+    return new Date(y, m, 0).getDate();
+  }, [month, isCurrentMonth]);
+
+  const dailyAverage = summary.expense / daysForAverage;
+  const transactionsCount = items.length;
+  const largestExpense = useMemo(
+    () => items.filter((t) => t.type === 'expense').reduce((max, t) => Math.max(max, t.amount), 0),
+    [items],
+  );
+
   return (
     <>
     <FlatList
@@ -112,23 +127,34 @@ export default function HomeScreen() {
             />
           ) : null}
 
-          <View style={styles.cards}>
-            <SummaryCard label="Income" value={formatMoney(summary.income)} color="#1a7f37" />
-            <SummaryCard label="Spent" value={formatMoney(summary.expense)} color="#cf222e" />
-            <SummaryCard
-              label="Net"
-              value={formatMoney(net)}
-              color={net >= 0 ? '#1a7f37' : '#cf222e'}
-            />
+          <View style={styles.heroCard}>
+            <Text style={styles.heroLabel}>Spent this month</Text>
+            <Text style={styles.heroAmount} numberOfLines={1} adjustsFontSizeToFit>
+              {formatMoney(summary.expense)}
+            </Text>
+            <View style={styles.heroSubRow}>
+              <Text style={styles.heroSub}>Income {formatMoney(summary.income)}</Text>
+              <Text style={styles.heroSub}>·</Text>
+              <Text style={[styles.heroSub, { color: net >= 0 ? '#C9F7DB' : '#FFD2CC' }]}>
+                Net {formatMoney(net)}
+              </Text>
+            </View>
+
+            <View style={styles.heroStatsRow}>
+              <HeroStat label="Daily Average" value={formatMoney(dailyAverage)} />
+              <HeroStat label="Transactions" value={String(transactionsCount)} />
+              <HeroStat label="Largest Expense" value={formatMoney(largestExpense)} />
+            </View>
           </View>
 
           {summary.byCategory.length > 0 && (
             <View style={styles.panel}>
-              <Text style={styles.panelTitle}>Top spending</Text>
+              <Text style={styles.panelTitle}>Spending by category</Text>
               {summary.byCategory.map((c) => {
                 const pct = summary.expense > 0 ? (c.total / summary.expense) * 100 : 0;
                 return (
                   <View key={c.category} style={styles.barRow}>
+                    <Text style={styles.barIcon}>{categoryIcon(c.category)}</Text>
                     <Text style={styles.barLabel}>{c.category}</Text>
                     <View style={styles.barTrack}>
                       <View style={[styles.barFill, { width: `${pct}%` }]} />
@@ -154,6 +180,8 @@ export default function HomeScreen() {
           <Pressable onPress={() => router.push('/add')} style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}>
             <Text style={styles.primaryText}>+ Add income or expense</Text>
           </Pressable>
+
+          <Text style={styles.sectionHeading}>Latest</Text>
         </View>
       }
       ListEmptyComponent={
@@ -232,7 +260,11 @@ const TransactionRow = memo(function TransactionRow({
         ) : (
           <Image source={{ uri: transaction.receiptUri }} style={styles.rowThumb} />
         )
-      ) : null}
+      ) : (
+        <View style={[styles.rowThumb, styles.rowThumbIcon]}>
+          <Text style={styles.rowThumbIconText}>{categoryIcon(transaction.category)}</Text>
+        </View>
+      )}
       <View style={{ flex: 1 }}>
         <Text style={styles.rowTitle}>
           {transaction.category}
@@ -243,7 +275,7 @@ const TransactionRow = memo(function TransactionRow({
         </Text>
       </View>
       <Text
-        style={[styles.rowAmount, { color: transaction.type === 'income' ? '#1a7f37' : '#cf222e' }]}
+        style={[styles.rowAmount, { color: transaction.type === 'income' ? colors.incomeGreen : colors.expenseRed }]}
       >
         {transaction.type === 'income' ? '+' : '-'}
         {formatMoney(transaction.amount)}
@@ -252,102 +284,150 @@ const TransactionRow = memo(function TransactionRow({
   );
 });
 
-function SummaryCard({ label, value, color }: { label: string; value: string; color: string }) {
+function HeroStat({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardLabel}>{label}</Text>
-      <Text style={[styles.cardValue, { color }]} numberOfLines={1} adjustsFontSizeToFit>
+    <View style={styles.heroStat}>
+      <Text style={styles.heroStatValue} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
+      <Text style={styles.heroStatLabel}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f6f8fa' },
+  screen: { flex: 1, backgroundColor: colors.screenBg },
   content: { padding: 16 },
   monthSelector: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#d0d7de',
+    backgroundColor: colors.cardBg,
+    borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
     marginBottom: 12,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
   },
-  monthSelectorText: { fontSize: 15, fontWeight: '600', color: '#111' },
-  monthSelectorChevron: { fontSize: 14, color: '#57606a' },
+  monthSelectorText: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
+  monthSelectorChevron: { fontSize: 14, color: colors.textSecondary },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: 'rgba(23,22,43,0.4)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
   },
   monthPickerCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
+    backgroundColor: colors.cardBg,
+    borderRadius: 16,
     width: '100%',
     maxHeight: '70%',
     paddingVertical: 8,
   },
   monthOption: { paddingHorizontal: 20, paddingVertical: 12 },
-  monthOptionActive: { backgroundColor: '#eaeef2' },
-  monthOptionText: { fontSize: 15, color: '#1f6feb', fontWeight: '600' },
-  monthOptionTextActive: { color: '#111' },
+  monthOptionActive: { backgroundColor: colors.trackBg },
+  monthOptionText: { fontSize: 15, color: colors.primary, fontWeight: '600' },
+  monthOptionTextActive: { color: colors.textPrimary },
   monthHistoryLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#57606a',
+    color: colors.textSecondary,
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 4,
   },
-  cards: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  card: { flex: 1, backgroundColor: '#fff', borderRadius: 12, padding: 12 },
-  cardLabel: { fontSize: 12, color: '#57606a' },
-  cardValue: { fontSize: 16, fontWeight: '700', marginTop: 4 },
-  panel: { backgroundColor: '#fff', borderRadius: 12, padding: 12, marginBottom: 12 },
-  panelTitle: { fontWeight: '600', marginBottom: 8, color: '#111' },
-  barRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: 4 },
-  barLabel: { width: 90, fontSize: 13, color: '#333' },
-  barTrack: { flex: 1, height: 8, backgroundColor: '#eaeef2', borderRadius: 4, overflow: 'hidden' },
-  barFill: { height: 8, backgroundColor: '#1f6feb' },
-  barValue: { fontSize: 12, color: '#57606a', minWidth: 70, textAlign: 'right' },
-  primaryBtn: {
-    backgroundColor: '#1f6feb',
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginBottom: 12,
+  heroCard: {
+    backgroundColor: colors.primary,
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 14,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
   },
-  primaryText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  heroLabel: { color: colors.onPrimaryMuted, fontSize: 13, fontWeight: '600' },
+  heroAmount: { color: colors.onPrimary, fontSize: 34, fontWeight: '800', marginTop: 4 },
+  heroSubRow: { flexDirection: 'row', gap: 8, marginTop: 6 },
+  heroSub: { color: colors.onPrimaryMuted, fontSize: 12, fontWeight: '600' },
+  heroStatsRow: {
+    flexDirection: 'row',
+    marginTop: 18,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderRadius: 14,
+    paddingVertical: 12,
+  },
+  heroStat: { flex: 1, alignItems: 'center', gap: 2 },
+  heroStatValue: { color: colors.onPrimary, fontSize: 14, fontWeight: '700' },
+  heroStatLabel: { color: colors.onPrimaryMuted, fontSize: 10, marginTop: 2, textAlign: 'center' },
+  panel: {
+    backgroundColor: colors.cardBg,
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 12,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  panelTitle: { fontWeight: '700', marginBottom: 10, color: colors.textPrimary, fontSize: 15 },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginVertical: 6 },
+  barIcon: { fontSize: 16 },
+  barLabel: { width: 72, fontSize: 13, color: colors.textPrimary, fontWeight: '500' },
+  barTrack: { flex: 1, height: 8, backgroundColor: colors.trackBg, borderRadius: 4, overflow: 'hidden' },
+  barFill: { height: 8, backgroundColor: colors.primary, borderRadius: 4 },
+  barValue: { fontSize: 12, color: colors.textSecondary, minWidth: 70, textAlign: 'right', fontWeight: '600' },
+  primaryBtn: {
+    backgroundColor: colors.primary,
+    borderRadius: 14,
+    paddingVertical: 15,
+    alignItems: 'center',
+    marginBottom: 6,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
+  },
+  primaryText: { color: colors.onPrimary, fontWeight: '700', fontSize: 16 },
   pressed: { opacity: 0.7 },
+  sectionHeading: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, marginTop: 18, marginBottom: 8 },
   notifBanner: {
-    backgroundColor: '#eef4ff',
-    borderRadius: 10,
+    backgroundColor: colors.trackBg,
+    borderRadius: 14,
     padding: 12,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#1f6feb',
+    borderColor: colors.primaryLight,
   },
-  notifBannerText: { color: '#1f6feb', fontWeight: '600', fontSize: 13 },
+  notifBannerText: { color: colors.primaryDark, fontWeight: '600', fontSize: 13 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
-    borderRadius: 10,
+    backgroundColor: colors.cardBg,
+    borderRadius: 14,
     padding: 12,
     marginBottom: 8,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
   },
-  rowThumb: { width: 40, height: 40, borderRadius: 6, marginRight: 10, backgroundColor: '#eaeef2' },
+  rowThumb: { width: 40, height: 40, borderRadius: 10, marginRight: 10, backgroundColor: colors.trackBg },
   rowThumbPdf: { alignItems: 'center', justifyContent: 'center' },
-  rowThumbPdfText: { fontSize: 9, fontWeight: '700', color: '#57606a' },
-  rowTitle: { fontSize: 15, fontWeight: '600', color: '#111' },
-  rowMeta: { fontSize: 12, color: '#57606a', marginTop: 2 },
+  rowThumbPdfText: { fontSize: 9, fontWeight: '700', color: colors.textSecondary },
+  rowThumbIcon: { alignItems: 'center', justifyContent: 'center' },
+  rowThumbIconText: { fontSize: 18 },
+  rowTitle: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
+  rowMeta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   rowAmount: { fontSize: 15, fontWeight: '700', marginLeft: 8 },
-  empty: { textAlign: 'center', color: '#57606a', marginTop: 24 },
+  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
 });

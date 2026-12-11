@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
   halfField: { flex: 1 },
   verifyLink: { color: colors.green, fontSize: 13, textDecorationLine: 'underline', fontWeight: '600' },
   verifiedLabel: { color: colors.green, fontSize: 13, fontWeight: '700' },
-  link: { color: '#1f6feb', textDecorationLine: 'underline' },
+  link: { color: colors.navy, textDecorationLine: 'underline' },
   errorText: { fontSize: 12, color: colors.red, marginTop: -10, marginBottom: 10 },
   footer: { marginTop: 20, alignItems: 'center' },
   footerText: { fontSize: 13, color: colors.charcoal },

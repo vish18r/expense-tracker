@@ -5,6 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
 import { clearToken, fetchMe, isLoggedIn, type MeResponse } from '../api/client';
 import { countPendingNotificationCandidates } from '../db';
+import { colors } from '../theme/colors';
 
 const PROFILE_PHOTO_PATH = FileSystem.documentDirectory + 'profile-photo.jpg';
 const DRAWER_WIDTH = 260;
@@ -59,7 +60,7 @@ export function AppHeaderLeft() {
               </View>
               {DRAWER_ITEMS.map((item) => (
                 <Pressable key={item.path} onPress={() => goTo(item.path)} style={styles.drawerItem}>
-                  <Ionicons name={item.icon} size={20} color="#1f6feb" />
+                  <Ionicons name={item.icon} size={20} color={colors.primary} />
                   <Text style={styles.drawerItemText}>{item.label}</Text>
                 </Pressable>
               ))}
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   profileBlock: { paddingHorizontal: 16, paddingVertical: 6 },
-  profileName: { fontSize: 15, fontWeight: '700', color: '#1f6feb', marginBottom: 2 },
+  profileName: { fontSize: 15, fontWeight: '700', color: colors.primary, marginBottom: 2 },
   profileDetail: { fontSize: 12, color: '#57606a' },
   menuDivider: { height: 1, backgroundColor: '#eaeef2', marginVertical: 8 },
   menuItem: { paddingHorizontal: 16, paddingVertical: 10 },
