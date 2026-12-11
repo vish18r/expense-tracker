@@ -37,19 +37,23 @@ export default function HomeScreen() {
     [thisMonth],
   );
 
+  const [previousSummary, setPreviousSummary] = useState<MonthSummary>(EMPTY_SUMMARY);
+
   const load = useCallback(async () => {
     try {
       await syncNow();
     } catch {
       // Sync failures shouldn't block showing the locally-stored data.
     }
-    const [tx, sum, pending] = await Promise.all([
+    const [tx, sum, prevSum, pending] = await Promise.all([
       listTransactions(month, ''),
       monthSummary(month),
+      monthSummary(shiftMonth(month, -1)),
       countPendingNotificationCandidates(),
     ]);
     setItems(tx);
     setSummary(sum);
+    setPreviousSummary(prevSum);
     setPendingNotifications(pending);
 
     if (isCurrentMonth) {
@@ -94,6 +98,18 @@ export default function HomeScreen() {
   const largestExpense = useMemo(
     () => items.filter((t) => t.type === 'expense').reduce((max, t) => Math.max(max, t.amount), 0),
     [items],
+  );
+
+  const previousNet = previousSummary.income - previousSummary.expense;
+
+  /** % change vs the same category last month, or null if there's no prior data to compare to. */
+  const categoryChange = useCallback(
+    (categoryName: string, current: number): number | null => {
+      const previous = previousSummary.byCategory.find((c) => c.category === categoryName)?.total ?? 0;
+      if (previous <= 0) return null;
+      return Math.round(((current - previous) / previous) * 100);
+    },
+    [previousSummary],
   );
 
   return (
@@ -147,11 +163,30 @@ export default function HomeScreen() {
             </View>
           </View>
 
+          <View style={styles.savedCard}>
+            <View style={styles.savedIconWrap}>
+              <Text style={styles.savedIcon}>{net >= 0 ? '↑' : '↓'}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.savedLabel}>{net >= 0 ? 'Saved this month' : 'Overspent this month'}</Text>
+              <Text style={[styles.savedValue, { color: net >= 0 ? colors.incomeGreen : colors.expenseRed }]}>
+                {net >= 0 ? '+' : '-'}
+                {formatMoney(Math.abs(net))}
+              </Text>
+            </View>
+            {previousNet !== 0 && (
+              <Text style={[styles.savedVsLast, { color: net >= previousNet ? colors.incomeGreen : colors.expenseRed }]}>
+                {net >= previousNet ? '▲' : '▼'} vs last month
+              </Text>
+            )}
+          </View>
+
           {summary.byCategory.length > 0 && (
             <View style={styles.panel}>
               <Text style={styles.panelTitle}>Spending by category</Text>
               {summary.byCategory.map((c) => {
                 const pct = summary.expense > 0 ? (c.total / summary.expense) * 100 : 0;
+                const change = categoryChange(c.category, c.total);
                 return (
                   <View key={c.category} style={styles.barRow}>
                     <Text style={styles.barIcon}>{categoryIcon(c.category)}</Text>
@@ -159,7 +194,17 @@ export default function HomeScreen() {
                     <View style={styles.barTrack}>
                       <View style={[styles.barFill, { width: `${pct}%` }]} />
                     </View>
-                    <Text style={styles.barValue}>{formatMoney(c.total)}</Text>
+                    <View style={styles.barValueCol}>
+                      <Text style={styles.barValue}>{formatMoney(c.total)}</Text>
+                      {change !== null && (
+                        <Text
+                          style={[styles.barChange, { color: change <= 0 ? colors.incomeGreen : colors.expenseRed }]}
+                        >
+                          {change <= 0 ? '▼' : '▲'}
+                          {Math.abs(change)}%
+                        </Text>
+                      )}
+                    </View>
                   </View>
                 );
               })}
@@ -383,7 +428,35 @@ const styles = StyleSheet.create({
   barLabel: { width: 72, fontSize: 13, color: colors.textPrimary, fontWeight: '500' },
   barTrack: { flex: 1, height: 8, backgroundColor: colors.trackBg, borderRadius: 4, overflow: 'hidden' },
   barFill: { height: 8, backgroundColor: colors.primary, borderRadius: 4 },
-  barValue: { fontSize: 12, color: colors.textSecondary, minWidth: 70, textAlign: 'right', fontWeight: '600' },
+  barValueCol: { minWidth: 70, alignItems: 'flex-end' },
+  barValue: { fontSize: 12, color: colors.textSecondary, textAlign: 'right', fontWeight: '600' },
+  barChange: { fontSize: 10, fontWeight: '700', marginTop: 1 },
+  savedCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.cardBg,
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 12,
+    gap: 12,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  savedIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.trackBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  savedIcon: { fontSize: 18, fontWeight: '800', color: colors.primary },
+  savedLabel: { fontSize: 12, color: colors.textSecondary, fontWeight: '600' },
+  savedValue: { fontSize: 17, fontWeight: '800', marginTop: 2 },
+  savedVsLast: { fontSize: 11, fontWeight: '700' },
   primaryBtn: {
     backgroundColor: colors.primary,
     borderRadius: 14,
