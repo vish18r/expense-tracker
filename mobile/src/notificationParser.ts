@@ -23,7 +23,24 @@ const PAYMENT_APP_PACKAGES = [
   'com.google.android.apps.nbu.paisa.user', // Google Pay
   'net.one97.paytm', // Paytm
   'in.org.npci.upiapp', // BHIM
+  'com.dreamplug.androidapp', // CRED
+  'com.snapwork.hdfc', // HDFC Bank
+  'com.csam.icici.bank.imobile', // ICICI iMobile
+  'com.sbi.lotusintouch', // SBI YONO
+  'com.axis.mobile', // Axis Mobile
+  'com.mobikwik_new', // MobiKwik
 ];
+
+/** Messaging apps: bank SMS is handled by the SMS import, so don't double-capture it here. */
+const IGNORED_APP_PACKAGES = [
+  'com.google.android.apps.messaging',
+  'com.android.mms',
+  'com.samsung.android.messaging',
+  'com.whatsapp',
+];
+
+/** Any other app is accepted only when the text clearly looks like a UPI/bank debit or credit alert. */
+const BANK_ALERT_RE = /\b(upi|a\/c|acct|account|debited|credited)\b/i;
 
 const AMOUNT_RE = /(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/i;
 const DEBIT_RE = /\b(debited|paid|sent|payment (?:of|successful))\b/i;
@@ -35,10 +52,15 @@ export function isPaymentNotification(app: string): boolean {
   return PAYMENT_APP_PACKAGES.includes(app);
 }
 
+function isIgnoredApp(app: string): boolean {
+  return IGNORED_APP_PACKAGES.includes(app);
+}
+
 export function parseNotification(n: RawNotification): ParsedNotificationTransaction | null {
-  if (!isPaymentNotification(n.app)) return null;
+  if (isIgnoredApp(n.app)) return null;
 
   const combined = `${n.title ?? ''} ${n.titleBig ?? ''} ${n.text ?? ''} ${n.bigText ?? ''}`;
+  if (!isPaymentNotification(n.app) && !BANK_ALERT_RE.test(combined)) return null;
   const amountMatch = combined.match(AMOUNT_RE);
   if (!amountMatch) return null;
   const amount = Number(amountMatch[1].replace(/,/g, ''));

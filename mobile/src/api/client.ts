@@ -31,7 +31,10 @@ export async function isLoggedIn(): Promise<boolean> {
 
 class ApiError extends Error {}
 
-async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+/** The server rejected our login token (expired or invalid): the user has to log in again. */
+export class AuthError extends ApiError {}
+
+export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const serverAddress = await getServerAddress();
   const token = await getToken();
 
@@ -54,6 +57,9 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> 
   const body = text ? JSON.parse(text) : {};
 
   if (!response.ok) {
+    if (token && (response.status === 401 || response.status === 403)) {
+      throw new AuthError('Your session has expired. Please log in again.');
+    }
     throw new ApiError(body.message ?? `Request failed (${response.status}).`);
   }
 
@@ -141,6 +147,15 @@ export async function login(identifier: string, password: string): Promise<strin
   const body = await apiFetch<{ token: string }>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ identifier, password }),
+  });
+  await setToken(body.token);
+  return body.token;
+}
+
+export async function loginWithGoogle(idToken: string): Promise<string> {
+  const body = await apiFetch<{ token: string }>('/api/auth/google', {
+    method: 'POST',
+    body: JSON.stringify({ idToken }),
   });
   await setToken(body.token);
   return body.token;
@@ -241,8 +256,10 @@ export type SyncPullResult = {
   categories: SyncCategoryItem[];
   transactions: SyncTransactionItem[];
   serverTime: string;
+  nextCursor?: string | null;
 };
 
-export async function pullSync(since: string): Promise<SyncPullResult> {
-  return apiFetch<SyncPullResult>(`/api/sync/pull?since=${encodeURIComponent(since)}`);
+export async function pullSync(since: string, cursor?: string | null, limit = 200): Promise<SyncPullResult> {
+  const params = `since=${encodeURIComponent(since)}&limit=${limit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+  return apiFetch<SyncPullResult>(`/api/sync/pull?${params}`);
 }

@@ -1,0 +1,165 @@
+import { useCallback, useRef, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { isLoggedIn } from '../../api/client';
+import { fetchInsights, localInsights, type InsightsData, type InsightType } from '../../api/insights';
+import { syncNow } from '../../sync';
+import LineChart from '../../components/insights/LineChart';
+import SegmentedControl from '../../components/insights/SegmentedControl';
+import RangeChips from '../../components/insights/RangeChips';
+import CategoryBar from '../../components/insights/CategoryBar';
+import { formatMoney } from '../../format';
+import { colors } from '../../theme/colors';
+import AnimatedNumber from '../../ui/AnimatedNumber';
+import PressableScale from '../../ui/PressableScale';
+import Skeleton from '../../ui/Skeleton';
+import Stagger from '../../ui/Stagger';
+import type { InsightRange } from '../../utils/chartBuckets';
+
+const RANGE_TITLE: Record<InsightRange, string> = {
+  '7D': 'Last 7 days',
+  '1M': 'Last 30 days',
+  '3M': 'Last 3 months',
+  '1Y': 'Last 12 months',
+  ALL: 'All time',
+};
+
+/** Syncs local changes first (so the server sees deletes/edits), then asks the server; null when offline or failing. */
+async function fetchFresh(t: InsightType, r: InsightRange): Promise<InsightsData | null> {
+  try {
+    if (!(await isLoggedIn())) return null;
+    await syncNow().catch(() => {});
+    return await fetchInsights(t, r);
+  } catch {
+    return null;
+  }
+}
+
+export default function InsightsScreen() {
+  const insets = useSafeAreaInsets();
+  const [type, setType] = useState<InsightType>('EXPENSE');
+  const [range, setRange] = useState<InsightRange>('3M');
+  const [data, setData] = useState<InsightsData | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const requestId = useRef(0);
+
+  const load = useCallback(async (t: InsightType, r: InsightRange) => {
+    const id = ++requestId.current;
+    // Show on-device numbers immediately, then upgrade to the server's once it answers.
+    const local = await localInsights(t, r).catch(() => null);
+    if (id === requestId.current && local) setData(local);
+    const fresh = await fetchFresh(t, r);
+    if (id === requestId.current && fresh) setData(fresh);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      load(type, range);
+    }, [load, type, range]),
+  );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await load(type, range);
+    setRefreshing(false);
+  };
+
+  const accent = type === 'EXPENSE' ? colors.primary : colors.incomeGreen;
+  const isOffline = data?.source === 'local';
+
+  return (
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <Text style={styles.title} accessibilityRole="header">Insights</Text>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Notifications"
+          onPress={() => router.push('/notifications')}
+          style={styles.iconBtn}
+        >
+          <Ionicons name="notifications-outline" size={22} color={colors.textPrimary} />
+        </PressableScale>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+        showsVerticalScrollIndicator={false}
+      >
+        <Stagger index={0}>
+          <SegmentedControl
+            options={[
+              { value: 'EXPENSE', label: 'Expense' },
+              { value: 'INCOME', label: 'Income' },
+            ]}
+            value={type}
+            onChange={setType}
+          />
+        </Stagger>
+
+        <Stagger index={1} style={styles.totalBlock}>
+          <Text style={styles.rangeTitle}>{RANGE_TITLE[range]}</Text>
+          {data ? (
+            <AnimatedNumber
+              value={data.total}
+              format={formatMoney}
+              style={styles.total}
+              accessibilityLabel={`Total ${formatMoney(data.total)}`}
+            />
+          ) : (
+            <Skeleton width={180} height={40} radius={10} />
+          )}
+          {isOffline ? <Text style={styles.offline}>Offline — showing data stored on this phone</Text> : null}
+        </Stagger>
+
+        <Stagger index={2} style={styles.chartCard}>
+          {data ? <LineChart points={data.series} color={accent} /> : <Skeleton height={190} radius={16} />}
+        </Stagger>
+
+        <Stagger index={3}>
+          <RangeChips value={range} onChange={setRange} />
+        </Stagger>
+
+        <Stagger index={4}>
+          <Text style={styles.sectionTitle}>{type === 'EXPENSE' ? 'Spending by category' : 'Income by category'}</Text>
+        </Stagger>
+
+        {data ? (
+          data.categories.length > 0 ? (
+            data.categories.map((c, i) => (
+              <CategoryBar
+                key={`${type}-${range}-${c.category}`}
+                category={c.category}
+                amount={c.amount}
+                percent={c.percent}
+                index={i}
+                onPress={() => router.push({ pathname: '/transactions', params: { category: c.category } })}
+              />
+            ))
+          ) : (
+            <Text style={styles.empty}>No {type === 'EXPENSE' ? 'spending' : 'income'} recorded in this range.</Text>
+          )
+        ) : (
+          [0, 1, 2].map((i) => <Skeleton key={i} height={64} radius={16} style={{ marginBottom: 10 }} />)
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.screenBg },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 12 },
+  title: { fontSize: 26, fontWeight: '700', color: colors.textPrimary },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: 20, paddingBottom: 120, gap: 16 },
+  totalBlock: { gap: 4 },
+  rangeTitle: { fontSize: 13, color: colors.textSecondary },
+  total: { fontSize: 36, fontWeight: '700', color: colors.textPrimary },
+  offline: { fontSize: 12, color: colors.expenseRed },
+  chartCard: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 14, overflow: 'hidden' },
+  sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginTop: 4 },
+  empty: { color: colors.textSecondary, textAlign: 'center', paddingVertical: 24 },
+});

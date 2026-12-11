@@ -1,0 +1,72 @@
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { formatMoney } from '../../format';
+import { colors } from '../../theme/colors';
+import AnimatedNumber from '../../ui/AnimatedNumber';
+import PressableScale from '../../ui/PressableScale';
+
+type Props = { balance: number; income: number; expense: number; monthTitle: string; onPressMonth: () => void };
+
+export default function BalanceCard({ balance, income, expense, monthTitle, onPressMonth }: Props) {
+  const [hidden, setHidden] = useState(false);
+  return (
+    <View>
+      <View style={styles.card}>
+        <View style={styles.topRow}>
+          <Text style={styles.label}>Available Balance</Text>
+          <PressableScale accessibilityRole="button" accessibilityLabel={`Month, ${monthTitle}. Change month`} onPress={onPressMonth} style={styles.monthPill}>
+            <Text style={styles.monthText}>{monthTitle}</Text>
+            <Ionicons name="chevron-down" size={14} color={colors.inkMuted} />
+          </PressableScale>
+        </View>
+        <View style={styles.amountRow}>
+          {hidden ? (
+            <Text style={styles.amount} accessibilityLabel="Balance hidden">₹ ••••••</Text>
+          ) : (
+            <AnimatedNumber value={balance} format={formatMoney} style={styles.amount} numberOfLines={1} adjustsFontSizeToFit />
+          )}
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
+            onPress={() => setHidden((h) => !h)}
+            style={styles.eye}
+          >
+            <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.inkMuted} />
+          </PressableScale>
+        </View>
+      </View>
+      <View style={styles.tiles}>
+        <Tile icon="arrow-down-circle" tint={colors.incomeGreen} label="Income" value={hidden ? '••••' : formatMoney(income)} />
+        <Tile icon="arrow-up-circle" tint="#FF6B57" label="Expenses" value={hidden ? '••••' : formatMoney(expense)} />
+      </View>
+    </View>
+  );
+}
+
+function Tile({ icon, tint, label, value }: { icon: 'arrow-down-circle' | 'arrow-up-circle'; tint: string; label: string; value: string }) {
+  return (
+    <View style={styles.tile}>
+      <Ionicons name={icon} size={26} color={tint} />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.tileLabel}>{label}</Text>
+        <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { backgroundColor: colors.ink, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, marginTop: 16 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  label: { color: colors.inkMuted, fontSize: 13, fontWeight: '600' },
+  monthPill: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 8 },
+  monthText: { color: colors.inkMuted, fontSize: 12, fontWeight: '600' },
+  amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+  amount: { color: colors.inkText, fontSize: 36, fontWeight: '800', flex: 1 },
+  eye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  tiles: { flexDirection: 'row', gap: 2, backgroundColor: colors.ink },
+  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.inkSoft, padding: 14 },
+  tileLabel: { color: colors.inkMuted, fontSize: 11 },
+  tileValue: { color: colors.inkText, fontSize: 15, fontWeight: '700', marginTop: 2 },
+});

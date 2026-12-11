@@ -1,0 +1,38 @@
+import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import PressableScale from '../../ui/PressableScale';
+import { formatMoney } from '../../format';
+import { colors } from '../../theme/colors';
+import type { BudgetStatus } from '../../api/budgets';
+import { categoryIcon } from '../../categoryIcons';
+
+export default function BudgetCard({ budget }: { budget: BudgetStatus }) {
+  const pct = Math.min(100, Math.max(0, budget.percentUsed));
+  const bad = budget.atRisk || budget.percentUsed >= 100;
+  const tint = bad ? colors.expenseRed : colors.primary;
+  return (
+    <PressableScale accessibilityRole="button" onPress={() => router.push('/budget-planner')} style={styles.card} accessibilityLabel={`${budget.category} budget ${Math.round(budget.percentUsed)} percent used. Open budget planner`}>
+      <View style={styles.top}>
+        <Text style={styles.title}>{categoryIcon(budget.category)} {budget.category} budget</Text>
+        <Text style={[styles.pct, { color: tint }]}>{Math.round(budget.percentUsed)}%</Text>
+      </View>
+      <View style={styles.track}>
+        <View style={[styles.fill, { width: `${pct}%`, backgroundColor: tint }]} />
+      </View>
+      <Text style={styles.sub}>
+        {formatMoney(budget.spent)} of {formatMoney(budget.monthlyLimit)} ·{' '}
+        {budget.remaining >= 0 ? `${formatMoney(budget.remaining)} left` : `${formatMoney(Math.abs(budget.remaining))} over`}
+      </Text>
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 16, marginTop: 14 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  title: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+  pct: { fontSize: 14, fontWeight: '800' },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.trackBg, marginTop: 10, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: 4 },
+  sub: { fontSize: 12, color: colors.textSecondary, marginTop: 8 },
+});

@@ -1,136 +1,156 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { FlatList, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { colors } from '../theme/colors';
+import { useFontFamily } from '../theme/FontContext';
 import { markOnboardingSeen } from '../onboarding';
-import FadeSlideIn from '../components/FadeSlideIn';
+import { LogoHorizontal } from '../ui/Logo';
+import PressableScale from '../ui/PressableScale';
+import Stagger from '../ui/Stagger';
+import { haptic } from '../ui/motion';
 
-const FEATURES = ['Quick entry', 'SMS import', 'Spending insights'];
+type Slide = { key: string; icon: keyof typeof Ionicons.glyphMap; title: string; text: string };
+
+const SLIDES: Slide[] = [
+  { key: 'track', icon: 'receipt-outline', title: 'Track spending', text: 'Add an expense in seconds, import from SMS, and see where every rupee goes.' },
+  { key: 'plan', icon: 'wallet-outline', title: 'Plan budgets', text: 'Set a monthly limit for each category and get a heads-up before you overspend.' },
+  { key: 'goals', icon: 'trending-up-outline', title: 'Reach savings goals', text: 'Watch your savings grow with clear insights and friendly nudges along the way.' },
+];
+
+function Dot({ index, scrollX, width }: { index: number; scrollX: { value: number }; width: number }) {
+  const reduce = useReducedMotion();
+  const style = useAnimatedStyle(() => {
+    const active = Math.abs(scrollX.value / width - index) < 0.5;
+    return {
+      width: withTiming(active ? 26 : 8, { duration: reduce ? 0 : 200 }),
+      backgroundColor: active ? colors.primary : '#C9D6EE',
+    };
+  });
+  return <Animated.View style={[styles.dot, style]} />;
+}
 
 export default function OnboardingScreen() {
+  const { width } = useWindowDimensions();
+  const listRef = useRef<FlatList<Slide>>(null);
+  const scrollX = useSharedValue(0);
+  const [page, setPage] = useState(0);
+  const titleFont = useFontFamily('Poppins_700Bold');
+  const regularFont = useFontFamily('Poppins_400Regular');
+  const semiFont = useFontFamily('Poppins_600SemiBold');
+
   const goTo = async (path: '/login' | '/signup') => {
     await markOnboardingSeen();
     router.replace(path);
   };
 
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const x = e.nativeEvent.contentOffset.x;
+    scrollX.value = x;
+    const p = Math.round(x / width);
+    if (p !== page) setPage(p);
+  };
+
+  const next = () => {
+    haptic.light();
+    if (page < SLIDES.length - 1) {
+      listRef.current?.scrollToIndex({ index: page + 1, animated: true });
+    } else {
+      goTo('/signup');
+    }
+  };
+
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      <Pressable onPress={() => goTo('/login')} style={styles.skip}>
-        <Text style={styles.skipText}>Skip</Text>
-      </Pressable>
+      <PressableScale
+        onPress={() => goTo('/login')}
+        style={styles.skip}
+        accessibilityRole="button"
+        accessibilityLabel="Skip onboarding"
+      >
+        <Text style={[styles.skipText, { fontFamily: semiFont }]}>Skip</Text>
+      </PressableScale>
 
-      <View style={styles.heroWrap}>
-        <FadeSlideIn>
-          <View style={styles.heroBand}>
-            <Image source={require('../../assets/header-logo.png')} style={styles.heroLogo} resizeMode="contain" />
+      <FlatList
+        ref={listRef}
+        data={SLIDES}
+        keyExtractor={(s) => s.key}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+        renderItem={({ item, index }) => (
+          <View style={[styles.slide, { width }]}>
+            <View style={styles.logoSlot}>{index === 0 ? <LogoHorizontal height={110} /> : null}</View>
+            <Stagger index={0}>
+              <View style={styles.iconCircle}>
+                <Ionicons name={item.icon} size={64} color={colors.primary} />
+              </View>
+            </Stagger>
+            <Stagger index={1}>
+              <Text style={[styles.title, { fontFamily: titleFont }]}>{item.title}</Text>
+              <Text style={[styles.text, { fontFamily: regularFont }]}>{item.text}</Text>
+            </Stagger>
           </View>
-        </FadeSlideIn>
+        )}
+      />
 
-        <FadeSlideIn delay={120}>
-          <View style={[styles.floatCard, styles.floatCardLeft]}>
-            <Text style={styles.floatIcon}>↑</Text>
-            <View>
-              <Text style={styles.floatLabel}>Saved this month</Text>
-              <Text style={[styles.floatValue, { color: colors.incomeGreen }]}>+₹640</Text>
-            </View>
-          </View>
-        </FadeSlideIn>
-
-        <FadeSlideIn delay={200}>
-          <View style={[styles.floatCard, styles.floatCardRight]}>
-            <Text style={styles.floatIcon}>🍔</Text>
-            <View>
-              <Text style={styles.floatLabel}>Food spending</Text>
-              <Text style={[styles.floatValue, { color: colors.expenseRed }]}>-12%</Text>
-            </View>
-          </View>
-        </FadeSlideIn>
+      <View style={styles.dots} accessibilityElementsHidden>
+        {SLIDES.map((s, i) => (
+          <Dot key={s.key} index={i} scrollX={scrollX} width={width} />
+        ))}
       </View>
 
-      <FadeSlideIn delay={260}>
-        <View style={styles.content}>
-          <Text style={styles.title}>
-            Meet Expense Tracker,{'\n'}your <Text style={styles.titleItalic}>smart money</Text> companion
+      <View style={styles.actions}>
+        <PressableScale onPress={next} style={styles.primaryBtn} accessibilityRole="button">
+          <Text style={[styles.primaryText, { fontFamily: semiFont }]}>
+            {page === SLIDES.length - 1 ? 'Get Started' : 'Next'}
           </Text>
-          <Text style={styles.subtitle}>
-            Track spending, scan bills, and see where your money goes — add an expense in seconds.
-          </Text>
-
-          <View style={styles.pillRow}>
-            {FEATURES.map((f) => (
-              <View key={f} style={styles.pill}>
-                <Text style={styles.pillText}>{f}</Text>
-              </View>
-            ))}
-          </View>
-
-          <Pressable onPress={() => goTo('/signup')} style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}>
-            <Text style={styles.primaryText}>Get Started →</Text>
-          </Pressable>
-          <Pressable onPress={() => goTo('/login')} style={styles.secondaryBtn}>
-            <Text style={styles.secondaryText}>I already have an account</Text>
-          </Pressable>
-        </View>
-      </FadeSlideIn>
+          <Ionicons name="arrow-forward" size={18} color={colors.white} />
+        </PressableScale>
+        <PressableScale onPress={() => goTo('/login')} style={styles.secondaryBtn} accessibilityRole="button">
+          <Text style={[styles.secondaryText, { fontFamily: semiFont }]}>I already have an account</Text>
+        </PressableScale>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
-  skip: { position: 'absolute', top: 16, right: 20, zIndex: 2, paddingHorizontal: 14, paddingVertical: 6 },
-  skipText: { color: colors.textSecondary, fontWeight: '600' },
-  heroWrap: {
-    height: 300,
-    backgroundColor: colors.primary,
-    borderBottomLeftRadius: 32,
-    borderBottomRightRadius: 32,
+  screen: { flex: 1, backgroundColor: colors.ink },
+  skip: { position: 'absolute', top: 48, right: 12, zIndex: 2, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  skipText: { color: colors.inkMuted, fontSize: 14 },
+  slide: { flex: 1, alignItems: 'center', paddingHorizontal: 28, paddingTop: 24 },
+  logoSlot: { height: 120, justifyContent: 'center', marginTop: 16 },
+  iconCircle: {
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: colors.inkSoft,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 24,
+    alignSelf: 'center',
   },
-  heroBand: { alignItems: 'center', justifyContent: 'center' },
-  heroLogo: { width: 96, height: 96 },
-  floatCard: {
-    position: 'absolute',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.white,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
-  },
-  floatCardLeft: { top: 60, left: 20 },
-  floatCardRight: { bottom: 40, right: 20 },
-  floatIcon: { fontSize: 18 },
-  floatLabel: { fontSize: 10, color: colors.textSecondary, fontWeight: '600' },
-  floatValue: { fontSize: 14, fontWeight: '800', marginTop: 1 },
-  content: { flex: 1, paddingHorizontal: 24, paddingTop: 28 },
-  title: { fontSize: 24, fontWeight: '800', color: colors.textPrimary, lineHeight: 32 },
-  titleItalic: { fontStyle: 'italic', color: colors.primary },
-  subtitle: { fontSize: 14, color: colors.textSecondary, marginTop: 12, lineHeight: 20 },
-  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 20 },
-  pill: { backgroundColor: colors.trackBg, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8 },
-  pillText: { color: colors.primary, fontSize: 12, fontWeight: '600' },
+  title: { fontSize: 26, color: colors.inkText, textAlign: 'center', marginTop: 32 },
+  text: { fontSize: 15, color: colors.inkMuted, textAlign: 'center', marginTop: 12, lineHeight: 22 },
+  dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginVertical: 18 },
+  dot: { height: 8, borderRadius: 4 },
+  actions: { paddingHorizontal: 24, paddingBottom: 12 },
   primaryBtn: {
     backgroundColor: colors.primary,
     borderRadius: 16,
-    paddingVertical: 16,
+    minHeight: 52,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 32,
-    shadowColor: colors.primary,
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
+    justifyContent: 'center',
+    gap: 8,
   },
-  primaryText: { color: colors.white, fontWeight: '700', fontSize: 16 },
-  pressed: { opacity: 0.85 },
-  secondaryBtn: { alignItems: 'center', paddingVertical: 16 },
-  secondaryText: { color: colors.primary, fontWeight: '600', fontSize: 14 },
+  primaryText: { color: colors.white, fontSize: 16 },
+  secondaryBtn: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  secondaryText: { color: colors.primaryLight, fontSize: 14 },
 });

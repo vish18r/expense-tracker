@@ -1,0 +1,54 @@
+import { useEffect } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { categoryIcon } from '../../categoryIcons';
+import { formatMoney } from '../../format';
+import { colors } from '../../theme/colors';
+import PressableScale from '../../ui/PressableScale';
+
+type Props = { category: string; amount: number; percent: number; index: number; onPress: () => void };
+
+export default function CategoryBar({ category, amount, percent, index, onPress }: Props) {
+  const reduce = useReducedMotion();
+  const w = useSharedValue(0);
+  useEffect(() => {
+    w.value = withDelay(reduce ? 0 : index * 60, withTiming(Math.min(Math.max(percent, 0), 100), { duration: reduce ? 0 : 600 }));
+  }, [percent, index, reduce, w]);
+  const fill = useAnimatedStyle(() => ({ width: `${w.value}%` }));
+
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${category}, ${formatMoney(amount)}, ${Math.round(percent)} percent. Show transactions`}
+      style={styles.card}
+    >
+      <View style={styles.iconWrap}>
+        <Text style={styles.icon}>{categoryIcon(category)}</Text>
+      </View>
+      <View style={styles.body}>
+        <View style={styles.top}>
+          <Text style={styles.name} numberOfLines={1}>{category}</Text>
+          <Text style={styles.amount}>{formatMoney(amount)}</Text>
+        </View>
+        <View style={styles.track}>
+          <Animated.View style={[styles.fill, fill]} />
+        </View>
+        <Text style={styles.percent}>{Math.round(percent)}%</Text>
+      </View>
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.cardBg, borderRadius: 16, padding: 12, marginBottom: 10, minHeight: 64 },
+  iconWrap: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.trackBg, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  icon: { fontSize: 20 },
+  body: { flex: 1 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
+  name: { fontSize: 14, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 },
+  amount: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.trackBg, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
+  percent: { fontSize: 11, color: colors.textSecondary, textAlign: 'right', marginTop: 3 },
+});

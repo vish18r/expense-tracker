@@ -1,29 +1,76 @@
 import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
+import Animated, {
+  Easing,
+  ReduceMotion,
+  runOnJS,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 import { isLoggedIn } from '../api/client';
 import { hasSeenOnboarding } from '../onboarding';
+import { colors } from '../theme/colors';
+import { useFontFamily } from '../theme/FontContext';
+import { CoinMark } from '../ui/Logo';
+import { DURATION } from '../ui/motion';
 
 export default function LaunchGate() {
+  const reduce = useReducedMotion();
+  const coin = useSharedValue(0);
+  const name = useSharedValue(0);
+  const nameFont = useFontFamily('Poppins_600SemiBold');
+
   useEffect(() => {
-    (async () => {
+    let cancelled = false;
+    const go = async () => {
       const loggedIn = await isLoggedIn();
-      if (loggedIn) {
-        router.replace('/home');
-        return;
-      }
-      const seenOnboarding = await hasSeenOnboarding();
-      router.replace(seenOnboarding ? '/login' : '/onboarding');
-    })();
-  }, []);
+      const seen = loggedIn ? true : await hasSeenOnboarding();
+      if (cancelled) return;
+      router.replace(loggedIn ? '/home' : seen ? '/login' : '/onboarding');
+    };
+
+    if (reduce) {
+      coin.value = 1;
+      name.value = 1;
+      go();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    coin.value = withTiming(1, { duration: DURATION.splash, easing: Easing.out(Easing.cubic) }, (finished) => {
+      if (finished) runOnJS(go)();
+    });
+    name.value = withDelay(500, withTiming(1, { duration: 700, reduceMotion: ReduceMotion.System }));
+    return () => {
+      cancelled = true;
+    };
+  }, [reduce, coin, name]);
+
+  const coinStyle = useAnimatedStyle(() => ({
+    opacity: coin.value,
+    transform: [{ scale: 0.4 + 0.6 * coin.value }],
+  }));
+  const nameStyle = useAnimatedStyle(() => ({
+    opacity: name.value,
+    transform: [{ translateY: (1 - name.value) * 12 }],
+  }));
 
   return (
     <View style={styles.screen}>
-      <ActivityIndicator size="large" />
+      <Animated.View style={coinStyle}>
+        <CoinMark size={200} />
+      </Animated.View>
+      <Animated.Text style={[styles.name, { fontFamily: nameFont }, nameStyle]}>Expense Tracker</Animated.Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f6f8fa', justifyContent: 'center', alignItems: 'center' },
+  screen: { flex: 1, backgroundColor: colors.ink, justifyContent: 'center', alignItems: 'center' },
+  name: { color: colors.inkText, fontSize: 26, marginTop: 20, letterSpacing: 0.5 },
 });

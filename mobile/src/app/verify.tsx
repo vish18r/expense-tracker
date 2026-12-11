@@ -2,6 +2,7 @@ import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import PrimaryButton from '../components/PrimaryButton';
+import AuthHeaderBand from '../components/AuthHeaderBand';
 import { verifyEmail } from '../api/client';
 import { colors } from '../theme/colors';
 import { useFontFamily } from '../theme/FontContext';
@@ -85,6 +86,8 @@ export default function VerifyScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
     >
+      <AuthHeaderBand />
+      <View style={styles.body}>
       <Text style={[styles.title, { fontFamily: titleFont }]}>Verify Email</Text>
       <Text style={[styles.subtitle, { fontFamily: regularFont }]}>
         Enter the 6-digit code sent to {email}
@@ -120,12 +123,14 @@ export default function VerifyScreen() {
           </Text>
         )}
       </View>
+      </View>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, padding: 20, paddingTop: 60 },
+  screen: { flex: 1, backgroundColor: colors.background },
+  body: { padding: 20, paddingTop: 28 },
   title: { fontSize: 24, color: colors.navy, textAlign: 'center', marginBottom: 8 },
   subtitle: { fontSize: 13, color: colors.helperGrey, textAlign: 'center', marginBottom: 28 },
   codeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 28 },

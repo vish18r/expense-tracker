@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { scanReceipt } from '../receiptOcr';
 import { persistReceiptFile } from '../receiptStorage';
@@ -15,6 +17,11 @@ import {
 import { formatMoney, PAYMENT_METHODS, todayISO } from '../format';
 import { categoryIcon } from '../categoryIcons';
 import { colors } from '../theme/colors';
+import { parseQuickEntry } from '../quickEntry';
+import SegmentedControl from '../components/insights/SegmentedControl';
+import PressableScale from '../ui/PressableScale';
+import Stagger from '../ui/Stagger';
+import { haptic } from '../ui/motion';
 
 function isPdf(uri: string): boolean {
   return uri.split('.').pop()?.split('?')[0]?.toLowerCase() === 'pdf';
@@ -30,15 +37,20 @@ export default function AddScreen() {
     prefillPayment?: string;
     prefillDate?: string;
     prefillType?: TxType;
+    amount?: string;
+    merchant?: string;
+    date?: string;
+    category?: string;
   }>();
+  const insets = useSafeAreaInsets();
   const editingId = params.id ? Number(params.id) : undefined;
 
   const [type, setType] = useState<TxType>(params.prefillType ?? 'expense');
-  const [amount, setAmount] = useState(params.prefillAmount ?? '');
-  const [category, setCategory] = useState(params.prefillCategory ?? '');
-  const [note, setNote] = useState(params.prefillNote ?? '');
+  const [amount, setAmount] = useState(params.amount ?? params.prefillAmount ?? '');
+  const [category, setCategory] = useState(params.category ?? params.prefillCategory ?? '');
+  const [note, setNote] = useState(params.merchant ?? params.prefillNote ?? '');
   const [payment, setPayment] = useState<string>(params.prefillPayment ?? 'UPI');
-  const [date, setDate] = useState(params.prefillDate ?? todayISO());
+  const [date, setDate] = useState(params.date ?? params.prefillDate ?? todayISO());
   const [categories, setCategories] = useState<Category[]>([]);
   const [receiptUri, setReceiptUri] = useState<string | null>(params.prefillReceiptUri ?? null);
   const [scanningReceipt, setScanningReceipt] = useState(false);
@@ -118,6 +130,14 @@ export default function AddScreen() {
     }
   };
 
+  // Suggest a category from the note using the same keyword rules as the quick-entry bar.
+  const detectedCategory = useMemo(() => {
+    if (!note.trim()) return null;
+    const parsed = parseQuickEntry(`${note} 1`);
+    if (!parsed.ok || parsed.category === 'Other') return null;
+    return categories.some((c) => c.name === parsed.category) ? parsed.category : null;
+  }, [note, categories]);
+
   const removeReceipt = () => setReceiptUri(null);
 
   const save = async () => {
@@ -144,7 +164,12 @@ export default function AddScreen() {
       date,
       receiptUri,
     });
-    router.back();
+    haptic.success();
+    if (editingId) {
+      router.back();
+    } else {
+      router.replace({ pathname: '/success', params: { amount: String(value), type, category, date } });
+    }
   };
 
   const remove = () => {
@@ -163,78 +188,117 @@ export default function AddScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
-    >
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <View style={styles.amountBand}>
-        <View style={styles.segment}>
-          {(['expense', 'income'] as TxType[]).map((t) => (
-            <Pressable
-              key={t}
-              onPress={() => changeType(t)}
-              style={[styles.segBtn, type === t && styles.segBtnActive]}
-            >
-              <Text style={[styles.segText, type === t && styles.segTextActive]}>
-                {t === 'expense' ? 'Expense' : 'Income'}
-              </Text>
-            </Pressable>
-          ))}
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <PressableScale accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} style={styles.headerBtn}>
+            <Ionicons name="close" size={22} color={colors.textPrimary} />
+          </PressableScale>
+          <Text style={styles.headerTitle} accessibilityRole="header">
+            {editingId ? 'Edit Transaction' : 'Add Transaction'}
+          </Text>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Scan a receipt"
+            onPress={() => router.push('/scan-receipt')}
+            style={styles.headerBtn}
+          >
+            <Ionicons name="scan-outline" size={22} color={colors.textPrimary} />
+          </PressableScale>
         </View>
 
-        <Text style={styles.amountLabel}>Enter Amount</Text>
-        <View style={styles.amountRow}>
-          <Text style={styles.amountPrefix}>₹</Text>
-          <TextInput
-            value={amount}
-            onChangeText={setAmount}
-            keyboardType="decimal-pad"
-            placeholder="0"
-            placeholderTextColor="rgba(255,255,255,0.6)"
-            style={styles.amountInput}
+        <Stagger index={0}>
+          <SegmentedControl
+            options={[
+              { value: 'expense', label: 'Expense' },
+              { value: 'income', label: 'Income' },
+            ]}
+            value={type}
+            onChange={changeType}
           />
-        </View>
-      </View>
+        </Stagger>
 
-      <View style={styles.card}>
-        <Text style={styles.label}>Category</Text>
-        <View style={styles.categoryGrid}>
-          {categories.map((c) => (
-            <Pressable
-              key={c.id}
-              onPress={() => setCategory(c.name)}
-              style={[styles.categoryTile, category === c.name && styles.categoryTileActive]}
+        <Stagger index={1} style={styles.amountBlock}>
+          <Text style={styles.amountLabel}>Enter amount</Text>
+          <View style={styles.amountRow}>
+            <Text style={styles.amountPrefix}>₹</Text>
+            <TextInput
+              value={amount}
+              onChangeText={setAmount}
+              keyboardType="decimal-pad"
+              placeholder="0"
+              placeholderTextColor="#B4BCCB"
+              style={styles.amountInput}
+              accessibilityLabel="Amount"
+            />
+          </View>
+          {detectedCategory && detectedCategory !== category ? (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={`Auto-detected category ${detectedCategory}. Tap to use`}
+              onPress={() => {
+                haptic.light();
+                setCategory(detectedCategory);
+              }}
+              style={styles.detectChip}
             >
-              <Text style={styles.categoryTileIcon}>{categoryIcon(c.name)}</Text>
-              <Text
-                style={[styles.categoryTileText, category === c.name && styles.categoryTileTextActive]}
-                numberOfLines={1}
-              >
-                {c.name}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+              <Ionicons name="sparkles" size={14} color={colors.primary} />
+              <Text style={styles.detectText}>Auto-detected: {detectedCategory}</Text>
+            </PressableScale>
+          ) : null}
+        </Stagger>
 
-        <View style={styles.row}>
-          <View style={styles.rowHalf}>
-            <Text style={styles.label}>Date</Text>
+        <Stagger index={2}>
+          <Text style={styles.sectionLabel}>Category</Text>
+          <View style={styles.categoryGrid}>
+            {categories.map((c) => {
+              const active = category === c.name;
+              return (
+                <PressableScale
+                  key={c.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={c.name}
+                  onPress={() => {
+                    haptic.light();
+                    setCategory(c.name);
+                  }}
+                  style={[styles.categoryTile, active && styles.categoryTileActive]}
+                >
+                  <Text style={styles.categoryTileIcon}>{categoryIcon(c.name)}</Text>
+                  <Text style={[styles.categoryTileText, active && styles.categoryTileTextActive]} numberOfLines={1}>
+                    {c.name}
+                  </Text>
+                </PressableScale>
+              );
+            })}
+          </View>
+        </Stagger>
+
+        <Stagger index={3} style={styles.rows}>
+          <View style={styles.infoRow}>
+            <Ionicons name="calendar-outline" size={18} color={colors.textSecondary} />
             <TextInput
               value={date}
               onChangeText={setDate}
-              style={styles.input}
+              style={styles.rowInput}
               placeholder="YYYY-MM-DD"
-              placeholderTextColor="#888"
+              placeholderTextColor="#98A2B3"
+              accessibilityLabel="Date"
             />
           </View>
-          <View style={styles.rowHalf}>
-            <Text style={styles.label}>Payment</Text>
+          <View style={styles.infoRow}>
+            <Ionicons name="card-outline" size={18} color={colors.textSecondary} />
             <View style={styles.chips}>
               {PAYMENT_METHODS.map((p) => (
                 <Pressable
                   key={p}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: payment === p }}
                   onPress={() => setPayment(p)}
                   style={[styles.chip, payment === p && styles.chipActive]}
                 >
@@ -243,165 +307,139 @@ export default function AddScreen() {
               ))}
             </View>
           </View>
-        </View>
-
-        <Text style={styles.label}>Note (optional)</Text>
-        <TextInput
-          value={note}
-          onChangeText={setNote}
-          placeholder="e.g. lunch with team"
-          placeholderTextColor="#888"
-          style={styles.input}
-        />
-
-        <Text style={styles.label}>Bill / receipt (optional)</Text>
-        {receiptUri ? (
-          <View style={styles.receiptPreviewWrap}>
-            {isPdf(receiptUri) ? (
-              <View style={[styles.receiptPreview, styles.receiptPdfPlaceholder]}>
-                <Text style={styles.receiptPdfText}>📄 PDF attached</Text>
-              </View>
-            ) : (
-              <Image source={{ uri: receiptUri }} style={styles.receiptPreview} resizeMode="cover" />
-            )}
-            {scanningReceipt ? (
-              <Text style={styles.receiptScanningText}>Scanning for amount…</Text>
-            ) : null}
-            <Pressable onPress={removeReceipt} style={styles.receiptRemoveBtn}>
-              <Text style={styles.receiptRemoveText}>Remove</Text>
-            </Pressable>
+          <View style={styles.infoRow}>
+            <Ionicons name="document-text-outline" size={18} color={colors.textSecondary} />
+            <TextInput
+              value={note}
+              onChangeText={setNote}
+              placeholder="Add a note (e.g. weekly groceries)"
+              placeholderTextColor="#98A2B3"
+              style={styles.rowInput}
+              accessibilityLabel="Note"
+            />
           </View>
-        ) : (
-          <View style={styles.receiptButtonsRow}>
-            <Pressable onPress={captureReceiptWithCamera} style={styles.receiptBtn}>
-              <Text style={styles.receiptBtnText}>📷 Take photo</Text>
-            </Pressable>
-            <Pressable onPress={pickReceiptFromLibrary} style={styles.receiptBtn}>
-              <Text style={styles.receiptBtnText}>🖼 Choose from gallery</Text>
-            </Pressable>
-          </View>
-        )}
+        </Stagger>
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-      </View>
+        <Stagger index={4}>
+          <Text style={styles.sectionLabel}>Bill / receipt (optional)</Text>
+          {receiptUri ? (
+            <View style={styles.receiptPreviewWrap}>
+              {isPdf(receiptUri) ? (
+                <View style={[styles.receiptPreview, styles.receiptPdfPlaceholder]}>
+                  <Text style={styles.receiptPdfText}>📄 PDF attached</Text>
+                </View>
+              ) : (
+                <Image source={{ uri: receiptUri }} style={styles.receiptPreview} resizeMode="cover" />
+              )}
+              {scanningReceipt ? <Text style={styles.receiptScanningText}>Scanning for amount…</Text> : null}
+              <Pressable onPress={removeReceipt} style={styles.receiptRemoveBtn}>
+                <Text style={styles.receiptRemoveText}>Remove</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.receiptButtonsRow}>
+              <Pressable onPress={captureReceiptWithCamera} style={styles.receiptBtn}>
+                <Text style={styles.receiptBtnText}>📷 Take photo</Text>
+              </Pressable>
+              <Pressable onPress={pickReceiptFromLibrary} style={styles.receiptBtn}>
+                <Text style={styles.receiptBtnText}>🖼 Gallery</Text>
+              </Pressable>
+            </View>
+          )}
+        </Stagger>
 
-      <Pressable onPress={save} style={styles.saveBtn}>
-        <Text style={styles.saveText}>
-          {editingId
-            ? `Update ${type === 'expense' ? 'Expense' : 'Income'}`
-            : `Save ${type === 'expense' ? 'Expense' : 'Income'}`}
-          {amount && !Number.isNaN(Number(amount)) ? ` • ${formatMoney(Number(amount))}` : ''}
-        </Text>
-      </Pressable>
+        {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
 
-      {editingId ? (
-        <Pressable onPress={remove} style={styles.deleteBtn}>
-          <Text style={styles.deleteText}>Delete entry</Text>
-        </Pressable>
-      ) : null}
-    </ScrollView>
+        <PressableScale accessibilityRole="button" onPress={save} style={styles.saveBtn}>
+          <Text style={styles.saveText}>
+            {editingId ? 'Update Transaction' : 'Save Transaction'}
+            {amount && !Number.isNaN(Number(amount)) ? ` • ${formatMoney(Number(amount))}` : ''}
+          </Text>
+        </PressableScale>
+
+        {editingId ? (
+          <Pressable onPress={remove} style={styles.deleteBtn}>
+            <Text style={styles.deleteText}>Delete entry</Text>
+          </Pressable>
+        ) : null}
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
-  content: { padding: 16, paddingBottom: 40 },
-  amountBand: {
-    backgroundColor: colors.primary,
-    borderRadius: 20,
-    padding: 18,
-    marginBottom: 14,
-    shadowColor: colors.primary,
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 4,
-  },
-  segment: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: 10, padding: 4, marginBottom: 16 },
-  segBtn: { flex: 1, paddingVertical: 10, alignItems: 'center', borderRadius: 8 },
-  segBtnActive: { backgroundColor: colors.onPrimary },
-  segText: { color: colors.onPrimaryMuted, fontWeight: '600' },
-  segTextActive: { color: colors.primary },
-  amountLabel: { color: colors.onPrimaryMuted, fontSize: 13, fontWeight: '600', textAlign: 'center' },
-  amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  amountPrefix: { color: colors.onPrimary, fontSize: 30, fontWeight: '800', marginRight: 4 },
-  amountInput: { color: colors.onPrimary, fontSize: 40, fontWeight: '800', minWidth: 60, textAlign: 'center', padding: 0 },
-  card: {
-    backgroundColor: colors.cardBg,
-    borderRadius: 18,
-    padding: 16,
-    shadowColor: colors.primary,
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
-  },
-  label: { fontSize: 13, color: colors.textSecondary, marginTop: 12, marginBottom: 6, fontWeight: '600' },
-  input: {
-    backgroundColor: colors.screenBg,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.trackBg,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  categoryTile: {
-    width: '30%',
-    backgroundColor: colors.screenBg,
-    borderRadius: 14,
-    paddingVertical: 12,
+  content: { paddingHorizontal: 20, gap: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headerBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
+  amountBlock: { alignItems: 'center', paddingVertical: 8 },
+  amountLabel: { fontSize: 13, color: colors.textSecondary },
+  amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  amountPrefix: { fontSize: 40, fontWeight: '800', color: colors.textPrimary, marginRight: 4 },
+  amountInput: { fontSize: 48, fontWeight: '800', color: colors.textPrimary, minWidth: 80, textAlign: 'center', padding: 0 },
+  detectChip: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    marginTop: 6,
+    borderRadius: 22,
+    backgroundColor: colors.trackBg,
+  },
+  detectText: { fontSize: 13, fontWeight: '600', color: colors.primary },
+  sectionLabel: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, marginBottom: 10 },
+  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  categoryTile: {
+    width: '23.5%',
+    minHeight: 72,
+    backgroundColor: colors.cardBg,
+    borderRadius: 14,
+    paddingVertical: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
     borderWidth: 1.5,
     borderColor: 'transparent',
   },
   categoryTileActive: { backgroundColor: colors.trackBg, borderColor: colors.primary },
   categoryTileIcon: { fontSize: 22 },
-  categoryTileText: { fontSize: 12, color: colors.textSecondary, fontWeight: '600' },
+  categoryTileText: { fontSize: 11, color: colors.textSecondary, fontWeight: '600' },
   categoryTileTextActive: { color: colors.primary },
-  row: { flexDirection: 'row', gap: 12 },
-  rowHalf: { flex: 1 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    backgroundColor: colors.screenBg,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: colors.trackBg,
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { color: colors.textPrimary },
-  chipTextActive: { color: colors.onPrimary, fontWeight: '600' },
-  error: { color: colors.expenseRed, marginTop: 12 },
-  receiptButtonsRow: { flexDirection: 'row', gap: 10 },
-  receiptBtn: {
-    flex: 1,
-    backgroundColor: colors.screenBg,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.trackBg,
-    paddingVertical: 12,
+  rows: { gap: 10 },
+  infoRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
+    minHeight: 52,
+    backgroundColor: colors.cardBg,
+    borderRadius: 14,
+    paddingHorizontal: 14,
   },
+  rowInput: { flex: 1, fontSize: 15, color: colors.textPrimary, minHeight: 44, padding: 0 },
+  chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 6 },
+  chip: { minHeight: 36, justifyContent: 'center', backgroundColor: colors.screenBg, borderRadius: 18, paddingHorizontal: 14 },
+  chipActive: { backgroundColor: colors.primary },
+  chipText: { color: colors.textPrimary, fontSize: 13 },
+  chipTextActive: { color: colors.onPrimary, fontWeight: '600' },
+  error: { color: colors.expenseRed },
+  receiptButtonsRow: { flexDirection: 'row', gap: 10 },
+  receiptBtn: { flex: 1, minHeight: 48, backgroundColor: colors.cardBg, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   receiptBtnText: { color: colors.textPrimary, fontWeight: '600' },
   receiptPreviewWrap: { alignItems: 'flex-start' },
-  receiptPreview: { width: 140, height: 140, borderRadius: 10, backgroundColor: colors.trackBg },
+  receiptPreview: { width: 140, height: 140, borderRadius: 12, backgroundColor: colors.trackBg },
   receiptPdfPlaceholder: { alignItems: 'center', justifyContent: 'center' },
   receiptPdfText: { fontSize: 13, color: colors.textSecondary, textAlign: 'center' },
-  receiptRemoveBtn: { marginTop: 8 },
+  receiptRemoveBtn: { minHeight: 44, justifyContent: 'center' },
   receiptRemoveText: { color: colors.expenseRed, fontWeight: '600' },
   receiptScanningText: { color: colors.textSecondary, fontSize: 12, marginTop: 6 },
   saveBtn: {
+    minHeight: 52,
     backgroundColor: colors.primary,
-    borderRadius: 14,
-    paddingVertical: 15,
+    borderRadius: 26,
     alignItems: 'center',
-    marginTop: 18,
+    justifyContent: 'center',
     shadowColor: colors.primary,
     shadowOpacity: 0.3,
     shadowRadius: 10,
@@ -409,6 +447,6 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   saveText: { color: colors.onPrimary, fontWeight: '700', fontSize: 16 },
-  deleteBtn: { alignItems: 'center', paddingVertical: 14, marginTop: 8 },
+  deleteBtn: { alignItems: 'center', minHeight: 44, justifyContent: 'center' },
   deleteText: { color: colors.expenseRed, fontWeight: '600' },
 });

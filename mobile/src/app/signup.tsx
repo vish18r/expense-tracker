@@ -6,6 +6,7 @@ import FadeSlideIn from '../components/FadeSlideIn';
 import PasswordField from '../components/PasswordField';
 import PhoneField from '../components/PhoneField';
 import PrimaryButton from '../components/PrimaryButton';
+import AuthHeaderBand from '../components/AuthHeaderBand';
 import { confirmEmailVerificationCode, register, sendEmailVerificationCode } from '../api/client';
 import { colors } from '../theme/colors';
 import { useFontFamily } from '../theme/FontContext';
@@ -180,11 +181,12 @@ export default function SignupScreen() {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
     >
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <FadeSlideIn>
+      <AuthHeaderBand />
+      <FadeSlideIn style={styles.body}>
         <Text style={[styles.title, { fontFamily: titleFont }]}>Create Account</Text>
       </FadeSlideIn>
 
-      <FadeSlideIn delay={120}>
+      <FadeSlideIn delay={120} style={styles.body}>
       <View style={styles.row}>
         <View style={styles.halfField}>
           <TextField
@@ -317,8 +319,9 @@ export default function SignupScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, paddingTop: 40 },
-  title: { fontSize: 24, color: colors.navy, textAlign: 'center', marginBottom: 24 },
+  content: { paddingBottom: 20 },
+  body: { padding: 20 },
+  title: { fontSize: 24, color: colors.navy, textAlign: 'center', marginBottom: 24, marginTop: 4 },
   row: { flexDirection: 'row', gap: 12 },
   halfField: { flex: 1 },
   verifyLink: { color: colors.green, fontSize: 13, textDecorationLine: 'underline', fontWeight: '600' },
@@ -327,7 +330,7 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 12, color: colors.red, marginTop: -10, marginBottom: 10 },
   footer: { marginTop: 20, alignItems: 'center' },
   footerText: { fontSize: 13, color: colors.charcoal },
-  loginLink: { color: colors.red, textDecorationLine: 'underline' },
+  loginLink: { color: colors.primary, textDecorationLine: 'underline' },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',

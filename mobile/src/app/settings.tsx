@@ -4,6 +4,8 @@ import { router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import Constants from 'expo-constants';
+import { LogoHorizontal } from '../ui/Logo';
 import { clearToken, getServerAddress, isLoggedIn, setServerAddress } from '../api/client';
 import {
   getNotificationPermissionStatus,
@@ -247,6 +249,11 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
       )}
+      <Text style={styles.sectionTitle}>About</Text>
+      <View style={styles.aboutRow}>
+        <LogoHorizontal height={48} />
+        <Text style={styles.aboutVersion}>Version {Constants.expoConfig?.version ?? '1.0.0'}</Text>
+      </View>
     </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -287,6 +294,8 @@ const styles = StyleSheet.create({
   },
   dangerText: { color: '#cf222e', fontWeight: '700' },
   pressed: { opacity: 0.7 },
+  aboutRow: { alignItems: 'center', paddingVertical: 12, marginBottom: 24 },
+  aboutVersion: { fontSize: 12, color: '#57606a', marginTop: 4 },
   avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#eaeef2' },
   avatarPlaceholder: { alignItems: 'center', justifyContent: 'center' },

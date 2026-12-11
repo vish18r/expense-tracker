@@ -1,0 +1,340 @@
+import { useCallback, useMemo, useState } from 'react';
+import { Alert, FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import {
+  allTimeTotals,
+  countPendingNotificationCandidates,
+  deleteTransaction,
+  hasEntriesToday,
+  listTransactions,
+  listTransactionsBetween,
+  monthSummary,
+  type Transaction,
+} from '../../db';
+import { fetchMe } from '../../api/client';
+import { fetchBudgetStatus, mostAtRisk, type BudgetStatus } from '../../api/budgets';
+import { currentMonth, formatMoney, monthLabel, shiftMonth, toISODate } from '../../format';
+import { syncNow } from '../../sync';
+import { dismissReminderForToday, isReminderDismissedToday } from '../../reminders';
+import ReminderBanner from '../../components/ReminderBanner';
+import QuickEntryBar from '../../components/QuickEntryBar';
+import HomeHeader from '../../components/home/HomeHeader';
+import BalanceCard from '../../components/home/BalanceCard';
+import WeekSpendCard from '../../components/home/WeekSpendCard';
+import BudgetCard from '../../components/home/BudgetCard';
+import TxRow from '../../components/home/TxRow';
+import OfflineBanner from '../../components/OfflineBanner';
+import SyncStatusLabel from '../../components/SyncStatusLabel';
+import { hasUnreadNotifications } from '../../components/home/unread';
+import { colors } from '../../theme/colors';
+import PressableScale from '../../ui/PressableScale';
+import Skeleton from '../../ui/Skeleton';
+import Stagger from '../../ui/Stagger';
+import { haptic } from '../../ui/motion';
+
+const HISTORY_MONTHS_COUNT = 18;
+const RECENT_LIMIT = 6;
+const WEEKDAY = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+type WeekData = { days: { label: string; total: number }[]; lastWeekTotal: number };
+const EMPTY_WEEK: WeekData = { days: WEEKDAY.map((l) => ({ label: l, total: 0 })), lastWeekTotal: 0 };
+
+function buildWeek(rows: Transaction[]): WeekData {
+  const now = new Date();
+  const dayIso = (offset: number) => toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset));
+  const totals = new Map<string, number>();
+  for (const t of rows) {
+    if (t.type === 'expense') totals.set(t.date, (totals.get(t.date) ?? 0) + t.amount);
+  }
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    days.push({ label: WEEKDAY[d.getDay()], total: totals.get(toISODate(d)) ?? 0 });
+  }
+  let lastWeekTotal = 0;
+  for (let i = 7; i <= 13; i++) lastWeekTotal += totals.get(dayIso(i)) ?? 0;
+  return { days, lastWeekTotal };
+}
+
+export default function HomeScreen() {
+  const [month, setMonth] = useState(currentMonth());
+  const [recent, setRecent] = useState<Transaction[]>([]);
+  const [income, setIncome] = useState(0);
+  const [expense, setExpense] = useState(0);
+  const [balance, setBalance] = useState(0);
+  const [week, setWeek] = useState<WeekData>(EMPTY_WEEK);
+  const [budget, setBudget] = useState<BudgetStatus | null>(null);
+  const [initials, setInitials] = useState('');
+  const [unread, setUnread] = useState(false);
+  const [pendingNotifications, setPendingNotifications] = useState(0);
+  const [showReminderBanner, setShowReminderBanner] = useState(false);
+  const [monthPickerVisible, setMonthPickerVisible] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const thisMonth = currentMonth();
+  const isCurrentMonth = month === thisMonth;
+
+  const historyMonths = useMemo(
+    () => Array.from({ length: HISTORY_MONTHS_COUNT }, (_, i) => shiftMonth(thisMonth, -(i + 1))),
+    [thisMonth],
+  );
+
+  const load = useCallback(async () => {
+    try {
+      await syncNow();
+    } catch {
+      // Sync failures shouldn't block showing the locally-stored data.
+    }
+    const now = new Date();
+    const from = toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13));
+    const [tx, sum, totals, weekRows, pending] = await Promise.all([
+      listTransactions(month, ''),
+      monthSummary(month),
+      allTimeTotals(),
+      listTransactionsBetween(from, toISODate(now)),
+      countPendingNotificationCandidates(),
+    ]);
+    setRecent(tx.slice(0, RECENT_LIMIT));
+    setIncome(sum.income);
+    setExpense(sum.expense);
+    setBalance(totals.income - totals.expense);
+    setWeek(buildWeek(weekRows));
+    setPendingNotifications(pending);
+    setLoading(false);
+
+    if (isCurrentMonth) {
+      const [today, dismissed] = await Promise.all([hasEntriesToday(), isReminderDismissedToday()]);
+      setShowReminderBanner(!today && !dismissed);
+    } else {
+      setShowReminderBanner(false);
+    }
+
+    // Server-backed extras: each is optional and silently hidden when offline.
+    fetchBudgetStatus(month).then((b) => setBudget(mostAtRisk(b))).catch(() => setBudget(null));
+    hasUnreadNotifications().then(setUnread);
+    fetchMe()
+      .then((me) => setInitials(`${me.firstName?.[0] ?? ''}${me.lastName?.[0] ?? ''}`.toUpperCase()))
+      .catch(() => {});
+  }, [month, isCurrentMonth]);
+
+  // Reload whenever this screen comes into focus (e.g. after saving an entry)
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }, [load]);
+
+  const confirmDelete = useCallback(
+    (t: Transaction) => {
+      Alert.alert('Delete entry?', `${formatMoney(t.amount)} · ${t.category}`, [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            haptic.warning();
+            await deleteTransaction(t.id);
+            await load();
+          },
+        },
+      ]);
+    },
+    [load],
+  );
+
+  const header = (
+    <View>
+      <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.band}>
+        <HomeHeader initials={initials} unread={unread} pending={pendingNotifications} />
+        <SyncStatusLabel />
+        {loading ? (
+          <Skeleton height={170} radius={24} style={{ marginTop: 16 }} />
+        ) : (
+          <Stagger index={0}>
+            <BalanceCard
+              balance={balance}
+              income={income}
+              expense={expense}
+              monthTitle={isCurrentMonth ? 'This month' : monthLabel(month)}
+              onPressMonth={() => setMonthPickerVisible(true)}
+            />
+          </Stagger>
+        )}
+      </LinearGradient>
+
+      <View style={styles.body}>
+        <QuickEntryBar />
+
+        {showReminderBanner ? (
+          <ReminderBanner
+            onAddNow={() => router.push('/add')}
+            onDismiss={async () => {
+              setShowReminderBanner(false);
+              await dismissReminderForToday();
+            }}
+          />
+        ) : null}
+
+        {pendingNotifications > 0 ? (
+          <PressableScale
+            accessibilityRole="button"
+            onPress={() => router.push('/import-notifications')}
+            style={styles.notifBanner}
+          >
+            <Text style={styles.notifBannerText}>
+              {pendingNotifications} payment{pendingNotifications > 1 ? 's' : ''} captured from notifications — tap to review
+            </Text>
+          </PressableScale>
+        ) : null}
+
+        {loading ? (
+          <>
+            <Skeleton height={130} radius={20} style={{ marginTop: 14 }} />
+            <Skeleton height={90} radius={20} style={{ marginTop: 14 }} />
+          </>
+        ) : (
+          <>
+            <Stagger index={1}>
+              <WeekSpendCard days={week.days} lastWeekTotal={week.lastWeekTotal} />
+            </Stagger>
+            {budget ? (
+              <Stagger index={2}>
+                <BudgetCard budget={budget} />
+              </Stagger>
+            ) : null}
+          </>
+        )}
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.links}>
+          <QuickLink icon="pricetags-outline" label="Categories" onPress={() => router.push('/categories')} />
+          <QuickLink icon="chatbox-ellipses-outline" label="Import SMS" onPress={() => router.push('/import-sms')} />
+          <QuickLink icon="flash-outline" label="Captured payments" onPress={() => router.push('/import-notifications')} />
+          <QuickLink icon="scan-outline" label="Scan receipt" onPress={() => router.push('/scan-receipt')} />
+          <QuickLink icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />
+        </ScrollView>
+
+        <View style={styles.sectionRow}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">Transactions</Text>
+          <PressableScale accessibilityRole="link" accessibilityLabel="See all transactions" onPress={() => router.push('/transactions')} style={styles.seeAll}>
+            <Text style={styles.seeAllText}>See all</Text>
+            <Ionicons name="arrow-forward" size={14} color={colors.primary} />
+          </PressableScale>
+        </View>
+      </View>
+    </View>
+  );
+
+  return (
+    <>
+      <OfflineBanner />
+      <FlatList
+        style={styles.screen}
+        contentContainerStyle={styles.content}
+        data={loading ? [] : recent}
+        keyExtractor={(t) => String(t.id)}
+        ListHeaderComponent={header}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+        renderItem={({ item }) => (
+          <View style={styles.rowWrap}>
+            <TxRow transaction={item} onLongPress={confirmDelete} />
+          </View>
+        )}
+        ListEmptyComponent={
+          loading ? (
+            <View style={styles.rowWrap}>
+              <Skeleton height={44} radius={12} style={{ marginVertical: 8 }} />
+              <Skeleton height={44} radius={12} style={{ marginVertical: 8 }} />
+              <Skeleton height={44} radius={12} style={{ marginVertical: 8 }} />
+            </View>
+          ) : (
+            <Text style={styles.empty}>No entries yet for {monthLabel(month)}.</Text>
+          )
+        }
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={8}
+        windowSize={7}
+      />
+
+      <Modal visible={monthPickerVisible} transparent animationType="fade" onRequestClose={() => setMonthPickerVisible(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setMonthPickerVisible(false)}>
+          <Pressable style={styles.monthPickerCard} onPress={() => {}}>
+            <FlatList
+              data={historyMonths}
+              keyExtractor={(m) => m}
+              ListHeaderComponent={
+                <View>
+                  <Pressable
+                    onPress={() => {
+                      setMonth(thisMonth);
+                      setMonthPickerVisible(false);
+                    }}
+                    style={[styles.monthOption, isCurrentMonth && styles.monthOptionActive]}
+                  >
+                    <Text style={[styles.monthOptionText, isCurrentMonth && styles.monthOptionTextActive]}>
+                      This month ({monthLabel(thisMonth)})
+                    </Text>
+                  </Pressable>
+                  <Text style={styles.monthHistoryLabel}>History</Text>
+                </View>
+              }
+              renderItem={({ item }) => (
+                <Pressable
+                  onPress={() => {
+                    setMonth(item);
+                    setMonthPickerVisible(false);
+                  }}
+                  style={[styles.monthOption, month === item && styles.monthOptionActive]}
+                >
+                  <Text style={[styles.monthOptionText, month === item && styles.monthOptionTextActive]}>{monthLabel(item)}</Text>
+                </Pressable>
+              )}
+            />
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
+  );
+}
+
+function QuickLink({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
+  return (
+    <PressableScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.link}>
+      <Ionicons name={icon} size={16} color={colors.primary} />
+      <Text style={styles.linkText}>{label}</Text>
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.screenBg },
+  content: { paddingBottom: 120 },
+  band: { paddingTop: 52, paddingHorizontal: 16, paddingBottom: 0 },
+  body: { paddingHorizontal: 16, paddingTop: 12 },
+  rowWrap: { paddingHorizontal: 16, backgroundColor: colors.cardBg, marginHorizontal: 16 },
+  notifBanner: { backgroundColor: colors.trackBg, borderRadius: 14, padding: 12, marginTop: 8, borderWidth: 1, borderColor: colors.primaryLight },
+  notifBannerText: { color: colors.primaryDark, fontWeight: '600', fontSize: 13 },
+  links: { gap: 8, paddingVertical: 14 },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.cardBg },
+  linkText: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 4 },
+  sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
+  seeAll: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 4 },
+  seeAllText: { fontSize: 13, fontWeight: '600', color: colors.primary },
+  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center', padding: 24 },
+  monthPickerCard: { backgroundColor: colors.cardBg, borderRadius: 16, width: '100%', maxHeight: '70%', paddingVertical: 8 },
+  monthOption: { paddingHorizontal: 20, paddingVertical: 14, minHeight: 48 },
+  monthOptionActive: { backgroundColor: colors.trackBg },
+  monthOptionText: { fontSize: 15, color: colors.primary, fontWeight: '600' },
+  monthOptionTextActive: { color: colors.textPrimary },
+  monthHistoryLabel: { fontSize: 12, fontWeight: '700', color: colors.textSecondary, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 4 },
+});

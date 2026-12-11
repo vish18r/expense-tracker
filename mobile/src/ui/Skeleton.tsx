@@ -1,0 +1,15 @@
+import { useEffect } from 'react';
+import { DimensionValue, StyleProp, ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+
+export default function Skeleton({ width = '100%', height = 16, radius = 8, style }: {
+  width?: DimensionValue; height?: number; radius?: number; style?: StyleProp<ViewStyle>;
+}) {
+  const reduce = useReducedMotion();
+  const o = useSharedValue(0.4);
+  useEffect(() => {
+    if (!reduce) o.value = withRepeat(withTiming(1, { duration: 800 }), -1, true);
+  }, [reduce, o]);
+  const a = useAnimatedStyle(() => ({ opacity: o.value }));
+  return <Animated.View accessibilityElementsHidden style={[{ width, height, borderRadius: radius, backgroundColor: '#D9E2F2' }, a, style]} />;
+}

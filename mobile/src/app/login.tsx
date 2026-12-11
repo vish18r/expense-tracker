@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,7 +8,11 @@ import TextField from '../components/TextField';
 import FadeSlideIn from '../components/FadeSlideIn';
 import PasswordField from '../components/PasswordField';
 import PrimaryButton from '../components/PrimaryButton';
-import { getServerAddress, login, setServerAddress } from '../api/client';
+import AuthHeaderBand from '../components/AuthHeaderBand';
+import PressableScale from '../ui/PressableScale';
+import { haptic } from '../ui/motion';
+import { getServerAddress, getToken, login, loginWithGoogle, setServerAddress } from '../api/client';
+import { getGoogleIdToken } from '../googleSignIn';
 import { colors } from '../theme/colors';
 import { useFontFamily } from '../theme/FontContext';
 
@@ -17,6 +22,8 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [serverAddress, setServerAddressInput] = useState('');
+  const [hasSavedSession, setHasSavedSession] = useState(false);
+  const [bioHint, setBioHint] = useState<string | null>(null);
 
   const titleFont = useFontFamily('Poppins_700Bold');
   const regularFont = useFontFamily('Poppins_400Regular');
@@ -24,12 +31,51 @@ export default function LoginScreen() {
   useFocusEffect(
     useCallback(() => {
       getServerAddress().then(setServerAddressInput);
+      getToken().then((t) => setHasSavedSession(t !== null));
     }, []),
   );
 
   const saveServerAddress = async (value: string) => {
     setServerAddressInput(value);
     await setServerAddress(value);
+  };
+
+  // Biometrics only unlock a session that is already saved on this device.
+  const handleFingerprint = async () => {
+    setError(null);
+    if (!hasSavedSession) {
+      setBioHint('Log in with your password once first, then you can use your fingerprint.');
+      return;
+    }
+    const hardware = await LocalAuthentication.hasHardwareAsync();
+    const enrolled = hardware && (await LocalAuthentication.isEnrolledAsync());
+    if (!enrolled) {
+      setBioHint('No fingerprint or face unlock is set up on this phone.');
+      return;
+    }
+    const result = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock Expense Tracker' });
+    if (result.success) {
+      haptic.success();
+      router.replace('/home');
+    } else {
+      setBioHint('Fingerprint not recognised. Try again or use your password.');
+    }
+  };
+
+  const handleGoogle = async () => {
+    setError(null);
+    setLoading(true);
+    try {
+      const idToken = await getGoogleIdToken();
+      if (!idToken) return;
+      await loginWithGoogle(idToken);
+      haptic.success();
+      router.replace('/home');
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : 'Google sign-in failed. Try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const canSubmit = identifier.trim().length > 0 && password.length > 0;
@@ -56,11 +102,7 @@ export default function LoginScreen() {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.heroBand}>
-            <FadeSlideIn>
-              <Image source={require('../../assets/header-logo.png')} style={styles.logo} resizeMode="contain" />
-            </FadeSlideIn>
-          </View>
+          <AuthHeaderBand />
 
           <View style={styles.column}>
             <FadeSlideIn>
@@ -99,7 +141,35 @@ export default function LoginScreen() {
                 </Text>
               </View>
 
-              <PrimaryButton label="Sign In" onPress={handleLogin} disabled={!canSubmit} loading={loading} variant="solid" />
+              <View style={styles.signInRow}>
+                <View style={styles.signInFlex}>
+                  <PrimaryButton label="Sign In" onPress={handleLogin} disabled={!canSubmit} loading={loading} variant="solid" />
+                </View>
+                <PressableScale
+                  onPress={handleFingerprint}
+                  accessibilityRole="button"
+                  accessibilityLabel="Unlock with fingerprint"
+                  style={[styles.bioBtn, !hasSavedSession && styles.bioBtnDim]}
+                >
+                  <Ionicons name="finger-print" size={26} color={colors.primary} />
+                </PressableScale>
+              </View>
+              {bioHint ? <Text style={[styles.hintBio, { fontFamily: regularFont }]}>{bioHint}</Text> : null}
+
+              <View style={styles.dividerRow}>
+                <View style={styles.dividerLine} />
+                <Text style={[styles.dividerText, { fontFamily: regularFont }]}>or continue with</Text>
+                <View style={styles.dividerLine} />
+              </View>
+              <PressableScale
+                onPress={handleGoogle}
+                accessibilityRole="button"
+                accessibilityLabel="Continue with Google"
+                style={styles.googleBtn}
+              >
+                <Ionicons name="logo-google" size={18} color={colors.primary} />
+                <Text style={[styles.googleText, { fontFamily: regularFont }]}>Continue with Google</Text>
+              </PressableScale>
 
               {error ? <Text style={[styles.errorText, { fontFamily: regularFont }]}>{error}</Text> : null}
 
@@ -142,18 +212,17 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: { flexGrow: 1, alignItems: 'center', paddingBottom: 24 },
-  heroBand: {
-    width: '100%',
-    backgroundColor: colors.primary,
-    paddingTop: 36,
-    paddingBottom: 28,
-    alignItems: 'center',
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
-    marginBottom: 20,
-  },
-  column: { width: '100%', maxWidth: 420, paddingHorizontal: 24 },
-  logo: { width: 72, height: 72 },
+  column: { width: '100%', maxWidth: 420, paddingHorizontal: 24, paddingTop: 20 },
+  signInRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  signInFlex: { flex: 1 },
+  bioBtn: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.trackBg, alignItems: 'center', justifyContent: 'center' },
+  bioBtnDim: { opacity: 0.55 },
+  hintBio: { fontSize: 12, color: colors.mutedGrey, marginTop: 8 },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 20 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
+  dividerText: { fontSize: 12, color: colors.helperGrey },
+  googleBtn: { marginTop: 14, minHeight: 48, borderRadius: 24, backgroundColor: '#F1F3F6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  googleText: { fontSize: 14, color: colors.textPrimary },
   title: { fontSize: 24, color: colors.textPrimary, marginBottom: 4 },
   subtitle: { fontSize: 14, color: colors.textSecondary, marginBottom: 24 },
   fieldSpacer: { marginBottom: 6 },
@@ -164,6 +233,6 @@ const styles = StyleSheet.create({
   footer: { marginTop: 24, alignItems: 'center' },
   hint: { fontSize: 11, color: colors.helperGrey, marginTop: -6 },
   footerText: { fontSize: 13, color: colors.charcoal },
-  signupLink: { color: colors.red, textDecorationLine: 'underline' },
+  signupLink: { color: colors.primary, textDecorationLine: 'underline' },
   devServerBlock: { marginTop: 20 },
 });

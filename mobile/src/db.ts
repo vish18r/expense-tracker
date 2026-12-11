@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
+import { normalizePayeeKey } from './utils/payee';
 
 export type TxType = 'expense' | 'income';
 
@@ -54,6 +55,21 @@ async function backfillSyncColumns(db: SQLite.SQLiteDatabase, table: 'categories
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
+let localChangeListener: (() => void) | null = null;
+
+/** Lets the sync layer know a local write happened (to refresh the pending count and sync soon). */
+export function setLocalChangeListener(fn: (() => void) | null): void {
+  localChangeListener = fn;
+}
+
+function notifyLocalChange(): void {
+  try {
+    localChangeListener?.();
+  } catch {
+    // never let a listener break a local write
+  }
+}
+
 function getDb(): Promise<SQLite.SQLiteDatabase> {
   if (!dbPromise) dbPromise = initDb();
   return dbPromise;
@@ -64,7 +80,7 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
  * `if (version < N)` block in migrate() below whenever the schema changes -- never drop or
  * recreate existing tables, only ALTER TABLE / CREATE TABLE IF NOT EXISTS.
  */
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 /**
  * Applies any migration steps the database hasn't seen yet, tracked via PRAGMA user_version.
@@ -134,6 +150,20 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
       'CREATE INDEX IF NOT EXISTS idx_tx_sms_dedup ON transactions (sms_fingerprint, sms_received_at)',
     );
     await db.execAsync('PRAGMA user_version = 3');
+  }
+
+  if (version < 4) {
+    // Version 4: user-chosen display names for payees (rename), synced via /api/payees.
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS payee_names (
+        raw_key TEXT PRIMARY KEY,
+        raw_name TEXT NOT NULL,
+        display_name TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        dirty INTEGER NOT NULL DEFAULT 1
+      )
+    `);
+    await db.execAsync('PRAGMA user_version = 4');
   }
 }
 
@@ -280,6 +310,7 @@ export async function saveTransaction(input: TransactionInput): Promise<number> 
       now,
       input.id,
     );
+    notifyLocalChange();
     return input.id;
   }
   const result = await db.runAsync(
@@ -295,6 +326,7 @@ export async function saveTransaction(input: TransactionInput): Promise<number> 
     Crypto.randomUUID(),
     now,
   );
+  notifyLocalChange();
   return result.lastInsertRowId;
 }
 
@@ -305,6 +337,7 @@ export async function deleteTransaction(id: number): Promise<void> {
     Date.now(),
     id,
   );
+  notifyLocalChange();
 }
 
 // ---------- SMS import tracking ----------
@@ -670,4 +703,172 @@ export async function setLastSyncedAt(isoInstant: string): Promise<void> {
     'last_synced_at',
     isoInstant,
   );
+}
+
+// ---------- Home / Transactions helpers ----------
+
+/** All-time income and expense totals (non-deleted). */
+export async function allTimeTotals(): Promise<{ income: number; expense: number }> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ type: TxType; total: number }>(
+    'SELECT type, SUM(amount) AS total FROM transactions WHERE deleted = 0 GROUP BY type',
+  );
+  return {
+    income: rows.find((r) => r.type === 'income')?.total ?? 0,
+    expense: rows.find((r) => r.type === 'expense')?.total ?? 0,
+  };
+}
+
+/** Non-deleted transactions with date between from and to (inclusive, "YYYY-MM-DD"), newest first. */
+export async function listTransactionsBetween(from: string, to: string): Promise<Transaction[]> {
+  const db = await getDb();
+  return db.getAllAsync<Transaction>(
+    `SELECT * FROM transactions WHERE deleted = 0 AND date >= ? AND date <= ? ORDER BY date DESC, id DESC`,
+    from,
+    to,
+  );
+}
+
+/** Most recent non-deleted transactions across all months. */
+export async function listRecentTransactions(limit: number): Promise<Transaction[]> {
+  const db = await getDb();
+  return db.getAllAsync<Transaction>(
+    'SELECT * FROM transactions WHERE deleted = 0 ORDER BY date DESC, id DESC LIMIT ?',
+    limit,
+  );
+}
+
+/** Non-deleted transactions of one type dated within [from, to] (YYYY-MM-DD, inclusive); `from` null = no lower bound. */
+export async function transactionsBetween(
+  from: string | null,
+  to: string,
+  type: TxType,
+): Promise<{ date: string; category: string; amount: number }[]> {
+  const db = await getDb();
+  return db.getAllAsync<{ date: string; category: string; amount: number }>(
+    `SELECT date, category, amount FROM transactions
+     WHERE deleted = 0 AND type = ? AND date <= ? AND (? IS NULL OR date >= ?)`,
+    type,
+    to,
+    from,
+    from,
+  );
+}
+
+// ---------- Offline sync helpers ----------
+
+/** Clears dirty only for rows that were not edited again since they were read for pushing. */
+export async function clearTransactionsDirtyIfUnchanged(rows: { id: number; updated_at: number }[]): Promise<void> {
+  if (rows.length === 0) return;
+  const db = await getDb();
+  for (const r of rows) {
+    await db.runAsync('UPDATE transactions SET dirty = 0 WHERE id = ? AND updated_at = ?', r.id, r.updated_at);
+  }
+}
+
+export async function clearCategoriesDirtyIfUnchanged(rows: { id: number; updated_at: number }[]): Promise<void> {
+  if (rows.length === 0) return;
+  const db = await getDb();
+  for (const r of rows) {
+    await db.runAsync('UPDATE categories SET dirty = 0 WHERE id = ? AND updated_at = ?', r.id, r.updated_at);
+  }
+}
+
+/** How many local changes (transactions, categories, payee renames) have not reached the server. */
+export async function countPendingChanges(): Promise<number> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ c: number }>(
+    'SELECT (SELECT COUNT(*) FROM transactions WHERE dirty = 1) + (SELECT COUNT(*) FROM categories WHERE dirty = 1) + (SELECT COUNT(*) FROM payee_names WHERE dirty = 1) AS c',
+  );
+  return row?.c ?? 0;
+}
+
+// ---------- Payee names ----------
+
+/** normalized raw name -> display name */
+export async function getPayeeNames(): Promise<Record<string, string>> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ raw_key: string; display_name: string }>(
+    'SELECT raw_key, display_name FROM payee_names',
+  );
+  const out: Record<string, string> = {};
+  for (const r of rows) out[r.raw_key] = r.display_name;
+  return out;
+}
+
+/** Saves a rename (empty display name removes the rename by setting it back to the raw name). */
+export async function renamePayee(raw: string, displayName: string): Promise<void> {
+  const key = normalizePayeeKey(raw);
+  if (!key) return;
+  const display = displayName.trim() || raw.trim();
+  const db = await getDb();
+  await db.runAsync(
+    'INSERT INTO payee_names (raw_key, raw_name, display_name, updated_at, dirty) VALUES (?, ?, ?, ?, 1) ON CONFLICT(raw_key) DO UPDATE SET display_name = excluded.display_name, updated_at = excluded.updated_at, dirty = 1',
+    key,
+    raw.trim(),
+    display,
+    Date.now(),
+  );
+  notifyLocalChange();
+}
+
+export type DirtyPayee = { raw_key: string; raw_name: string; display_name: string; updated_at: number };
+
+export async function getDirtyPayees(): Promise<DirtyPayee[]> {
+  const db = await getDb();
+  return db.getAllAsync<DirtyPayee>('SELECT raw_key, raw_name, display_name, updated_at FROM payee_names WHERE dirty = 1');
+}
+
+export async function clearPayeeDirtyIfUnchanged(rawKey: string, updatedAt: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('UPDATE payee_names SET dirty = 0 WHERE raw_key = ? AND updated_at = ?', rawKey, updatedAt);
+}
+
+/** Applies a server payee name when it is newer than the local one. */
+export async function upsertPayeeFromServer(p: { raw: string; displayName: string; updatedAt: number }): Promise<void> {
+  const key = normalizePayeeKey(p.raw);
+  if (!key) return;
+  const db = await getDb();
+  const existing = await db.getFirstAsync<{ updated_at: number }>('SELECT updated_at FROM payee_names WHERE raw_key = ?', key);
+  if (existing && p.updatedAt <= existing.updated_at) return;
+  await db.runAsync(
+    'INSERT INTO payee_names (raw_key, raw_name, display_name, updated_at, dirty) VALUES (?, ?, ?, ?, 0) ON CONFLICT(raw_key) DO UPDATE SET display_name = excluded.display_name, updated_at = excluded.updated_at, dirty = 0',
+    key,
+    p.raw.trim(),
+    p.displayName,
+    p.updatedAt,
+  );
+}
+
+// ---------- Duplicate merge ----------
+
+export type DuplicateRef = { id: number; uuid: string };
+
+/** Non-deleted transactions with the same type, amount, date and normalized note, oldest first. [] if none. */
+export async function findDuplicateGroup(transactionId: number): Promise<DuplicateRef[]> {
+  const db = await getDb();
+  const tx = await db.getFirstAsync<{ type: string; amount: number; date: string; note: string }>(
+    'SELECT type, amount, date, note FROM transactions WHERE id = ? AND deleted = 0',
+    transactionId,
+  );
+  if (!tx) return [];
+  const rows = await db.getAllAsync<DuplicateRef>(
+    'SELECT id, uuid FROM transactions WHERE deleted = 0 AND type = ? AND amount = ? AND date = ? AND lower(trim(note)) = ? ORDER BY id ASC',
+    tx.type,
+    tx.amount,
+    tx.date,
+    tx.note.trim().toLowerCase(),
+  );
+  return rows.length > 1 ? rows : [];
+}
+
+/** Soft-deletes the given transactions (dirty, so normal sync pushes the deletes). */
+export async function softDeleteTransactions(ids: number[]): Promise<void> {
+  if (ids.length === 0) return;
+  const db = await getDb();
+  const now = Date.now();
+  for (const id of ids) {
+    await db.runAsync('UPDATE transactions SET deleted = 1, dirty = 1, updated_at = ? WHERE id = ?', now, id);
+  }
+  notifyLocalChange();
 }

@@ -9,11 +9,19 @@ import {
   type NotificationCandidate,
 } from '../db';
 import { formatMoney } from '../format';
+import {
+  getNotificationPermissionStatus,
+  requestNotificationPermission,
+  type NotificationPermissionStatus,
+} from '../notifications';
 
 export default function ImportNotificationsScreen() {
   const [candidates, setCandidates] = useState<NotificationCandidate[]>([]);
 
+  const [access, setAccess] = useState<NotificationPermissionStatus>('unknown');
+
   const load = useCallback(() => {
+    getNotificationPermissionStatus().then(setAccess).catch(() => setAccess('unknown'));
     listPendingNotificationCandidates().then(setCandidates);
   }, []);
 
@@ -59,11 +67,24 @@ export default function ImportNotificationsScreen() {
       data={candidates}
       keyExtractor={(c) => String(c.id)}
       ListHeaderComponent={
-        <Text style={styles.headerText}>
-          {candidates.length === 0
-            ? 'No pending PhonePe/UPI notifications captured yet. Make sure notification access is enabled in Settings, then make a payment.'
-            : `Captured ${candidates.length} payment notification(s). Review and import.`}
-        </Text>
+        <View>
+          {access !== 'authorized' ? (
+            <View style={styles.permBox}>
+              <Text style={styles.permTitle}>Notification access is off</Text>
+              <Text style={styles.headerText}>
+                Payments can only be captured after you allow notification access for Expense Tracker. Turn it on, then make a payment.
+              </Text>
+              <Pressable onPress={requestNotificationPermission} style={styles.primaryBtn}>
+                <Text style={styles.primaryText}>Enable notification access</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          <Text style={styles.headerText}>
+            {candidates.length === 0
+              ? 'No pending UPI/bank payment notifications captured yet. Make a payment, or keep the app allowed to run in the background (turn off battery optimisation for it) so Android does not stop the listener.'
+              : `Captured ${candidates.length} payment notification(s). Review and import.`}
+          </Text>
+        </View>
       }
       renderItem={({ item }) => (
         <View style={styles.row}>
@@ -96,6 +117,8 @@ export default function ImportNotificationsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#f6f8fa' },
   list: { padding: 16 },
+  permBox: { backgroundColor: '#fff4e5', borderRadius: 10, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#f5c26b' },
+  permTitle: { fontSize: 15, fontWeight: '700', color: '#7a4b00', marginBottom: 4 },
   headerText: { fontSize: 13, color: '#57606a', marginBottom: 12, lineHeight: 18 },
   row: {
     flexDirection: 'row',

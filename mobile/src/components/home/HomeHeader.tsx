@@ -1,0 +1,57 @@
+import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../../theme/colors';
+import { CoinMark } from '../../ui/Logo';
+import PressableScale from '../../ui/PressableScale';
+
+type Props = { initials: string; unread: boolean; pending?: number };
+
+export default function HomeHeader({ initials, unread, pending = 0 }: Props) {
+  return (
+    <View style={styles.row}>
+      <View style={styles.brand}>
+        <CoinMark size={36} />
+        <Text style={styles.name} accessibilityRole="header">Expense Tracker</Text>
+      </View>
+      <View style={styles.actions}>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={pending > 0 ? `${pending} captured payments to review` : unread ? 'Notifications, unread' : 'Notifications'}
+          onPress={() => router.push(pending > 0 ? '/import-notifications' : '/notifications')}
+          style={styles.iconBtn}
+        >
+          <Ionicons name="notifications-outline" size={22} color={colors.inkText} />
+          {pending > 0 ? (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{pending > 9 ? '9+' : pending}</Text>
+            </View>
+          ) : unread ? (
+            <View style={styles.dot} />
+          ) : null}
+        </PressableScale>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Open profile"
+          onPress={() => router.push('/profile')}
+          style={styles.avatar}
+        >
+          <Text style={styles.avatarText}>{initials || '?'}</Text>
+        </PressableScale>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  name: { color: colors.inkText, fontSize: 18, fontWeight: '700' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', top: 11, right: 12, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.expenseRed, borderWidth: 1.5, borderColor: colors.primary },
+  badge: { position: 'absolute', top: 4, right: 4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.expenseRed, borderWidth: 1.5, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: colors.primaryDark, fontWeight: '800', fontSize: 15 },
+});

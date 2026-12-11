@@ -3,6 +3,7 @@ import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'r
 import { router } from 'expo-router';
 import TextField from '../components/TextField';
 import PrimaryButton from '../components/PrimaryButton';
+import AuthHeaderBand from '../components/AuthHeaderBand';
 import { forgotPassword } from '../api/client';
 import { colors } from '../theme/colors';
 import { useFontFamily } from '../theme/FontContext';
@@ -38,6 +39,8 @@ export default function ForgotPasswordScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
     >
+      <AuthHeaderBand />
+      <View style={styles.body}>
       <Text style={[styles.title, { fontFamily: titleFont }]}>Forgot Password</Text>
       <Text style={[styles.subtitle, { fontFamily: regularFont }]}>
         Enter your email or mobile number and we'll send you a reset link.
@@ -63,12 +66,14 @@ export default function ForgotPasswordScreen() {
       <Text style={styles.backLink} onPress={() => router.replace('/login')}>
         Back to login
       </Text>
+      </View>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, padding: 20, paddingTop: 60 },
+  screen: { flex: 1, backgroundColor: colors.background },
+  body: { padding: 20, paddingTop: 28 },
   title: { fontSize: 24, color: colors.navy, textAlign: 'center', marginBottom: 8 },
   subtitle: { fontSize: 13, color: colors.helperGrey, textAlign: 'center', marginBottom: 28 },
   sentText: { fontSize: 13, color: colors.green, textAlign: 'center', marginTop: 16 },
