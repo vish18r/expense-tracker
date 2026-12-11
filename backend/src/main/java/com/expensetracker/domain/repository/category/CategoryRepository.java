@@ -45,6 +45,13 @@ public interface CategoryRepository extends JpaRepository<CategoryEntity, UUID> 
      */
     Optional<CategoryEntity> findByIdAndUserId(UUID id, UUID userId);
 
+    /** Sync fallback: the user's live category with this name and type (e.g. "Other"), oldest first. */
+    Optional<CategoryEntity> findFirstByUserIdAndNameIgnoreCaseAndTypeIgnoreCaseAndDeletedFalseOrderByCreatedAtAsc(
+            UUID userId, String name, String type);
+
+    /** Sync fallback: any live category of this type for the user, oldest first. */
+    Optional<CategoryEntity> findFirstByUserIdAndTypeIgnoreCaseAndDeletedFalseOrderByCreatedAtAsc(UUID userId, String type);
+
     /**
      * Finds all categories (including soft-deleted) for the given user changed after the given instant,
      * for incremental sync.

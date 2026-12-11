@@ -271,6 +271,11 @@ public class SyncService {
     }
 
     private ApplyOutcome applyTransaction(UUID userId, TransactionSyncItem item, List<TransactionEntity> created) {
+        // A row missing a required field can never be stored; skip it so it cannot fail the whole batch.
+        if (item.updatedAt() == null
+                || (!item.deleted() && (item.type() == null || item.amount() == null || item.transactionDate() == null))) {
+            return ApplyOutcome.CONFLICT_SKIPPED;
+        }
         Optional<TransactionEntity> existing = item.id() != null
                 ? transactionRepository.findByIdAndUserId(item.id(), userId)
                 : Optional.empty();
@@ -283,7 +288,7 @@ public class SyncService {
             if (item.deleted()) {
                 transaction.setDeleted(true);
             } else {
-                transaction.setCategoryId(item.categoryId());
+                transaction.setCategoryId(resolveCategoryId(userId, item));
                 transaction.setType(item.type());
                 transaction.setAmount(item.amount());
                 transaction.setNote(item.note());
@@ -311,7 +316,7 @@ public class SyncService {
         TransactionEntity transaction = TransactionEntity.builder()
                 .id(newId)
                 .userId(userId)
-                .categoryId(item.categoryId())
+                .categoryId(resolveCategoryId(userId, item))
                 .type(item.type())
                 .amount(item.amount())
                 .note(item.note())
@@ -328,6 +333,25 @@ public class SyncService {
         transactionRepository.save(transaction);
         created.add(transaction);
         return ApplyOutcome.APPLIED;
+    }
+
+    /**
+     * The category to store for a pushed transaction: the one sent if it exists for this user, otherwise the
+     * user's "Other" category of that type, otherwise any category of that type, otherwise a new "Other".
+     * The app sends a null/unknown category id when a local category cannot be matched, and the column is
+     * NOT NULL, so without this fallback that single row made the whole batch fail with a 500.
+     */
+    private UUID resolveCategoryId(UUID userId, TransactionSyncItem item) {
+        if (item.categoryId() != null && categoryRepository.findByIdAndUserId(item.categoryId(), userId).isPresent()) {
+            return item.categoryId();
+        }
+        String type = item.type();
+        return categoryRepository
+                .findFirstByUserIdAndNameIgnoreCaseAndTypeIgnoreCaseAndDeletedFalseOrderByCreatedAtAsc(userId, "Other", type)
+                .or(() -> categoryRepository.findFirstByUserIdAndTypeIgnoreCaseAndDeletedFalseOrderByCreatedAtAsc(userId, type))
+                .map(CategoryEntity::getId)
+                .orElseGet(() -> categoryRepository.save(CategoryEntity.builder()
+                        .userId(userId).name("Other").type(type).build()).getId());
     }
 
     /**
