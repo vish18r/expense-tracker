@@ -45,10 +45,13 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/auth/signup", "/api/auth/request-otp", "/api/auth/verify-otp",
                                 "/api/auth/register", "/api/auth/verify-email", "/api/auth/login",
-                                "/api/auth/forgot-password", "/api/auth/send-email-code", "/api/auth/confirm-email-code",
+                                "/api/auth/forgot-password", "/api/auth/send-email-code", "/api/auth/confirm-email-code", "/api/auth/google",
                                 "/api/health"
                         ).permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
+                        // Spring forwards ResponseStatusException (400/404/409...) to /error; without this the
+                        // forward is re-authorized with no token and every such error became a bare 403.
+                        .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated()
                 )
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))

@@ -1,8 +1,10 @@
 package com.expensetracker.core.service.dashboard;
 
+import com.expensetracker.common.util.TimeSupport;
 import com.expensetracker.domain.entity.category.CategoryEntity;
 import com.expensetracker.domain.repository.category.CategoryRepository;
 import com.expensetracker.api.rest.dashboard.dto.CategoryBreakdownItem;
+import com.expensetracker.api.rest.dashboard.dto.DashboardOverviewResponse;
 import com.expensetracker.api.rest.dashboard.dto.DashboardResponse;
 import com.expensetracker.api.rest.dashboard.dto.TrendItem;
 import com.expensetracker.domain.repository.transaction.TransactionRepository;
@@ -168,6 +170,65 @@ public class DashboardService {
             trend.add(new TrendItem(ym.toString(), income, expense));
         }
         return trend;
+    }
+
+    /**
+     * Computes the home-screen overview for the given user and month. All day boundaries are in
+     * Asia/Kolkata. The two 7-day windows come from one grouped (per-day) query.
+     *
+     * @param userId   the owning user's id
+     * @param monthStr the month for income/expense/savings, in {@code YYYY-MM} format
+     * @return the computed {@link DashboardOverviewResponse}
+     * @throws ResponseStatusException 400 if the month is not in {@code YYYY-MM} format
+     */
+    public DashboardOverviewResponse getOverview(UUID userId, String monthStr) {
+        YearMonth month = parseMonth(monthStr);
+        LocalDate from = month.atDay(1);
+        LocalDate to = month.atEndOfMonth();
+
+        BigDecimal monthIncome = nullToZero(transactionRepository.sumAmount(userId, "income", from, to));
+        BigDecimal monthExpense = nullToZero(transactionRepository.sumAmount(userId, "expense", from, to));
+        BigDecimal balance = nullToZero(transactionRepository.sumAllTime(userId, "income"))
+                .subtract(nullToZero(transactionRepository.sumAllTime(userId, "expense")));
+
+        LocalDate today = TimeSupport.today();
+        LocalDate windowStart = today.minusDays(6);
+        LocalDate previousStart = today.minusDays(13);
+
+        Map<LocalDate, BigDecimal> perDay = new HashMap<>();
+        for (Object[] row : transactionRepository.sumByDay(userId, "expense", previousStart, today)) {
+            perDay.put((LocalDate) row[0], (BigDecimal) row[1]);
+        }
+
+        List<BigDecimal> last7 = new ArrayList<>(7);
+        BigDecimal thisWeek = BigDecimal.ZERO;
+        for (int i = 0; i < 7; i++) {
+            BigDecimal day = perDay.getOrDefault(windowStart.plusDays(i), BigDecimal.ZERO);
+            last7.add(day.setScale(2, RoundingMode.HALF_UP));
+            thisWeek = thisWeek.add(day);
+        }
+        BigDecimal previousWeek = BigDecimal.ZERO;
+        for (int i = 0; i < 7; i++) {
+            previousWeek = previousWeek.add(perDay.getOrDefault(previousStart.plusDays(i), BigDecimal.ZERO));
+        }
+
+        BigDecimal percentChange = previousWeek.signum() == 0
+                ? null
+                : thisWeek.subtract(previousWeek)
+                        .divide(previousWeek, 4, RoundingMode.HALF_UP)
+                        .multiply(BigDecimal.valueOf(100))
+                        .setScale(2, RoundingMode.HALF_UP);
+
+        return new DashboardOverviewResponse(
+                monthStr,
+                balance.setScale(2, RoundingMode.HALF_UP),
+                monthIncome.setScale(2, RoundingMode.HALF_UP),
+                monthExpense.setScale(2, RoundingMode.HALF_UP),
+                monthIncome.subtract(monthExpense).setScale(2, RoundingMode.HALF_UP),
+                thisWeek.setScale(2, RoundingMode.HALF_UP),
+                percentChange,
+                windowStart,
+                last7);
     }
 
     private BigDecimal nullToZero(BigDecimal value) {

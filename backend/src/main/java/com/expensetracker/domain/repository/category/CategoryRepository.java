@@ -5,6 +5,8 @@ import com.expensetracker.domain.entity.category.CategoryEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
@@ -52,4 +54,13 @@ public interface CategoryRepository extends JpaRepository<CategoryEntity, UUID> 
      * @return matching categories
      */
     List<CategoryEntity> findByUserIdAndUpdatedAtAfter(UUID userId, Instant since);
+
+    /** Sync page: rows with updatedAt strictly after {@code since}; sort supplied via the pageable. */
+    List<CategoryEntity> findByUserIdAndUpdatedAtAfter(UUID userId, Instant since, Pageable pageable);
+
+    /** Sync page: rows strictly after the (updatedAt, id) cursor; sort supplied via the pageable. */
+    @Query("SELECT c FROM CategoryEntity c WHERE c.userId = :userId AND "
+            + "(c.updatedAt > :at OR (c.updatedAt = :at AND c.id > :id))")
+    List<CategoryEntity> findSyncPageAfterCursor(@Param("userId") UUID userId, @Param("at") Instant at,
+                                                 @Param("id") UUID id, Pageable pageable);
 }

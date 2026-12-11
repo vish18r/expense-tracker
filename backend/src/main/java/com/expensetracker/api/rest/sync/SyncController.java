@@ -75,11 +75,17 @@ public class SyncController {
             produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<SyncPullResponse> pull(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant since,
+            @RequestParam(required = false) Integer limit,
+            @RequestParam(required = false) String cursor,
             Authentication authentication) {
         logger.info("--Inside pull method--");
 
         UUID userId = currentUserResolver.resolve(authentication).getId();
-        return ResponseEntity.status(HttpStatus.OK).body(syncService.pull(userId, since));
+        SyncPullResponse body = syncService.pull(userId, since, limit, cursor);
+        if (body == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.status(HttpStatus.OK).body(body);
     }
 
     /**

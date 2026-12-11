@@ -3,6 +3,7 @@ package com.expensetracker.api.rest.dashboard;
 
 import com.expensetracker.core.service.dashboard.DashboardService;
 import com.expensetracker.core.service.auth.CurrentUserResolver;
+import com.expensetracker.api.rest.dashboard.dto.DashboardOverviewResponse;
 import com.expensetracker.api.rest.dashboard.dto.DashboardResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,5 +58,22 @@ public class DashboardController {
 
         UUID userId = currentUserResolver.resolve(authentication).getId();
         return ResponseEntity.status(HttpStatus.OK).body(dashboardService.getDashboard(userId, month, months));
+    }
+
+    /**
+     * Returns the home-screen overview (balance, month totals, rolling 7-day spending) in Asia/Kolkata.
+     *
+     * @param month          the month to report on, in {@code YYYY-MM} format
+     * @param authentication the request's authentication
+     * @return the computed {@link DashboardOverviewResponse}
+     */
+    @GetMapping(path = "/api/dashboard/overview",
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<DashboardOverviewResponse> overview(@RequestParam String month,
+                                                               Authentication authentication) {
+        logger.info("--Inside overview method--");
+
+        UUID userId = currentUserResolver.resolve(authentication).getId();
+        return ResponseEntity.status(HttpStatus.OK).body(dashboardService.getOverview(userId, month));
     }
 }

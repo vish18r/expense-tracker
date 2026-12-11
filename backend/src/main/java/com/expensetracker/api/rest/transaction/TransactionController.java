@@ -1,7 +1,10 @@
 package com.expensetracker.api.rest.transaction;
 
 
+import com.expensetracker.core.service.transaction.TransactionQueryService;
 import com.expensetracker.core.service.transaction.TransactionService;
+import com.expensetracker.api.rest.transaction.dto.GroupedTransactionsResponse;
+import com.expensetracker.api.rest.transaction.dto.TransactionDetailResponse;
 import com.expensetracker.core.service.auth.CurrentUserResolver;
 import com.expensetracker.core.service.push.PushNotificationService;
 import com.expensetracker.common.util.PageRequestSupport;
@@ -12,6 +15,8 @@ import com.expensetracker.api.rest.transaction.dto.DuplicateRemoveRequest;
 import com.expensetracker.api.rest.transaction.dto.DuplicateRemoveResponse;
 import com.expensetracker.api.rest.transaction.dto.DuplicatesResponse;
 import com.expensetracker.api.rest.transaction.dto.ImportCountResponse;
+import com.expensetracker.api.rest.transaction.dto.MergeRequest;
+import com.expensetracker.api.rest.transaction.dto.MergeResponse;
 import com.expensetracker.api.rest.transaction.dto.QuickEntryRequest;
 import com.expensetracker.api.rest.transaction.dto.QuickEntryResponse;
 import com.expensetracker.api.rest.transaction.dto.SummaryResponse;
@@ -37,6 +42,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -49,6 +55,7 @@ public class TransactionController {
     private static final Logger logger = LoggerFactory.getLogger(TransactionController.class);
 
     private final TransactionService transactionService;
+    private final TransactionQueryService transactionQueryService;
     private final CurrentUserResolver currentUserResolver;
     private final DataChangeBroadcaster dataChangeBroadcaster;
     private final PushNotificationService pushNotificationService;
@@ -63,11 +70,13 @@ public class TransactionController {
      * @param pushNotificationService service used to send FCM push notifications
      */
     public TransactionController(TransactionService transactionService,
+                                  TransactionQueryService transactionQueryService,
                                   CurrentUserResolver currentUserResolver,
                                   DataChangeBroadcaster dataChangeBroadcaster,
                                   PushNotificationService pushNotificationService,
                                   MessageUtil messageUtil) {
         this.transactionService = transactionService;
+        this.transactionQueryService = transactionQueryService;
         this.currentUserResolver = currentUserResolver;
         this.dataChangeBroadcaster = dataChangeBroadcaster;
         this.pushNotificationService = pushNotificationService;
@@ -100,19 +109,45 @@ public class TransactionController {
     }
 
     /**
-     * Fetches a single transaction owned by the authenticated user.
+     * Lists the authenticated user's transactions as day sections (Today / Yesterday / date),
+     * newest day first, paginated by day.
+     *
+     * @param type           "income", "expense" or omitted/"all"
+     * @param category       a category id or name to filter to, or omitted for all
+     * @param page           zero-based page of days
+     * @param size           days per page
+     * @param authentication the request's authentication
+     * @return the grouped transactions
+     */
+    @GetMapping(path = "/api/transactions/grouped",
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<GroupedTransactionsResponse> grouped(@RequestParam(required = false) String type,
+                                                                @RequestParam(required = false) String category,
+                                                                @RequestParam(defaultValue = "0") int page,
+                                                                @RequestParam(defaultValue = "10") int size,
+                                                                Authentication authentication) {
+        logger.info("--Inside grouped method--");
+
+        UUID userId = currentUserResolver.resolve(authentication).getId();
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(transactionQueryService.grouped(userId, type, category, page, size));
+    }
+
+    /**
+     * Fetches a single transaction owned by the authenticated user, with display fields
+     * (category name, time, short reference, payee) added on top of the stored ones.
      *
      * @param id             the transaction id
      * @param authentication the request's authentication
-     * @return the matching {@link TransactionResponse}
+     * @return the matching {@link TransactionDetailResponse}
      */
     @GetMapping(path = "/api/transactions/{id}",
             produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<TransactionResponse> get(@PathVariable UUID id, Authentication authentication) {
+    public ResponseEntity<TransactionDetailResponse> get(@PathVariable UUID id, Authentication authentication) {
         logger.info("--Inside get method--");
 
         UUID userId = currentUserResolver.resolve(authentication).getId();
-        return ResponseEntity.status(HttpStatus.OK).body(transactionService.get(userId, id));
+        return ResponseEntity.status(HttpStatus.OK).body(transactionQueryService.detail(userId, id));
     }
 
     /**
@@ -203,6 +238,26 @@ public class TransactionController {
                     .body(new MessageResponse(messageUtil.get("transaction.amount.missing")));
         }
         return ResponseEntity.status(HttpStatus.OK).body(QuickEntryResponse.from(parsed.get()));
+    }
+
+    /**
+     * Merges duplicate transactions: soft-deletes {@code removeIds} and keeps {@code keepId}.
+     *
+     * @param request        the transaction to keep and the duplicates to remove (max 100)
+     * @param authentication the request's authentication
+     * @return how many transactions were removed
+     */
+    @PostMapping(path = "/api/transactions/merge",
+            produces = MediaType.APPLICATION_JSON_VALUE,
+            consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<MergeResponse> merge(@Valid @RequestBody MergeRequest request,
+                                                Authentication authentication) {
+        logger.info("--Inside merge method--");
+
+        UserEntity user = currentUserResolver.resolve(authentication);
+        List<UUID> removed = transactionService.merge(user.getId(), request.keepId(), request.removeIds());
+        removed.forEach(id -> dataChangeBroadcaster.notifyDataChanged(user.getEmail(), "transaction", "deleted", id));
+        return ResponseEntity.status(HttpStatus.OK).body(new MergeResponse(removed.size()));
     }
 
     /**

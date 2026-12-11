@@ -10,6 +10,7 @@ import java.util.List;
 public record SyncPullResponse(
         List<CategorySyncItem> categories,
         List<TransactionSyncItem> transactions,
-        Instant serverTime
+        Instant serverTime,
+        String nextCursor
 ) {
 }

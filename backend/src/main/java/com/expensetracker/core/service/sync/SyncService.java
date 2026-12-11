@@ -16,7 +16,13 @@ import com.expensetracker.common.util.FingerprintUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +33,8 @@ import java.util.UUID;
  */
 @Service
 public class SyncService {
+
+    private static final int MAX_PULL_LIMIT = 200;
 
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
@@ -89,12 +97,79 @@ public class SyncService {
      * @return the matching changes, plus the server's current time
      */
     public SyncPullResponse pull(UUID userId, Instant since) {
-        List<CategorySyncItem> categories = categoryRepository.findByUserIdAndUpdatedAtAfter(userId, since).stream()
+        return pull(userId, since, null, null);
+    }
+
+    /**
+     * Paged pull. Rows are ordered by (updatedAt, id) ascending and the page limit (default and max
+     * {@value #MAX_PULL_LIMIT}) is shared: categories fill the page first, then transactions.
+     * The opaque cursor is base64("&lt;updatedAt ISO&gt;|&lt;id&gt;|&lt;C or T&gt;") of the last row returned; the
+     * C/T suffix says which table the row came from, so a C cursor resumes categories (then transactions
+     * from {@code since}) and a T cursor resumes transactions only. {@code nextCursor} is null on the last page.
+     *
+     * @return the page, or null if the cursor is malformed
+     */
+    public SyncPullResponse pull(UUID userId, Instant since, Integer limit, String cursor) {
+        int max = limit == null ? MAX_PULL_LIMIT : Math.min(Math.max(limit, 1), MAX_PULL_LIMIT);
+
+        Instant cursorAt = null;
+        UUID cursorId = null;
+        char phase = 'C';
+        if (cursor != null && !cursor.isBlank()) {
+            try {
+                String[] parts = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8)
+                        .split("\\|");
+                cursorAt = Instant.parse(parts[0]);
+                cursorId = UUID.fromString(parts[1]);
+                phase = parts[2].charAt(0);
+                if (phase != 'C' && phase != 'T') {
+                    return null;
+                }
+            } catch (RuntimeException e) {
+                return null;
+            }
+        }
+
+        Sort sort = Sort.by("updatedAt", "id");
+        List<CategoryEntity> categories = List.of();
+        String lastCursor = null;
+        boolean hasMore = false;
+
+        if (phase == 'C') {
+            List<CategoryEntity> fetched = cursorAt == null
+                    ? categoryRepository.findByUserIdAndUpdatedAtAfter(userId, since, PageRequest.of(0, max + 1, sort))
+                    : categoryRepository.findSyncPageAfterCursor(userId, cursorAt, cursorId, PageRequest.of(0, max + 1, sort));
+            hasMore = fetched.size() > max;
+            categories = hasMore ? fetched.subList(0, max) : fetched;
+            if (!categories.isEmpty()) {
+                CategoryEntity last = categories.get(categories.size() - 1);
+                lastCursor = encode(last.getUpdatedAt(), last.getId(), 'C');
+            }
+        }
+
+        List<TransactionEntity> transactions = List.of();
+        if (!hasMore) {
+            int remaining = max - categories.size();
+            if (remaining > 0 || phase == 'C') {
+                Pageable page = PageRequest.of(0, remaining + 1, sort);
+                List<TransactionEntity> fetched = phase == 'T'
+                        ? transactionRepository.findSyncPageAfterCursor(userId, cursorAt, cursorId, page)
+                        : transactionRepository.findByUserIdAndUpdatedAtAfter(userId, since, page);
+                hasMore = fetched.size() > remaining;
+                transactions = hasMore ? fetched.subList(0, remaining) : fetched;
+                if (!transactions.isEmpty()) {
+                    TransactionEntity last = transactions.get(transactions.size() - 1);
+                    lastCursor = encode(last.getUpdatedAt(), last.getId(), 'T');
+                }
+            }
+        }
+        // hasMore with no rows taken can only happen if categories filled the page exactly: lastCursor is then
+        // the last category (C), and the next page resumes with transactions.
+
+        List<CategorySyncItem> categoryItems = categories.stream()
                 .map(c -> new CategorySyncItem(c.getId(), c.getName(), c.getType(), c.isDeleted(), c.getUpdatedAt()))
                 .toList();
-
-        List<TransactionSyncItem> transactions = transactionRepository
-                .findByUserIdAndUpdatedAtAfter(userId, since).stream()
+        List<TransactionSyncItem> transactionItems = transactions.stream()
                 .map(t -> new TransactionSyncItem(
                         t.getId(), t.getCategoryId(), t.getType(), t.getAmount(), t.getNote(), t.getPayment(),
                         t.getTransactionDate(), t.isDeleted(), t.getUpdatedAt(),
@@ -103,7 +178,12 @@ public class SyncService {
                 ))
                 .toList();
 
-        return new SyncPullResponse(categories, transactions, Instant.now());
+        return new SyncPullResponse(categoryItems, transactionItems, Instant.now(), hasMore ? lastCursor : null);
+    }
+
+    private static String encode(Instant updatedAt, UUID id, char phase) {
+        return Base64.getUrlEncoder().withoutPadding()
+                .encodeToString((updatedAt + "|" + id + "|" + phase).getBytes(StandardCharsets.UTF_8));
     }
 
     /**

@@ -2,6 +2,7 @@ package com.expensetracker.core.service.transaction;
 
 
 import com.expensetracker.common.util.FingerprintUtil;
+import com.expensetracker.core.service.notification.NotificationRuleService;
 import com.expensetracker.domain.entity.transaction.TransactionEntity;
 import com.expensetracker.domain.repository.transaction.TransactionRepository;
 import com.expensetracker.api.rest.transaction.dto.DuplicateGroupResponse;
@@ -18,6 +19,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
@@ -48,6 +51,7 @@ public class TransactionService {
     private final TransactionRepository transactionRepository;
     private final ObjectMapper objectMapper;
     private final String backupDir;
+    private final NotificationRuleService notificationRuleService;
 
     /**
      * Creates the service with its repository dependency.
@@ -55,13 +59,16 @@ public class TransactionService {
      * @param transactionRepository repository for persisted transactions
      * @param objectMapper          mapper used to write the pre-delete JSON backup
      * @param backupDir             directory the pre-delete JSON backup is written to
+     * @param notificationRuleService creates budget/income/large-amount notifications after a save
      */
     public TransactionService(TransactionRepository transactionRepository,
                                ObjectMapper objectMapper,
-                               @Value("${app.backup.dir:${java.io.tmpdir}/expense-tracker-backups}") String backupDir) {
+                               @Value("${app.backup.dir:${java.io.tmpdir}/expense-tracker-backups}") String backupDir,
+                               NotificationRuleService notificationRuleService) {
         this.transactionRepository = transactionRepository;
         this.objectMapper = objectMapper;
         this.backupDir = backupDir;
+        this.notificationRuleService = notificationRuleService;
     }
 
     /**
@@ -123,6 +130,7 @@ public class TransactionService {
     public TransactionResponse create(UUID userId, TransactionRequest request) {
         TransactionEntity transaction = buildEntity(userId, request);
         transactionRepository.save(transaction);
+        fireNotificationRules(transaction);
         return TransactionResponse.from(transaction);
     }
 
@@ -158,6 +166,7 @@ public class TransactionService {
             transaction.setSmsSender(request.smsSender());
         }
         transactionRepository.save(transaction);
+        fireNotificationRules(transaction);
         return new ImportResult(1, 0, transaction.getId());
     }
 
@@ -271,6 +280,31 @@ public class TransactionService {
         return new DuplicateRemoveResponse(deleted, backupFileName);
     }
 
+    /**
+     * Fires the (asynchronous, self-contained) notification rules once the save has committed.
+     * A failure here is swallowed: a notification problem must never fail the user's save.
+     */
+    private void fireNotificationRules(TransactionEntity t) {
+        Runnable fire = () -> {
+            try {
+                notificationRuleService.onTransactionSaved(t.getUserId(), t.getId(), t.getCategoryId(),
+                        t.getType(), t.getAmount(), t.getTransactionDate());
+            } catch (RuntimeException ignored) {
+                // e.g. the async executor's queue is full; the save itself already succeeded
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    fire.run();
+                }
+            });
+        } else {
+            fire.run();
+        }
+    }
+
     private TransactionEntity buildEntity(UUID userId, TransactionRequest request) {
         return TransactionEntity.builder()
                 .userId(userId)
@@ -333,7 +367,42 @@ public class TransactionService {
         transaction.setTransactionDate(request.transactionDate());
         transaction.setUpdatedAt(Instant.now());
         transactionRepository.save(transaction);
+        fireNotificationRules(transaction);
         return TransactionResponse.from(transaction);
+    }
+
+    /**
+     * Merges duplicates: soft-deletes {@code removeIds} (never a physical delete) and bumps their
+     * updatedAt so sync carries the deletion to other devices. Every id, including {@code keepId},
+     * must be an existing (non-deleted) transaction of this user, otherwise nothing is changed.
+     *
+     * @return the ids that were removed
+     * @throws ResponseStatusException 400 for an invalid id list, 404 if any id is not the user's
+     */
+    @Transactional
+    public List<UUID> merge(UUID userId, UUID keepId, List<UUID> removeIds) {
+        List<UUID> distinct = removeIds.stream().distinct().toList();
+        if (distinct.isEmpty() || distinct.size() > 100 || distinct.contains(keepId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "removeIds must hold 1-100 ids and must not include keepId");
+        }
+        List<UUID> all = new ArrayList<>(distinct);
+        all.add(keepId);
+        List<TransactionEntity> owned = transactionRepository.findOwnedLive(userId, all);
+        if (owned.size() != all.size()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "TransactionEntity not found");
+        }
+        Instant now = Instant.now();
+        List<UUID> removed = new ArrayList<>();
+        for (TransactionEntity t : owned) {
+            if (!t.getId().equals(keepId)) {
+                t.setDeleted(true);
+                t.setUpdatedAt(now);
+                transactionRepository.save(t);
+                removed.add(t.getId());
+            }
+        }
+        return removed;
     }
 
     /**

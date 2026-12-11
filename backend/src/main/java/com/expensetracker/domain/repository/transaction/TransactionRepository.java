@@ -91,6 +91,15 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
      */
     List<TransactionEntity> findByUserIdAndUpdatedAtAfter(UUID userId, Instant since);
 
+    /** Sync page: rows with updatedAt strictly after {@code since}; sort supplied via the pageable. */
+    List<TransactionEntity> findByUserIdAndUpdatedAtAfter(UUID userId, Instant since, Pageable pageable);
+
+    /** Sync page: rows strictly after the (updatedAt, id) cursor; sort supplied via the pageable. */
+    @Query("SELECT t FROM TransactionEntity t WHERE t.userId = :userId AND "
+            + "(t.updatedAt > :at OR (t.updatedAt = :at AND t.id > :id))")
+    List<TransactionEntity> findSyncPageAfterCursor(@Param("userId") UUID userId, @Param("at") Instant at,
+                                                    @Param("id") UUID id, Pageable pageable);
+
     /**
      * Finds a paginated, optionally month- and search-filtered list of non-deleted transactions
      * owned by the given user.
@@ -161,4 +170,78 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
     List<Object[]> sumByMonthAndType(@Param("userId") UUID userId,
                                       @Param("from") LocalDate from,
                                       @Param("to") LocalDate to);
+
+    /** All-time sum for a type (no date bounds), used for the running balance. */
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM TransactionEntity t WHERE t.userId = :userId "
+            + "AND t.deleted = false AND t.type = :type")
+    BigDecimal sumAllTime(@Param("userId") UUID userId, @Param("type") String type);
+
+    /** Owned, non-deleted transactions among the given ids (for merge). */
+    @Query("SELECT t FROM TransactionEntity t WHERE t.userId = :userId AND t.deleted = false AND t.id IN :ids")
+    List<TransactionEntity> findOwnedLive(@Param("userId") UUID userId, @Param("ids") List<UUID> ids);
+
+    /** One grouped row per day with activity: {@code [transactionDate, total]}. */
+    @Query("SELECT t.transactionDate, SUM(t.amount) FROM TransactionEntity t WHERE t.userId = :userId "
+            + "AND t.deleted = false AND t.type = :type AND t.transactionDate >= :from "
+            + "AND t.transactionDate <= :to GROUP BY t.transactionDate")
+    List<Object[]> sumByDay(@Param("userId") UUID userId, @Param("type") String type,
+                            @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** One grouped row per calendar month with activity: {@code [year, month, total]}. */
+    @Query("SELECT YEAR(t.transactionDate), MONTH(t.transactionDate), SUM(t.amount) FROM TransactionEntity t "
+            + "WHERE t.userId = :userId AND t.deleted = false AND t.type = :type "
+            + "AND t.transactionDate >= :from AND t.transactionDate <= :to "
+            + "GROUP BY YEAR(t.transactionDate), MONTH(t.transactionDate)")
+    List<Object[]> sumByMonthForType(@Param("userId") UUID userId, @Param("type") String type,
+                                     @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** One grouped row per category: {@code [categoryId, total]}, for either transaction type. */
+    @Query("SELECT t.categoryId, SUM(t.amount) FROM TransactionEntity t WHERE t.userId = :userId "
+            + "AND t.deleted = false AND t.type = :type AND t.transactionDate >= :from "
+            + "AND t.transactionDate <= :to GROUP BY t.categoryId")
+    List<Object[]> sumByCategoryForType(@Param("userId") UUID userId, @Param("type") String type,
+                                        @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** Earliest transaction date of a type, or null when there are none (for the ALL range). */
+    @Query("SELECT MIN(t.transactionDate) FROM TransactionEntity t WHERE t.userId = :userId "
+            + "AND t.deleted = false AND t.type = :type")
+    LocalDate findFirstDate(@Param("userId") UUID userId, @Param("type") String type);
+
+    /** Expense totals per lower-cased category name in a date range: {@code [lowerName, total]}. */
+    @Query("SELECT LOWER(c.name), SUM(t.amount) FROM TransactionEntity t JOIN CategoryEntity c "
+            + "ON t.categoryId = c.id WHERE t.userId = :userId AND t.deleted = false AND t.type = 'expense' "
+            + "AND t.transactionDate >= :from AND t.transactionDate <= :to GROUP BY LOWER(c.name)")
+    List<Object[]> sumExpenseByCategoryName(@Param("userId") UUID userId,
+                                            @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** A page of distinct transaction dates (newest first) matching the filters: pagination by day. */
+    @Query(value = "SELECT DISTINCT t.transactionDate FROM TransactionEntity t WHERE t.userId = :userId "
+            + "AND t.deleted = false AND (:type IS NULL OR t.type = :type) "
+            + "AND (:filterCategory = false OR t.categoryId IN :categoryIds) ORDER BY t.transactionDate DESC",
+            countQuery = "SELECT COUNT(DISTINCT t.transactionDate) FROM TransactionEntity t WHERE t.userId = :userId "
+            + "AND t.deleted = false AND (:type IS NULL OR t.type = :type) "
+            + "AND (:filterCategory = false OR t.categoryId IN :categoryIds)")
+    Page<LocalDate> findDistinctDates(@Param("userId") UUID userId, @Param("type") String type,
+                                      @Param("filterCategory") boolean filterCategory,
+                                      @Param("categoryIds") List<UUID> categoryIds, Pageable pageable);
+
+    /** All matching transactions on the given dates, newest first. */
+    @Query("SELECT t FROM TransactionEntity t WHERE t.userId = :userId AND t.deleted = false "
+            + "AND t.transactionDate IN :dates AND (:type IS NULL OR t.type = :type) "
+            + "AND (:filterCategory = false OR t.categoryId IN :categoryIds) "
+            + "ORDER BY t.transactionDate DESC, t.createdAt DESC")
+    List<TransactionEntity> findForDates(@Param("userId") UUID userId, @Param("dates") List<LocalDate> dates,
+                                         @Param("type") String type,
+                                         @Param("filterCategory") boolean filterCategory,
+                                         @Param("categoryIds") List<UUID> categoryIds);
+
+    /** Expense notes+amounts that repeat in at least {@code minMonths} distinct months: {@code [note, amount, months]}. */
+    @Query("SELECT LOWER(t.note), t.amount, COUNT(DISTINCT (YEAR(t.transactionDate) * 100 + MONTH(t.transactionDate))) "
+            + "FROM TransactionEntity t WHERE t.userId = :userId AND t.deleted = false AND t.type = 'expense' "
+            + "AND t.note IS NOT NULL AND LENGTH(TRIM(t.note)) > 0 AND t.transactionDate >= :from "
+            + "GROUP BY LOWER(t.note), t.amount "
+            + "HAVING COUNT(DISTINCT (YEAR(t.transactionDate) * 100 + MONTH(t.transactionDate))) >= :minMonths "
+            + "ORDER BY t.amount DESC")
+    List<Object[]> findRecurringExpenses(@Param("userId") UUID userId, @Param("from") LocalDate from,
+                                         @Param("minMonths") long minMonths, Pageable pageable);
 }

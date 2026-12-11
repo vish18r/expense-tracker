@@ -30,7 +30,9 @@ import lombok.ToString;
 @Entity
 @Table(name = "transactions", indexes = {
         @Index(name = "idx_transactions_user_date", columnList = "userId,transactionDate"),
-        @Index(name = "idx_transactions_user_updated_at", columnList = "userId,updatedAt")
+        @Index(name = "idx_transactions_user_updated_at", columnList = "userId,updatedAt"),
+        @Index(name = "idx_transactions_user_category", columnList = "userId,categoryId"),
+        @Index(name = "idx_transactions_user_type_date", columnList = "userId,type,transactionDate")
 }, uniqueConstraints = {
         // Rows with a null smsFingerprint (the vast majority -- manual entries) don't collide:
         // standard SQL unique constraints treat NULL as distinct from any other value, in both
