@@ -14,7 +14,7 @@ export default function FadeSlideIn({ children, style, delay = 0 }: Props) {
   useEffect(() => {
     Animated.timing(progress, {
       toValue: 1,
-      duration: 420,
+      duration: 600,
       delay,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
@@ -29,7 +29,7 @@ export default function FadeSlideIn({ children, style, delay = 0 }: Props) {
           opacity: progress,
           transform: [
             {
-              translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }),
+              translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }),
             },
           ],
         },
