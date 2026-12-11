@@ -28,6 +28,7 @@ export default function HomeScreen() {
   const [pendingNotifications, setPendingNotifications] = useState(0);
   const [monthPickerVisible, setMonthPickerVisible] = useState(false);
   const [showReminderBanner, setShowReminderBanner] = useState(false);
+  const [typeFilter, setTypeFilter] = useState<'all' | 'income' | 'expense'>('all');
 
   const thisMonth = currentMonth();
   const isCurrentMonth = month === thisMonth;
@@ -102,6 +103,11 @@ export default function HomeScreen() {
 
   const previousNet = previousSummary.income - previousSummary.expense;
 
+  const filteredItems = useMemo(
+    () => (typeFilter === 'all' ? items : items.filter((t) => t.type === typeFilter)),
+    [items, typeFilter],
+  );
+
   /** % change vs the same category last month, or null if there's no prior data to compare to. */
   const categoryChange = useCallback(
     (categoryName: string, current: number): number | null => {
@@ -117,7 +123,7 @@ export default function HomeScreen() {
     <FlatList
       style={styles.screen}
       contentContainerStyle={styles.content}
-      data={items}
+      data={filteredItems}
       keyExtractor={(t) => String(t.id)}
       ListHeaderComponent={
         <View>
@@ -226,11 +232,26 @@ export default function HomeScreen() {
             <Text style={styles.primaryText}>+ Add income or expense</Text>
           </Pressable>
 
-          <Text style={styles.sectionHeading}>Latest</Text>
+          <View style={styles.sectionHeadingRow}>
+            <Text style={styles.sectionHeading}>Latest</Text>
+            <View style={styles.filterRow}>
+              {(['all', 'income', 'expense'] as const).map((f) => (
+                <Pressable
+                  key={f}
+                  onPress={() => setTypeFilter(f)}
+                  style={[styles.filterChip, typeFilter === f && styles.filterChipActive]}
+                >
+                  <Text style={[styles.filterChipText, typeFilter === f && styles.filterChipTextActive]}>
+                    {f === 'all' ? 'All' : f === 'income' ? 'Income' : 'Expense'}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
         </View>
       }
       ListEmptyComponent={
-        <Text style={styles.empty}>No entries this month. Tap + to add one.</Text>
+        <Text style={styles.empty}>No entries match this filter.</Text>
       }
       renderItem={({ item }) => <TransactionRow transaction={item} onDelete={confirmDelete} />}
       keyboardShouldPersistTaps="handled"
@@ -471,7 +492,19 @@ const styles = StyleSheet.create({
   },
   primaryText: { color: colors.onPrimary, fontWeight: '700', fontSize: 16 },
   pressed: { opacity: 0.7 },
-  sectionHeading: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, marginTop: 18, marginBottom: 8 },
+  sectionHeadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 18,
+    marginBottom: 8,
+  },
+  sectionHeading: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+  filterRow: { flexDirection: 'row', gap: 6 },
+  filterChip: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: colors.trackBg },
+  filterChipActive: { backgroundColor: colors.primary },
+  filterChipText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
+  filterChipTextActive: { color: colors.onPrimary },
   notifBanner: {
     backgroundColor: colors.trackBg,
     borderRadius: 14,
