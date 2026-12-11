@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import TextField from '../components/TextField';
 import FadeSlideIn from '../components/FadeSlideIn';
 import PasswordField from '../components/PasswordField';
@@ -55,11 +56,18 @@ export default function LoginScreen() {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.heroBand}>
+            <FadeSlideIn>
+              <Image source={require('../../assets/header-logo.png')} style={styles.logo} resizeMode="contain" />
+            </FadeSlideIn>
+          </View>
+
           <View style={styles.column}>
             <FadeSlideIn>
-              {/* TODO: replace with the real Nextenti logo once it's sent over */}
-              <Image source={require('../../assets/header-logo.png')} style={styles.logo} resizeMode="contain" />
-              <Text style={[styles.title, { fontFamily: titleFont }]}>Login</Text>
+              <Text style={[styles.title, { fontFamily: titleFont }]}>Welcome back 👋</Text>
+              <Text style={[styles.subtitle, { fontFamily: regularFont }]}>
+                Sign in to continue managing your money.
+              </Text>
             </FadeSlideIn>
 
             <FadeSlideIn delay={120}>
@@ -73,10 +81,17 @@ export default function LoginScreen() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   style={styles.input}
+                  leftIcon={<Ionicons name="mail-outline" size={18} color={colors.helperGrey} />}
                 />
               </View>
 
-              <PasswordField label="Password" value={password} onChangeText={setPassword} placeholder="Enter your password" />
+              <PasswordField
+                label="Password"
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Enter your password"
+                leftIcon={<Ionicons name="lock-closed-outline" size={18} color={colors.helperGrey} />}
+              />
 
               <View style={styles.forgotRow}>
                 <Text style={[styles.forgotText, { fontFamily: regularFont }]} onPress={() => router.push('/forgot')}>
@@ -84,13 +99,13 @@ export default function LoginScreen() {
                 </Text>
               </View>
 
-              <PrimaryButton label="Login" onPress={handleLogin} disabled={!canSubmit} loading={loading} variant="solid" />
+              <PrimaryButton label="Sign In" onPress={handleLogin} disabled={!canSubmit} loading={loading} variant="solid" />
 
               {error ? <Text style={[styles.errorText, { fontFamily: regularFont }]}>{error}</Text> : null}
 
               <View style={styles.footer}>
                 <Text style={[styles.footerText, { fontFamily: regularFont }]}>
-                  New to Expense Tracker?{' '}
+                  Don&apos;t have an account?{' '}
                   <Text style={styles.signupLink} onPress={() => router.replace('/signup')}>
                     Sign up
                   </Text>
@@ -126,10 +141,21 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  content: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 24, paddingTop: 32, paddingBottom: 24 },
-  column: { width: '100%', maxWidth: 420 },
-  logo: { width: 72, height: 72, alignSelf: 'center', marginBottom: 8 },
-  title: { fontSize: 28, color: colors.navy, textAlign: 'center', marginTop: 32, marginBottom: 8 },
+  content: { flexGrow: 1, alignItems: 'center', paddingBottom: 24 },
+  heroBand: {
+    width: '100%',
+    backgroundColor: colors.primary,
+    paddingTop: 36,
+    paddingBottom: 28,
+    alignItems: 'center',
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    marginBottom: 20,
+  },
+  column: { width: '100%', maxWidth: 420, paddingHorizontal: 24 },
+  logo: { width: 72, height: 72 },
+  title: { fontSize: 24, color: colors.textPrimary, marginBottom: 4 },
+  subtitle: { fontSize: 14, color: colors.textSecondary, marginBottom: 24 },
   fieldSpacer: { marginBottom: 6 },
   input: { height: 52, borderRadius: 8, paddingHorizontal: 16, fontSize: 16 },
   forgotRow: { alignItems: 'flex-end', marginTop: -6, marginBottom: 20 },

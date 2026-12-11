@@ -10,9 +10,10 @@ type Props = {
   onChangeText: (value: string) => void;
   error?: string | null;
   placeholder?: string;
+  leftIcon?: React.ReactNode;
 };
 
-export default function PasswordField({ label, value, onChangeText, error, placeholder }: Props) {
+export default function PasswordField({ label, value, onChangeText, error, placeholder, leftIcon }: Props) {
   const [visible, setVisible] = useState(false);
 
   return (
@@ -25,6 +26,7 @@ export default function PasswordField({ label, value, onChangeText, error, place
       secureTextEntry={!visible}
       autoCapitalize="none"
       autoCorrect={false}
+      leftIcon={leftIcon}
       rightElement={
         <Pressable onPress={() => setVisible((v) => !v)} hitSlop={8}>
           <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.helperGrey} />

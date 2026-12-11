@@ -7,9 +7,10 @@ type Props = TextInputProps & {
   helperText?: string;
   error?: string | null;
   rightElement?: React.ReactNode;
+  leftIcon?: React.ReactNode;
 };
 
-export default function TextField({ label, helperText, error, rightElement, style, ...rest }: Props) {
+export default function TextField({ label, helperText, error, rightElement, leftIcon, style, ...rest }: Props) {
   const mediumFont = useFontFamily('Poppins_500Medium');
   const regularFont = useFontFamily('Poppins_400Regular');
 
@@ -22,9 +23,16 @@ export default function TextField({ label, helperText, error, rightElement, styl
         ) : null}
       </View>
       <View style={styles.inputRow}>
+        {leftIcon ? <View style={styles.leftElement}>{leftIcon}</View> : null}
         <TextInput
           placeholderTextColor={colors.helperGrey}
-          style={[styles.input, { fontFamily: regularFont }, rightElement ? styles.inputWithRightElement : null, style]}
+          style={[
+            styles.input,
+            { fontFamily: regularFont },
+            rightElement ? styles.inputWithRightElement : null,
+            leftIcon ? styles.inputWithLeftElement : null,
+            style,
+          ]}
           {...rest}
         />
         {rightElement ? <View style={styles.rightElement}>{rightElement}</View> : null}
@@ -51,6 +59,8 @@ const styles = StyleSheet.create({
     color: colors.charcoal,
   },
   inputWithRightElement: { paddingRight: 38 },
+  inputWithLeftElement: { paddingLeft: 40 },
   rightElement: { position: 'absolute', right: 10 },
+  leftElement: { position: 'absolute', left: 12, zIndex: 1 },
   error: { fontSize: 12, color: colors.red, marginTop: 4 },
 });
