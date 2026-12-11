@@ -3,8 +3,10 @@ package com.expensetracker.api.rest.auth;
 import com.expensetracker.api.rest.auth.dto.GoogleAuthRequest;
 import com.expensetracker.api.rest.auth.dto.MessageResponse;
 import com.expensetracker.api.rest.auth.dto.TokenResponse;
+import com.expensetracker.common.util.RateLimiter;
 import com.expensetracker.core.service.auth.GoogleAuthResult;
 import com.expensetracker.core.service.auth.GoogleAuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -14,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
+
 /**
  * REST controller for Google sign-in.
  */
@@ -21,10 +25,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 public class GoogleAuthController {
 
-    private final GoogleAuthService googleAuthService;
+    private static final int MAX_ATTEMPTS_PER_WINDOW = 10;
+    private static final Duration WINDOW = Duration.ofMinutes(1);
 
-    public GoogleAuthController(GoogleAuthService googleAuthService) {
+    private final GoogleAuthService googleAuthService;
+    private final RateLimiter rateLimiter;
+
+    public GoogleAuthController(GoogleAuthService googleAuthService, RateLimiter rateLimiter) {
         this.googleAuthService = googleAuthService;
+        this.rateLimiter = rateLimiter;
     }
 
     /**
@@ -33,7 +42,13 @@ public class GoogleAuthController {
     @PostMapping(path = "/google",
             produces = MediaType.APPLICATION_JSON_VALUE,
             consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> google(@Valid @RequestBody GoogleAuthRequest request) {
+    public ResponseEntity<?> google(@Valid @RequestBody GoogleAuthRequest request, HttpServletRequest http) {
+        String forwarded = http.getHeader("X-Forwarded-For");
+        String client = forwarded != null && !forwarded.isBlank() ? forwarded.split(",")[0].trim() : http.getRemoteAddr();
+        if (!rateLimiter.allow("google:" + client, MAX_ATTEMPTS_PER_WINDOW, WINDOW)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(new MessageResponse("Too many attempts. Please try again later."));
+        }
         GoogleAuthResult result = googleAuthService.signIn(request.idToken());
 
         if (result.isNotConfigured()) {

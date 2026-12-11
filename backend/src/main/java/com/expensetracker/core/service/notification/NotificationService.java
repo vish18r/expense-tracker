@@ -32,6 +32,10 @@ public class NotificationService {
      *
      * @return true if a new notification was created
      */
+    public boolean exists(UUID userId, String dedupKey) {
+        return notificationRepository.existsByUserIdAndDedupKey(userId, dedupKey);
+    }
+
     public boolean createOnce(UUID userId, Type type, String title, String body, String actionType, String dedupKey) {
         if (notificationRepository.existsByUserIdAndDedupKey(userId, dedupKey)) {
             return false;

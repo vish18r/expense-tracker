@@ -97,6 +97,9 @@ public class NotificationRuleService {
     }
 
     private void dailyInsight(UUID userId) {
+        if (notificationService.exists(userId, "ai:" + TimeSupport.today())) {
+            return;
+        }
         InsightCard card = insightService.cards(userId).stream()
                 .filter(c -> !InsightService.EMPTY_KEY.equals(c.key()))
                 .findFirst().orElse(null);

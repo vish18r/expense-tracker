@@ -69,6 +69,9 @@ public class GoogleAuthService {
                     .build();
             userRepository.save(user);
         } else if (!user.isVerified()) {
+            // An unverified account may have been pre-registered by someone else with this email and their own
+            // password; drop that password so only the verified Google owner can use the account.
+            user.setPasswordHash(null);
             user.setVerified(true);
             userRepository.save(user);
         }

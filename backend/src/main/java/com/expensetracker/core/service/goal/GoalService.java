@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Savings goal CRUD plus contributions, scoped to one user. */
@@ -59,11 +60,12 @@ public class GoalService {
         return toResponse(goalRepository.save(goal));
     }
 
+    @Transactional
     public GoalResponse contribute(UUID userId, UUID goalId, ContributeRequest request) {
-        GoalEntity goal = findOwned(userId, goalId);
-        goal.setSavedAmount(goal.getSavedAmount().add(request.amount()));
-        goal.setUpdatedAt(Instant.now());
-        return toResponse(goalRepository.save(goal));
+        if (goalRepository.addToSaved(goalId, userId, request.amount(), Instant.now()) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Goal not found");
+        }
+        return toResponse(findOwned(userId, goalId));
     }
 
     public void delete(UUID userId, UUID goalId) {

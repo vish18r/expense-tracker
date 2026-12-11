@@ -13,8 +13,12 @@ import com.expensetracker.domain.entity.transaction.TransactionEntity;
 import com.expensetracker.domain.repository.transaction.TransactionRepository;
 import com.expensetracker.api.rest.transaction.dto.TransactionResponse;
 import com.expensetracker.common.util.FingerprintUtil;
+import com.expensetracker.common.util.TimeSupport;
+import com.expensetracker.core.service.notification.NotificationRuleService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -22,6 +26,7 @@ import org.springframework.data.domain.Sort;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
@@ -38,16 +43,20 @@ public class SyncService {
 
     private final CategoryRepository categoryRepository;
     private final TransactionRepository transactionRepository;
+    private final NotificationRuleService notificationRuleService;
 
     /**
-     * Creates the service with its repository dependencies.
+     * Creates the service with its dependencies.
      *
-     * @param categoryRepository    repository for persisted categories
-     * @param transactionRepository repository for persisted transactions
+     * @param categoryRepository      repository for persisted categories
+     * @param transactionRepository   repository for persisted transactions
+     * @param notificationRuleService rules that create notifications for newly saved transactions
      */
-    public SyncService(CategoryRepository categoryRepository, TransactionRepository transactionRepository) {
+    public SyncService(CategoryRepository categoryRepository, TransactionRepository transactionRepository,
+                       NotificationRuleService notificationRuleService) {
         this.categoryRepository = categoryRepository;
         this.transactionRepository = transactionRepository;
+        this.notificationRuleService = notificationRuleService;
     }
 
     /**
@@ -73,14 +82,17 @@ public class SyncService {
         int transactionApplied = 0;
         int transactionSkipped = 0;
         int transactionDuplicateSms = 0;
+        List<TransactionEntity> created = new ArrayList<>();
         for (TransactionSyncItem item : nullToEmpty(request.transactions())) {
-            ApplyOutcome outcome = applyTransaction(userId, item);
+            ApplyOutcome outcome = applyTransaction(userId, item, created);
             switch (outcome) {
                 case APPLIED -> transactionApplied++;
                 case CONFLICT_SKIPPED -> transactionSkipped++;
                 case DUPLICATE_SMS_SKIPPED -> transactionDuplicateSms++;
             }
         }
+
+        fireNotificationRules(created);
 
         return new SyncPushResponse(
                 categoryApplied + transactionApplied,
@@ -181,6 +193,21 @@ public class SyncService {
         return new SyncPullResponse(categoryItems, transactionItems, Instant.now(), hasMore ? lastCursor : null);
     }
 
+    private SyncPullResponse pullAll(UUID userId, Instant since) {
+        List<CategorySyncItem> categoryItems = categoryRepository.findByUserIdAndUpdatedAtAfter(userId, since).stream()
+                .map(c -> new CategorySyncItem(c.getId(), c.getName(), c.getType(), c.isDeleted(), c.getUpdatedAt()))
+                .toList();
+        List<TransactionSyncItem> transactionItems = transactionRepository.findByUserIdAndUpdatedAtAfter(userId, since).stream()
+                .map(t -> new TransactionSyncItem(
+                        t.getId(), t.getCategoryId(), t.getType(), t.getAmount(), t.getNote(), t.getPayment(),
+                        t.getTransactionDate(), t.isDeleted(), t.getUpdatedAt(),
+                        t.getReceiptData(), t.getReceiptMimeType(),
+                        null, null, null
+                ))
+                .toList();
+        return new SyncPullResponse(categoryItems, transactionItems, Instant.now(), null);
+    }
+
     private static String encode(Instant updatedAt, UUID id, char phase) {
         return Base64.getUrlEncoder().withoutPadding()
                 .encodeToString((updatedAt + "|" + id + "|" + phase).getBytes(StandardCharsets.UTF_8));
@@ -243,7 +270,7 @@ public class SyncService {
         DUPLICATE_SMS_SKIPPED
     }
 
-    private ApplyOutcome applyTransaction(UUID userId, TransactionSyncItem item) {
+    private ApplyOutcome applyTransaction(UUID userId, TransactionSyncItem item, List<TransactionEntity> created) {
         Optional<TransactionEntity> existing = item.id() != null
                 ? transactionRepository.findByIdAndUserId(item.id(), userId)
                 : Optional.empty();
@@ -299,7 +326,43 @@ public class SyncService {
             transaction.setSmsSender(item.smsSender());
         }
         transactionRepository.save(transaction);
+        created.add(transaction);
         return ApplyOutcome.APPLIED;
+    }
+
+    /**
+     * Fires the notification rules for newly created, recent transactions once the push has committed.
+     * Old rows (first-sync backfill) are skipped so a bulk push never floods the user with alerts, and
+     * a failure here is swallowed: notifications must never fail a sync.
+     */
+    private void fireNotificationRules(List<TransactionEntity> created) {
+        java.time.LocalDate cutoff = TimeSupport.today().minusDays(2);
+        List<TransactionEntity> recent = created.stream()
+                .filter(t -> t.getTransactionDate() != null && !t.getTransactionDate().isBefore(cutoff))
+                .toList();
+        if (recent.isEmpty()) {
+            return;
+        }
+        Runnable fire = () -> {
+            for (TransactionEntity t : recent) {
+                try {
+                    notificationRuleService.onTransactionSaved(t.getUserId(), t.getId(), t.getCategoryId(),
+                            t.getType(), t.getAmount(), t.getTransactionDate());
+                } catch (RuntimeException ignored) {
+                    // the sync itself already succeeded
+                }
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    fire.run();
+                }
+            });
+        } else {
+            fire.run();
+        }
     }
 
     /**
