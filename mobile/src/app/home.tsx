@@ -314,7 +314,7 @@ const TransactionRow = memo(function TransactionRow({
 }) {
   return (
     <Pressable
-      onPress={() => router.push({ pathname: '/add', params: { id: String(transaction.id) } })}
+      onPress={() => router.push({ pathname: '/transaction-details', params: { id: String(transaction.id) } })}
       onLongPress={() => onDelete(transaction)}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >

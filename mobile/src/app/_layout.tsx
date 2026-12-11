@@ -58,6 +58,7 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen name="add" options={{ title: 'Add entry', presentation: 'modal' }} />
+        <Stack.Screen name="transaction-details" options={{ headerShown: false }} />
         <Stack.Screen name="categories" options={{ title: 'Categories' }} />
         <Stack.Screen
           name="dashboard"
