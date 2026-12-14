@@ -1,6 +1,8 @@
 package com.expensetracker.domain.entity.user;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -64,4 +66,25 @@ public class UserEntity {
 
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean reminderEmailVerified;
+
+    /** Access level; self-registered and pre-existing users are USER, collection staff are created as STAFF by a super admin. */
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private UserRole role = UserRole.USER;
+
+    /** True until the user sets their own password (admin-created accounts and the seeded super admin). */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean mustChangePassword;
+
+    @Column(nullable = false, columnDefinition = "integer default 0")
+    private int failedLoginAttempts;
+
+    /** While in the future, logins are refused (lockout after repeated wrong passwords). */
+    private Instant lockedUntil;
+
+    /** A disabled account cannot log in and its existing tokens stop working. */
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean enabled = true;
 }

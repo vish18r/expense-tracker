@@ -126,6 +126,43 @@ public class MailService {
     }
 
     /**
+     * Sends the single confirmation that an account and its data were deleted. The message contains nothing else.
+     * Never throws and never logs the address: the deletion has already been committed and must not be undone by a
+     * mail problem.
+     *
+     * @param toEmail the account's old email address
+     */
+    public void sendAccountDeletedEmail(String toEmail) {
+        if (toEmail == null || toEmail.isBlank()) {
+            return;
+        }
+        if (!mailConfigured) {
+            log.info("Mail is not configured; skipping the account-deleted confirmation email.");
+            return;
+        }
+        String text = "Your Expense Tracker account and data were deleted.";
+        Map<String, Object> body = Map.of(
+                "sender", Map.of("email", fromAddress, "name", "Expense Tracker"),
+                "to", List.of(Map.of("email", toEmail)),
+                "subject", "Your Expense Tracker account was deleted",
+                "htmlContent", "<p>" + text + "</p>",
+                "textContent", text
+        );
+        try {
+            restClient.post()
+                    .uri(BREVO_SEND_URL)
+                    .header("api-key", apiKey)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .body(body)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RuntimeException e) {
+            log.warn("The account-deleted confirmation email could not be sent ({}).", e.getClass().getSimpleName());
+        }
+    }
+
+    /**
      * Sends the daily "log today's expenses" reminder email using the daily-reminder.html
      * template (plus a plain-text version), or logs it to the console if mail is not configured.
      *

@@ -3,6 +3,7 @@ package com.expensetracker.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -15,6 +16,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -46,7 +48,8 @@ public class SecurityConfig {
                                 "/api/auth/signup", "/api/auth/request-otp", "/api/auth/verify-otp",
                                 "/api/auth/register", "/api/auth/verify-email", "/api/auth/login",
                                 "/api/auth/forgot-password", "/api/auth/send-email-code", "/api/auth/confirm-email-code", "/api/auth/google",
-                                "/api/health"
+                                "/api/health",
+                                "/delete-account", "/delete-account.html"
                         ).permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
                         // Spring forwards ResponseStatusException (400/404/409...) to /error; without this the

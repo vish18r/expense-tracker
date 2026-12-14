@@ -86,4 +86,24 @@ public class JwtService {
             return Optional.empty();
         }
     }
+
+    /**
+     * Returns the issue time of a validly signed, unexpired token, so a token issued before the current
+     * account with that email existed (for example before a deleted account was created again) can be rejected.
+     *
+     * @param token the JWT to parse
+     * @return the issued-at instant, or empty if the token is invalid or has none
+     */
+    public Optional<Instant> parseIssuedAt(String token) {
+        try {
+            Claims claims = Jwts.parser()
+                    .verifyWith(signingKey)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+            return Optional.ofNullable(claims.getIssuedAt()).map(Date::toInstant);
+        } catch (JwtException | IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
 }

@@ -2,17 +2,23 @@ package com.expensetracker.config;
 
 
 import com.expensetracker.core.service.auth.JwtService;
+import com.expensetracker.domain.entity.user.UserEntity;
+import com.expensetracker.domain.repository.user.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,14 +29,17 @@ import java.util.Optional;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UserRepository userRepository;
 
     /**
-     * Creates the filter with its JWT validation dependency.
+     * Creates the filter with its dependencies.
      *
-     * @param jwtService service used to validate and parse JWTs
+     * @param jwtService     service used to validate and parse JWTs
+     * @param userRepository used to load the account's role and enabled flag
      */
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, UserRepository userRepository) {
         this.jwtService = jwtService;
+        this.userRepository = userRepository;
     }
 
     /**
@@ -54,12 +63,37 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             Optional<String> subject = jwtService.parseSubject(token);
 
             if (subject.isPresent() && SecurityContextHolder.getContext().getAuthentication() == null) {
-                var authentication = new UsernamePasswordAuthenticationToken(
-                        subject.get(), null, List.of());
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                // The role comes from the database on every request, and a disabled or deleted account is
+                // simply not authenticated, so disabling a user takes effect immediately for existing tokens.
+                Optional<UserEntity> user = userRepository.findByEmailIgnoreCase(subject.get());
+                // A validly signed token whose account no longer exists (deleted), or that was issued before the
+                // current account with that email was created (the email was registered again), gets a 401.
+                if (user.isEmpty() || issuedBeforeAccountExisted(token, user.get())) {
+                    rejectUnauthorized(response);
+                    return;
+                }
+                if (user.get().isEnabled()) {
+                    var authentication = new UsernamePasswordAuthenticationToken(
+                            subject.get(), null,
+                            List.of(new SimpleGrantedAuthority("ROLE_" + user.get().getRole().name())));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                }
             }
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private boolean issuedBeforeAccountExisted(String token, UserEntity user) {
+        Optional<Instant> issuedAt = jwtService.parseIssuedAt(token);
+        return issuedAt.isPresent() && user.getCreatedAt() != null
+                && issuedAt.get().isBefore(user.getCreatedAt().truncatedTo(ChronoUnit.SECONDS));
+    }
+
+    private static void rejectUnauthorized(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType("application/json");
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.getWriter().write("{\"message\":\"Your session is no longer valid. Please log in again.\"}");
     }
 }

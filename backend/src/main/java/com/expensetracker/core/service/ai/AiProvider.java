@@ -8,5 +8,9 @@ import java.util.UUID;
  */
 public interface AiProvider {
 
-    String reply(UUID userId, String message);
+    AiReply respond(UUID userId, String message);
+
+    default String reply(UUID userId, String message) {
+        return respond(userId, message).text();
+    }
 }

@@ -1,0 +1,11 @@
+package com.expensetracker.core.service.ai;
+
+public enum AiIntent {
+    TOTAL_SPENT, TOTAL_INCOME, REMAINING_BALANCE, CATEGORY_SPENT, TOP_CATEGORIES, LARGEST_TRANSACTION, SAVINGS,
+    COMPARE_PERIODS, PAYEE_SEARCH, BUDGET_STATUS, CAN_AFFORD, RECURRING, SAVING_TIPS, HELP, UNKNOWN,
+    GREETING, INTRODUCTION, THANKS, GOODBYE, SMALL_TALK;
+
+    public boolean isSmallTalk() {
+        return this == GREETING || this == INTRODUCTION || this == THANKS || this == GOODBYE || this == SMALL_TALK;
+    }
+}

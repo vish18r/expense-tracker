@@ -2,6 +2,7 @@ package com.expensetracker.domain.repository.user;
 
 
 import com.expensetracker.domain.entity.user.UserEntity;
+import com.expensetracker.domain.entity.user.UserRole;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -37,4 +38,8 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
      * @return matching users
      */
     List<UserEntity> findByEmailReminderTrueAndReminderEmailVerifiedTrue();
+
+    long countByRoleAndEnabledTrue(UserRole role);
+
+    boolean existsByRole(UserRole role);
 }

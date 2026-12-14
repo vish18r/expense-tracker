@@ -1,6 +1,7 @@
 package com.expensetracker.core.service.ai;
 
 import com.expensetracker.api.rest.ai.dto.AiChatResponse;
+import com.expensetracker.api.rest.ai.dto.AiPeriodInfo;
 import com.expensetracker.domain.entity.ai.AiMessageEntity;
 import com.expensetracker.domain.repository.ai.AiMessageRepository;
 import java.util.ArrayList;
@@ -29,9 +30,16 @@ public class AiService {
         String text = message.trim();
         aiMessageRepository.save(AiMessageEntity.builder()
                 .userId(userId).role(AiMessageEntity.Role.USER).content(text).build());
-        String reply = aiProvider.reply(userId, text);
-        return toResponse(aiMessageRepository.save(AiMessageEntity.builder()
-                .userId(userId).role(AiMessageEntity.Role.ASSISTANT).content(reply).build()));
+        AiReply reply = aiProvider.respond(userId, text);
+        AiMessageEntity saved = aiMessageRepository.save(AiMessageEntity.builder()
+                .userId(userId).role(AiMessageEntity.Role.ASSISTANT).content(reply.text()).build());
+        AiPeriodInfo period = reply.period() == null ? null : new AiPeriodInfo(reply.period().label(),
+                reply.period().allTime() ? null : reply.period().from(),
+                reply.period().allTime() ? null : reply.period().to());
+        return new AiChatResponse(saved.getId(), saved.getRole().name(), reply.text(), saved.getCreatedAt(),
+                reply.text(), reply.cards() == null || reply.cards().isEmpty() ? null : reply.cards(),
+                reply.suggestions(), reply.intent() == null ? null : reply.intent().name(), period,
+                reply.type().name());
     }
 
     /** The most recent {@code limit} messages, oldest first. */

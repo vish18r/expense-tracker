@@ -17,7 +17,11 @@ import com.expensetracker.api.rest.auth.dto.RequestOtpRequest;
 import com.expensetracker.api.rest.auth.dto.TokenResponse;
 import com.expensetracker.api.rest.auth.dto.VerifyEmailRequest;
 import com.expensetracker.api.rest.auth.dto.VerifyOtpRequest;
+import com.expensetracker.api.rest.auth.dto.ChangePasswordRequest;
+import com.expensetracker.common.util.ClientIp;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -179,13 +183,23 @@ public class PasswordAuthController {
     @PostMapping(path = "/login",
             produces = MediaType.APPLICATION_JSON_VALUE,
             consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
         logger.info("--Inside login method--");
 
-        LoginResult result = passwordAuthService.login(request.identifier(), request.password());
+        LoginResult result = passwordAuthService.login(request.identifier(), request.password(), ClientIp.of(httpRequest));
 
         if (result.isRateLimited()) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(new MessageResponse(messageUtil.get("common.rate.limited")));
+        }
+
+        if (result.isLocked()) {
+            return ResponseEntity.status(HttpStatus.LOCKED)
+                    .body(new MessageResponse(messageUtil.get("auth.account.locked")));
+        }
+
+        if (result.isDisabled()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(new MessageResponse(messageUtil.get("auth.account.disabled")));
         }
 
         if (result.isUnverified()) {
@@ -198,7 +212,36 @@ public class PasswordAuthController {
                     .body(new MessageResponse(messageUtil.get("auth.credentials.invalid")));
         }
 
-        return ResponseEntity.ok(new TokenResponse(result.token()));
+        return ResponseEntity.ok(new TokenResponse(result.token(), result.mustChangePassword(), result.role()));
+    }
+
+    /**
+     * Changes the signed-in user's password. Required on first login when {@code mustChangePassword} is true.
+     *
+     * @param request        the current and the new password
+     * @param authentication the request's authentication
+     * @param httpRequest    the HTTP request (for the audit log's client address)
+     * @return 200 when changed, 400 for a weak or unchanged password, 401 for a wrong current password
+     */
+    @PostMapping(path = "/change-password",
+            produces = MediaType.APPLICATION_JSON_VALUE,
+            consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<MessageResponse> changePassword(@Valid @RequestBody ChangePasswordRequest request,
+                                                          Authentication authentication,
+                                                          HttpServletRequest httpRequest) {
+        logger.info("--Inside changePassword method--");
+
+        var outcome = passwordAuthService.changePassword((String) authentication.getPrincipal(),
+                request.currentPassword(), request.newPassword(), ClientIp.of(httpRequest));
+        return switch (outcome) {
+            case CHANGED -> ResponseEntity.ok(new MessageResponse(messageUtil.get("auth.password.changed")));
+            case WRONG_CURRENT -> ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new MessageResponse(messageUtil.get("auth.password.current.invalid")));
+            case WEAK -> ResponseEntity.badRequest()
+                    .body(new MessageResponse(messageUtil.get("auth.password.weak")));
+            case SAME_AS_CURRENT -> ResponseEntity.badRequest()
+                    .body(new MessageResponse(messageUtil.get("auth.password.same")));
+        };
     }
 
     /**

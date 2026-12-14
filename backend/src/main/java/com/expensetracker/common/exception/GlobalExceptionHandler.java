@@ -44,6 +44,12 @@ public class GlobalExceptionHandler {
      * @param ex the mail delivery failure
      * @return 502 with a friendly message
      */
+    /** Delete-account refusals and failures: always a JSON {@code {"message": ...}} the app can show as it is. */
+    @ExceptionHandler(AccountDeletionException.class)
+    public ResponseEntity<MessageResponse> handleAccountDeletion(AccountDeletionException ex) {
+        return ResponseEntity.status(ex.status()).body(new MessageResponse(ex.getMessage()));
+    }
+
     @ExceptionHandler(MailDeliveryException.class)
     public ResponseEntity<MessageResponse> handleMailDeliveryFailure(MailDeliveryException ex) {
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(new MessageResponse(ex.getMessage()));

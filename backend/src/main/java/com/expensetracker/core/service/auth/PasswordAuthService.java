@@ -3,7 +3,9 @@ package com.expensetracker.core.service.auth;
 
 import com.expensetracker.domain.entity.auth.OtpCodeEntity;
 import com.expensetracker.domain.repository.auth.OtpCodeRepository;
+import com.expensetracker.common.util.PasswordRules;
 import com.expensetracker.common.util.RateLimiter;
+import com.expensetracker.core.service.audit.AuditService;
 import com.expensetracker.core.service.mail.MailService;
 import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.domain.repository.user.UserRepository;
@@ -26,6 +28,9 @@ import java.util.Optional;
 @Service
 public class PasswordAuthService {
 
+    private static final int MAX_FAILED_ATTEMPTS = 5;
+    private static final Duration LOCKOUT_DURATION = Duration.ofMinutes(15);
+    private static final int LOGIN_MAX_REQUESTS_PER_IP = 30;
     private static final int LOGIN_MAX_REQUESTS_PER_WINDOW = 10;
     private static final Duration LOGIN_REQUEST_WINDOW = Duration.ofMinutes(10);
     private static final int FORGOT_PASSWORD_MAX_REQUESTS_PER_WINDOW = 3;
@@ -41,6 +46,7 @@ public class PasswordAuthService {
     private final OtpService otpService;
     private final JwtService jwtService;
     private final RateLimiter rateLimiter;
+    private final AuditService auditService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -68,6 +74,7 @@ public class PasswordAuthService {
                                 OtpService otpService,
                                 JwtService jwtService,
                                 RateLimiter rateLimiter,
+                                AuditService auditService,
                                 @Value("${app.otp.expiration-minutes}") int otpExpirationMinutes,
                                 @Value("${app.otp.max-attempts}") int otpMaxAttempts,
                                 @Value("${app.otp.max-requests-per-window}") int registerMaxRequestsPerWindow,
@@ -78,6 +85,7 @@ public class PasswordAuthService {
         this.otpService = otpService;
         this.jwtService = jwtService;
         this.rateLimiter = rateLimiter;
+        this.auditService = auditService;
         this.otpExpirationMinutes = otpExpirationMinutes;
         this.otpMaxAttempts = otpMaxAttempts;
         this.registerMaxRequestsPerWindow = registerMaxRequestsPerWindow;
@@ -250,27 +258,109 @@ public class PasswordAuthService {
      *         an invalid-credentials result, or a rate-limited result
      */
     public LoginResult login(String identifier, String password) {
+        return login(identifier, password, null);
+    }
+
+    /**
+     * Authenticates a user and applies the account rules: a per-identifier and per-address rate limit, a 15-minute
+     * lockout after 5 wrong passwords in a row, and refusal of disabled accounts. Failures are written to the audit
+     * log (without the identifier or the password).
+     *
+     * @param identifier the email or mobile number to look up
+     * @param password   the submitted password
+     * @param ipAddress  the caller's address, for the rate limit and the audit log (may be null)
+     * @return the login outcome
+     */
+    public LoginResult login(String identifier, String password, String ipAddress) {
         String normalizedIdentifier = identifier.trim();
 
-        if (!rateLimiter.allow(normalizedIdentifier.toLowerCase(), LOGIN_MAX_REQUESTS_PER_WINDOW, LOGIN_REQUEST_WINDOW)) {
+        if (!rateLimiter.allow(normalizedIdentifier.toLowerCase(), LOGIN_MAX_REQUESTS_PER_WINDOW, LOGIN_REQUEST_WINDOW)
+                || (ipAddress != null
+                && !rateLimiter.allow("login-ip:" + ipAddress, LOGIN_MAX_REQUESTS_PER_IP, LOGIN_REQUEST_WINDOW))) {
             return LoginResult.rateLimited();
         }
 
         Optional<UserEntity> userOpt = findByIdentifier(normalizedIdentifier);
         if (userOpt.isEmpty()) {
+            auditService.recordIndependently(null, "LOGIN_FAILED", null, "unknown account", ipAddress);
             return LoginResult.invalidCredentials();
         }
 
         UserEntity user = userOpt.get();
+        Instant now = Instant.now();
+        if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
+            auditService.recordIndependently(user.getId(), "LOGIN_BLOCKED_LOCKED", user.getId(), "account locked", ipAddress);
+            return LoginResult.locked();
+        }
+
         if (user.getPasswordHash() == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
+            int attempts = user.getFailedLoginAttempts() + 1;
+            if (attempts >= MAX_FAILED_ATTEMPTS) {
+                user.setFailedLoginAttempts(0);
+                user.setLockedUntil(now.plus(LOCKOUT_DURATION));
+                userRepository.save(user);
+                auditService.recordIndependently(user.getId(), "ACCOUNT_LOCKED", user.getId(),
+                        "locked after repeated wrong passwords", ipAddress);
+                return LoginResult.locked();
+            }
+            user.setFailedLoginAttempts(attempts);
+            userRepository.save(user);
+            auditService.recordIndependently(user.getId(), "LOGIN_FAILED", user.getId(), "wrong password", ipAddress);
             return LoginResult.invalidCredentials();
+        }
+
+        if (!user.isEnabled()) {
+            auditService.recordIndependently(user.getId(), "LOGIN_BLOCKED_DISABLED", user.getId(), "account disabled", ipAddress);
+            return LoginResult.disabled();
+        }
+
+        if (user.getFailedLoginAttempts() != 0 || user.getLockedUntil() != null) {
+            user.setFailedLoginAttempts(0);
+            user.setLockedUntil(null);
+            userRepository.save(user);
         }
 
         if (!user.isVerified()) {
             return LoginResult.unverified();
         }
 
-        return LoginResult.success(jwtService.generateToken(user.getEmail()));
+        return LoginResult.success(jwtService.generateToken(user.getEmail()), user.isMustChangePassword(),
+                user.getRole().name());
+    }
+
+    /**
+     * Sets a new password for a signed-in user after checking the current one, and clears the
+     * "must change password" flag.
+     *
+     * @param email           the signed-in user's email
+     * @param currentPassword the password they are changing from
+     * @param newPassword     the new password (at least 10 characters with letters and numbers)
+     * @param ipAddress       the caller's address, for the audit log
+     * @return the outcome
+     */
+    @Transactional
+    public ChangePasswordOutcome changePassword(String email, String currentPassword, String newPassword, String ipAddress) {
+        UserEntity user = userRepository.findByEmailIgnoreCase(email).orElse(null);
+        if (user == null || user.getPasswordHash() == null
+                || !passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            return ChangePasswordOutcome.WRONG_CURRENT;
+        }
+        if (!PasswordRules.isValid(newPassword)) {
+            return ChangePasswordOutcome.WEAK;
+        }
+        if (passwordEncoder.matches(newPassword, user.getPasswordHash())) {
+            return ChangePasswordOutcome.SAME_AS_CURRENT;
+        }
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(false);
+        userRepository.save(user);
+        auditService.record(user.getId(), "PASSWORD_CHANGED", user.getId(), null, ipAddress);
+        return ChangePasswordOutcome.CHANGED;
+    }
+
+    /** Result of {@link #changePassword}. */
+    public enum ChangePasswordOutcome {
+        CHANGED, WRONG_CURRENT, WEAK, SAME_AS_CURRENT
     }
 
     /**

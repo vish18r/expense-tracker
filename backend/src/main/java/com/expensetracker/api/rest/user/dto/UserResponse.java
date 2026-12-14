@@ -9,7 +9,7 @@ import java.util.UUID;
  */
 public record UserResponse(
         UUID id, String email, String firstName, String lastName, String phoneNumber,
-        Instant createdAt, boolean verified
+        Instant createdAt, boolean verified, String role, boolean mustChangePassword
 ) {
 
     /**
@@ -21,7 +21,8 @@ public record UserResponse(
     public static UserResponse from(UserEntity user) {
         return new UserResponse(
                 user.getId(), user.getEmail(), user.getFirstName(), user.getLastName(),
-                user.getPhoneNumber(), user.getCreatedAt(), user.isVerified()
+                user.getPhoneNumber(), user.getCreatedAt(), user.isVerified(),
+                user.getRole().name(), user.isMustChangePassword()
         );
     }
 }

@@ -1,44 +1,45 @@
 package com.expensetracker.core.service.auth;
 
 /**
- * Outcome of a login attempt.
+ * Outcome of a password login attempt.
+ *
+ * @param success            true when the credentials were accepted
+ * @param token              the JWT on success, otherwise null
+ * @param isUnverified       the password was right but the email is not verified yet
+ * @param isRateLimited      too many attempts for this identifier or address
+ * @param isLocked           the account is temporarily locked after repeated wrong passwords
+ * @param isDisabled         the account was disabled by an administrator
+ * @param mustChangePassword the user must set a new password before anything else (success only)
+ * @param role               the account's role name (success only)
  */
-public record LoginResult(boolean success, String token, boolean isUnverified, boolean isRateLimited) {
+public record LoginResult(boolean success, String token, boolean isUnverified, boolean isRateLimited,
+                          boolean isLocked, boolean isDisabled, boolean mustChangePassword, String role) {
 
-    /**
-     * Builds a result representing a successful login.
-     *
-     * @param token the issued JWT
-     * @return a successful result carrying the token
-     */
     public static LoginResult success(String token) {
-        return new LoginResult(true, token, false, false);
+        return new LoginResult(true, token, false, false, false, false, false, null);
     }
 
-    /**
-     * Builds a result representing invalid credentials (unknown identifier or wrong password).
-     *
-     * @return a failed, non-unverified result
-     */
+    public static LoginResult success(String token, boolean mustChangePassword, String role) {
+        return new LoginResult(true, token, false, false, false, false, mustChangePassword, role);
+    }
+
     public static LoginResult invalidCredentials() {
-        return new LoginResult(false, null, false, false);
+        return new LoginResult(false, null, false, false, false, false, false, null);
     }
 
-    /**
-     * Builds a result representing a login rejected because the account is not yet verified.
-     *
-     * @return a failed, unverified result
-     */
     public static LoginResult unverified() {
-        return new LoginResult(false, null, true, false);
+        return new LoginResult(false, null, true, false, false, false, false, null);
     }
 
-    /**
-     * Builds a result representing a login attempt blocked by rate limiting.
-     *
-     * @return a rate-limited result
-     */
     public static LoginResult rateLimited() {
-        return new LoginResult(false, null, false, true);
+        return new LoginResult(false, null, false, true, false, false, false, null);
+    }
+
+    public static LoginResult locked() {
+        return new LoginResult(false, null, false, false, true, false, false, null);
+    }
+
+    public static LoginResult disabled() {
+        return new LoginResult(false, null, false, false, false, true, false, null);
     }
 }

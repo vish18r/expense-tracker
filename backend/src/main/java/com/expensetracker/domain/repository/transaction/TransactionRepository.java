@@ -244,4 +244,31 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
             + "ORDER BY t.amount DESC")
     List<Object[]> findRecurringExpenses(@Param("userId") UUID userId, @Param("from") LocalDate from,
                                          @Param("minMonths") long minMonths, Pageable pageable);
+
+    /** The largest transactions of a type in a date range (use a page of size 1 for the single largest). */
+    @Query("SELECT t FROM TransactionEntity t WHERE t.userId = :userId AND t.deleted = false AND t.type = :type "
+            + "AND t.transactionDate >= :from AND t.transactionDate <= :to "
+            + "ORDER BY t.amount DESC, t.transactionDate DESC")
+    List<TransactionEntity> findLargest(@Param("userId") UUID userId, @Param("type") String type,
+                                        @Param("from") LocalDate from, @Param("to") LocalDate to, Pageable pageable);
+
+    /** Total and count of one user's expenses whose note matches a LIKE pattern: {@code [sum, count]}. */
+    @Query("SELECT COALESCE(SUM(t.amount), 0), COUNT(t) FROM TransactionEntity t WHERE t.userId = :userId "
+            + "AND t.deleted = false AND t.type = 'expense' AND t.transactionDate >= :from "
+            + "AND t.transactionDate <= :to AND LOWER(t.note) LIKE :pattern ESCAPE '\\'")
+    List<Object[]> sumExpenseByNote(@Param("userId") UUID userId, @Param("pattern") String pattern,
+                                    @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** Distinct lower-cased notes (payee names), most recently used first. Bounded by the page size. */
+    @Query("SELECT LOWER(TRIM(t.note)) FROM TransactionEntity t WHERE t.userId = :userId AND t.deleted = false "
+            + "AND t.note IS NOT NULL AND LENGTH(TRIM(t.note)) > 0 "
+            + "GROUP BY LOWER(TRIM(t.note)) ORDER BY MAX(t.transactionDate) DESC")
+    List<String> findRecentPayeeNotes(@Param("userId") UUID userId, Pageable pageable);
+
+    /** Per-note, per-month average expense: {@code [note, year, month, avgAmount]}, for spotting subscriptions. */
+    @Query("SELECT LOWER(TRIM(t.note)), YEAR(t.transactionDate), MONTH(t.transactionDate), AVG(t.amount) "
+            + "FROM TransactionEntity t WHERE t.userId = :userId AND t.deleted = false AND t.type = 'expense' "
+            + "AND t.note IS NOT NULL AND LENGTH(TRIM(t.note)) > 0 AND t.transactionDate >= :from "
+            + "GROUP BY LOWER(TRIM(t.note)), YEAR(t.transactionDate), MONTH(t.transactionDate)")
+    List<Object[]> monthlyAmountsByNote(@Param("userId") UUID userId, @Param("from") LocalDate from);
 }
