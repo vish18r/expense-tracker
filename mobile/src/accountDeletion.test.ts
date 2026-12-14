@@ -14,15 +14,9 @@ import {
   type WipeSteps,
 } from './accountDeletion';
 
-test('the delete button stays disabled until DELETE is typed exactly and a password is present', () => {
-  assert.equal(canDeleteAccount('', ''), false);
-  assert.equal(canDeleteAccount('secret', ''), false);
-  assert.equal(canDeleteAccount('', 'DELETE'), false);
-  assert.equal(canDeleteAccount('secret', 'delete'), false);
-  assert.equal(canDeleteAccount('secret', 'Delete'), false);
-  assert.equal(canDeleteAccount('secret', 'DELETE '), false);
-  assert.equal(canDeleteAccount('secret', 'DELET'), false);
-  assert.equal(canDeleteAccount('secret', 'DELETE'), true);
+test('the delete button is enabled only once a password has been entered', () => {
+  assert.equal(canDeleteAccount(''), false);
+  assert.equal(canDeleteAccount('secret'), true);
 });
 
 function fakes(outcome: DeleteOutcome, online = true) {

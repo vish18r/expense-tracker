@@ -3,9 +3,9 @@
 
 export const CONFIRM_WORD = 'DELETE';
 
-/** The button is enabled only with a non-empty password and the exact, case-sensitive word DELETE. */
-export function canDeleteAccount(password: string, typed: string): boolean {
-  return password.length > 0 && typed === CONFIRM_WORD;
+/** The button is enabled once a password has been entered (the password is the confirmation). */
+export function canDeleteAccount(password: string): boolean {
+  return password.length > 0;
 }
 
 export const OFFLINE_MESSAGE = 'Connect to the internet to delete your account.';

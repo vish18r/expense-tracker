@@ -4,11 +4,10 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import PasswordField from '../components/PasswordField';
-import TextField from '../components/TextField';
 import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
 import { colors } from '../theme/colors';
-import { CONFIRM_WORD, canDeleteAccount, runAccountDeletion } from '../accountDeletion';
+import { canDeleteAccount, runAccountDeletion } from '../accountDeletion';
 import { realDeleteFlowDeps } from '../accountWipe';
 import { fetchBackupJson } from '../api/account';
 
@@ -24,13 +23,12 @@ const BACKUP_FILE = () => `${FileSystem.cacheDirectory}expense-tracker-backup.js
 
 export default function DeleteAccountScreen() {
   const [password, setPassword] = useState('');
-  const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [backingUp, setBackingUp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryable, setRetryable] = useState(false);
 
-  const enabled = canDeleteAccount(password, typed) && !busy;
+  const enabled = canDeleteAccount(password) && !busy;
 
   const downloadData = useCallback(async () => {
     setBackingUp(true);
@@ -49,7 +47,7 @@ export default function DeleteAccountScreen() {
   }, []);
 
   const submit = useCallback(async () => {
-    if (!canDeleteAccount(password, typed)) return;
+    if (!canDeleteAccount(password)) return;
     setBusy(true);
     setError(null);
     setRetryable(false);
@@ -66,7 +64,7 @@ export default function DeleteAccountScreen() {
     } finally {
       setBusy(false);
     }
-  }, [password, typed]);
+  }, [password]);
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -108,14 +106,6 @@ export default function DeleteAccountScreen() {
           value={password}
           onChangeText={setPassword}
           placeholder="Enter your current password"
-        />
-        <TextField
-          label={`Type ${CONFIRM_WORD} to confirm`}
-          value={typed}
-          onChangeText={setTyped}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          placeholder={CONFIRM_WORD}
         />
 
         {error ? (
