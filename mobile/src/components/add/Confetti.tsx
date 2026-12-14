@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { colors } from '../../theme/colors';
 
-const COLORS = ['#1F6FEB', '#5B9BFF', '#1A9E5C', '#F5A623', '#E0472E', '#8E7CF0'];
+const COLORS = [colors.primary, colors.income, colors.warning, colors.expense, colors.primaryLight];
 const DURATION_MS = 1500;
 
 type PieceSpec = { angle: number; distance: number; size: number; color: string; spin: number; delay: number; round: boolean };

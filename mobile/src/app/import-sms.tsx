@@ -7,6 +7,7 @@ import { parseSms, type ParsedSmsTransaction } from '../smsParser';
 import { filterNewSmsCandidates } from '../smsImportDedup';
 import { formatMoney } from '../format';
 import { formatScanSummary, scanTodaySms } from '../smsScanToday';
+import { colors } from '../theme/colors';
 
 export default function ImportSmsScreen() {
   const [loading, setLoading] = useState(false);
@@ -135,7 +136,7 @@ export default function ImportSmsScreen() {
                   <Text style={styles.rowTitle}>{item.merchant}</Text>
                   <Text style={styles.rowMeta}>{item.date} · {item.type === 'expense' ? 'Paid' : 'Received'}</Text>
                 </View>
-                <Text style={[styles.rowAmount, { color: item.type === 'income' ? '#1a7f37' : '#cf222e' }]}>
+                <Text style={[styles.rowAmount, { color: item.type === 'income' ? colors.income : colors.expense }]}>
                   {item.type === 'income' ? '+' : '-'}{formatMoney(item.amount)}
                 </Text>
               </Pressable>
@@ -157,32 +158,32 @@ export default function ImportSmsScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f6f8fa' },
+  screen: { flex: 1, backgroundColor: colors.background },
   intro: { padding: 20 },
-  introText: { fontSize: 14, color: '#57606a', marginBottom: 20, lineHeight: 20 },
+  introText: { fontSize: 14, color: colors.textSecondary, marginBottom: 20, lineHeight: 20 },
   list: { padding: 16 },
-  headerText: { fontSize: 13, color: '#57606a', marginBottom: 12 },
+  headerText: { fontSize: 13, color: colors.textSecondary, marginBottom: 12 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.white,
     borderRadius: 10,
     padding: 12,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#d0d7de',
+    borderColor: colors.border,
   },
-  rowSelected: { borderColor: '#1f6feb', backgroundColor: '#eef4ff' },
-  rowTitle: { fontSize: 15, fontWeight: '600', color: '#111' },
-  rowMeta: { fontSize: 12, color: '#57606a', marginTop: 2 },
+  rowSelected: { borderColor: colors.primaryButton, backgroundColor: colors.primaryPale },
+  rowTitle: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
+  rowMeta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   rowAmount: { fontSize: 15, fontWeight: '700', marginLeft: 8 },
   primaryBtn: {
-    backgroundColor: '#1f6feb',
+    backgroundColor: colors.primaryButton,
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 12,
   },
-  primaryText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-  secondaryBtn: { backgroundColor: '#57606a' },
+  primaryText: { color: colors.white, fontWeight: '700', fontSize: 16 },
+  secondaryBtn: { backgroundColor: colors.textSecondary },
 });

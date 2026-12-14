@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isLoggedIn } from '../../api/client';
 import { fetchInsights, localInsights, type InsightsData, type InsightType } from '../../api/insights';
 import { syncNow } from '../../sync';
+import { getSyncSnapshot } from '../../syncStatus';
 import LineChart from '../../components/insights/LineChart';
 import SegmentedControl from '../../components/insights/SegmentedControl';
 import RangeChips from '../../components/insights/RangeChips';
@@ -16,6 +17,7 @@ import AnimatedNumber from '../../ui/AnimatedNumber';
 import PressableScale from '../../ui/PressableScale';
 import Skeleton from '../../ui/Skeleton';
 import Stagger from '../../ui/Stagger';
+import HeaderGradient from '../../ui/HeaderGradient';
 import type { InsightRange } from '../../utils/chartBuckets';
 
 const RANGE_TITLE: Record<InsightRange, string> = {
@@ -26,11 +28,17 @@ const RANGE_TITLE: Record<InsightRange, string> = {
   ALL: 'All time',
 };
 
-/** Syncs local changes first (so the server sees deletes/edits), then asks the server; null when offline or failing. */
+/**
+ * Syncs local changes first, then asks the server -- but only trusts the server's numbers when the sync
+ * fully succeeded and nothing is waiting. Otherwise the server is missing local edits/deletes, so the
+ * on-device numbers (the source of truth) are kept. Returns null in that case.
+ */
 async function fetchFresh(t: InsightType, r: InsightRange): Promise<InsightsData | null> {
   try {
     if (!(await isLoggedIn())) return null;
     await syncNow().catch(() => {});
+    const snap = getSyncSnapshot();
+    if (snap.state !== 'synced' || snap.pendingCount > 0) return null;
     return await fetchInsights(t, r);
   } catch {
     return null;
@@ -66,11 +74,13 @@ export default function InsightsScreen() {
     setRefreshing(false);
   };
 
-  const accent = type === 'EXPENSE' ? colors.primary : colors.incomeGreen;
+  const accent = colors.primary;
   const isOffline = data?.source === 'local';
+  const pending = getSyncSnapshot().pendingCount;
 
   return (
     <View style={styles.screen}>
+      <HeaderGradient />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Text style={styles.title} accessibilityRole="header">Insights</Text>
         <PressableScale
@@ -111,7 +121,7 @@ export default function InsightsScreen() {
           ) : (
             <Skeleton width={180} height={40} radius={10} />
           )}
-          {isOffline ? <Text style={styles.offline}>Offline — showing data stored on this phone</Text> : null}
+          {isOffline ? <Text style={styles.offline}>{pending > 0 ? `Showing data stored on this phone (${pending} change${pending > 1 ? 's' : ''} not synced yet)` : 'Offline — showing data stored on this phone'}</Text> : null}
         </Stagger>
 
         <Stagger index={2} style={styles.chartCard}>

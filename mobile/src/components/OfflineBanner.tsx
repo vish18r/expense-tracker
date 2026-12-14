@@ -1,26 +1,59 @@
-import { StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { router } from 'expo-router';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { clearToken } from '../api/client';
 import { useSyncStatus } from '../useSyncStatus';
+import { colors } from '../theme/colors';
 
-/** Shows "Offline, N changes waiting" when there are unsynced local changes and the server can't be reached. */
+const plural = (n: number) => `change${n === 1 ? '' : 's'}`;
+
+/**
+ * Banner for unsynced local changes. It only says "Offline" when the last request never got an HTTP
+ * answer; a server error or a rejected login gets its own wording, so it never calls a reachable
+ * server "offline".
+ */
 export default function OfflineBanner() {
-  const { state, pendingCount } = useSyncStatus();
+  const { state, pendingCount, reason } = useSyncStatus();
   const insets = useSafeAreaInsets();
-  if (pendingCount === 0 || (state !== 'offline' && state !== 'error')) return null;
-  return (
+
+  let text: string | null = null;
+  if (state === 'auth') text = 'Session expired. Tap to log in again';
+  else if (pendingCount > 0 && state === 'offline') text = `Offline, ${pendingCount} ${plural(pendingCount)} waiting`;
+  else if (pendingCount > 0 && state === 'error') {
+    text = `Sync problem${reason ? ` (${reason})` : ''}, ${pendingCount} ${plural(pendingCount)} waiting`;
+  }
+  if (!text) return null;
+
+  const body = (
     <Animated.View
       entering={FadeInUp.duration(250)}
       exiting={FadeOutUp.duration(200)}
       style={[styles.banner, { paddingTop: insets.top + 6 }]}
       accessibilityRole="alert"
     >
-      <Text style={styles.text}>{`Offline, ${pendingCount} change${pendingCount === 1 ? '' : 's'} waiting`}</Text>
+      <Text style={styles.text}>{text}</Text>
     </Animated.View>
   );
+
+  if (state === 'auth') {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Session expired. Log in again"
+        onPress={async () => {
+          await clearToken();
+          router.replace('/login');
+        }}
+      >
+        {body}
+      </Pressable>
+    );
+  }
+  return body;
 }
 
 const styles = StyleSheet.create({
-  banner: { backgroundColor: '#3A3A3A', paddingBottom: 6, paddingHorizontal: 12, alignItems: 'center' },
-  text: { color: '#fff', fontSize: 12, fontWeight: '600' },
+  banner: { backgroundColor: colors.cardDarkSoft, paddingBottom: 6, paddingHorizontal: 12, alignItems: 'center', minHeight: 44, justifyContent: 'center' },
+  text: { color: colors.white, fontSize: 12, fontWeight: '600' },
 });

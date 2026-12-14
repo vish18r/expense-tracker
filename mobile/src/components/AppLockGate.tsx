@@ -4,6 +4,7 @@ import { usePathname } from 'expo-router';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { getBiometricLock } from '../api/profile';
 import { isLoggedIn } from '../api/client';
+import { colors } from '../theme/colors';
 
 const GRACE_MS = 30_000;
 const PUBLIC_PATHS = ['/onboarding', '/login', '/signup', '/verify', '/forgot'];
@@ -86,13 +87,13 @@ export default function AppLockGate() {
 const styles = StyleSheet.create({
   cover: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: '#fff',
+    backgroundColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,
     elevation: 1000,
   },
-  title: { fontSize: 20, fontWeight: '600', color: '#111', marginBottom: 24 },
-  button: { backgroundColor: '#1F6FEB', paddingHorizontal: 32, paddingVertical: 12, borderRadius: 10 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  title: { fontSize: 20, fontWeight: '600', color: colors.textPrimary, marginBottom: 24 },
+  button: { backgroundColor: colors.primaryButton, paddingHorizontal: 32, paddingVertical: 12, borderRadius: 10 },
+  buttonText: { color: colors.white, fontSize: 16, fontWeight: '600' },
 });

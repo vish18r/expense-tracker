@@ -39,7 +39,7 @@ export default function WeekSpendCard({ days, lastWeekTotal }: Props) {
         <View style={{ flex: 1 }}>
           <Text style={styles.total} numberOfLines={1} adjustsFontSizeToFit>{formatMoney(total)}</Text>
           {pill ? (
-            <View style={[styles.pill, { backgroundColor: pill.good ? '#E3F6EA' : '#FDE8E4' }]}>
+            <View style={[styles.pill, { backgroundColor: pill.good ? colors.incomePale : colors.expensePale }]}>
               <Text style={[styles.pillText, { color: pill.good ? colors.incomeGreen : colors.expenseRed }]}>{pill.text}</Text>
             </View>
           ) : null}

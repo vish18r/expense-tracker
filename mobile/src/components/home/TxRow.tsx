@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import type { Transaction } from '../../db';
 import { formatMoney } from '../../format';
-import { categoryIcon } from '../../categoryIcons';
+import CategoryGlyph from '../../ui/CategoryGlyph';
 import { colors } from '../../theme/colors';
 import PressableScale from '../../ui/PressableScale';
 import { categoryColor } from './categoryColor';
@@ -27,7 +27,7 @@ function TxRow({ transaction: t, showDate = true, onLongPress }: Props) {
       style={styles.row}
     >
       <View style={[styles.circle, { backgroundColor: categoryColor(t.category) }]}>
-        <Text style={styles.icon}>{categoryIcon(t.category)}</Text>
+        <CategoryGlyph name={t.category} size={20} />
       </View>
       <View style={styles.mid}>
         <Text

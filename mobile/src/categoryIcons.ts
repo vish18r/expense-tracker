@@ -1,17 +1,21 @@
-/** Emoji shown for each default category, used across Home and Add-entry screens. */
-export const CATEGORY_ICONS: Record<string, string> = {
-  Food: '🍔',
-  Travel: '🚗',
-  Bills: '🧾',
-  Shopping: '🛍️',
-  Health: '🩺',
-  Entertainment: '🎬',
-  Salary: '💼',
-  Business: '📈',
-  Gift: '🎁',
-  Other: '💳',
+import type { Ionicons } from '@expo/vector-icons';
+
+type GlyphName = keyof typeof Ionicons.glyphMap;
+
+/** One monochrome icon per default category; custom categories fall back to a card icon. */
+const CATEGORY_GLYPHS: Record<string, GlyphName> = {
+  Food: 'restaurant',
+  Travel: 'car',
+  Bills: 'receipt',
+  Shopping: 'bag',
+  Health: 'medkit',
+  Entertainment: 'film',
+  Salary: 'briefcase',
+  Business: 'trending-up',
+  Gift: 'gift',
+  Other: 'card',
 };
 
-export function categoryIcon(name: string): string {
-  return CATEGORY_ICONS[name] ?? '💳';
+export function categoryGlyphName(name: string): GlyphName {
+  return CATEGORY_GLYPHS[name] ?? 'card';
 }

@@ -30,7 +30,7 @@ export default function RangeChips({ value, onChange }: { value: InsightRange; o
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: colors.trackBg, borderRadius: 24, padding: 4 },
   chip: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
-  chipActive: { backgroundColor: colors.primary },
+  chipActive: { backgroundColor: colors.primaryButton },
   text: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
   textActive: { color: colors.onPrimary },
 });

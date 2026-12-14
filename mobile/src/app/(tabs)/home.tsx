@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
 import { Alert, FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,6 +22,7 @@ import { dismissReminderForToday, isReminderDismissedToday } from '../../reminde
 import ReminderBanner from '../../components/ReminderBanner';
 import QuickEntryBar from '../../components/QuickEntryBar';
 import HomeHeader from '../../components/home/HomeHeader';
+import SideMenu from '../../components/SideMenu';
 import BalanceCard from '../../components/home/BalanceCard';
 import WeekSpendCard from '../../components/home/WeekSpendCard';
 import BudgetCard from '../../components/home/BudgetCard';
@@ -68,6 +70,7 @@ export default function HomeScreen() {
   const [budget, setBudget] = useState<BudgetStatus | null>(null);
   const [initials, setInitials] = useState('');
   const [unread, setUnread] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [pendingNotifications, setPendingNotifications] = useState(0);
   const [showReminderBanner, setShowReminderBanner] = useState(false);
   const [monthPickerVisible, setMonthPickerVisible] = useState(false);
@@ -153,8 +156,9 @@ export default function HomeScreen() {
 
   const header = (
     <View>
+      <StatusBar style="light" />
       <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.band}>
-        <HomeHeader initials={initials} unread={unread} pending={pendingNotifications} />
+        <HomeHeader initials={initials} unread={unread} pending={pendingNotifications} onMenu={() => setMenuOpen(true)} />
         <SyncStatusLabel />
         {loading ? (
           <Skeleton height={170} radius={24} style={{ marginTop: 16 }} />
@@ -301,6 +305,7 @@ export default function HomeScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+      <SideMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </>
   );
 }
@@ -330,7 +335,7 @@ const styles = StyleSheet.create({
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 4 },
   seeAllText: { fontSize: 13, fontWeight: '600', color: colors.primary },
   empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center', padding: 24 },
+  modalBackdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', alignItems: 'center', padding: 24 },
   monthPickerCard: { backgroundColor: colors.cardBg, borderRadius: 16, width: '100%', maxHeight: '70%', paddingVertical: 8 },
   monthOption: { paddingHorizontal: 20, paddingVertical: 14, minHeight: 48 },
   monthOptionActive: { backgroundColor: colors.trackBg },

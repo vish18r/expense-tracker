@@ -4,7 +4,7 @@ import PressableScale from '../../ui/PressableScale';
 import { formatMoney } from '../../format';
 import { colors } from '../../theme/colors';
 import type { BudgetStatus } from '../../api/budgets';
-import { categoryIcon } from '../../categoryIcons';
+
 
 export default function BudgetCard({ budget }: { budget: BudgetStatus }) {
   const pct = Math.min(100, Math.max(0, budget.percentUsed));
@@ -13,7 +13,7 @@ export default function BudgetCard({ budget }: { budget: BudgetStatus }) {
   return (
     <PressableScale accessibilityRole="button" onPress={() => router.push('/budget-planner')} style={styles.card} accessibilityLabel={`${budget.category} budget ${Math.round(budget.percentUsed)} percent used. Open budget planner`}>
       <View style={styles.top}>
-        <Text style={styles.title}>{categoryIcon(budget.category)} {budget.category} budget</Text>
+        <Text style={styles.title}>{budget.category} budget</Text>
         <Text style={[styles.pct, { color: tint }]}>{Math.round(budget.percentUsed)}%</Text>
       </View>
       <View style={styles.track}>

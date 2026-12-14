@@ -56,7 +56,7 @@ export default function RenamePayeeHost() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 24 },
   card: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 20 },
   title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
   sub: { fontSize: 12, color: colors.textSecondary, marginTop: 4, marginBottom: 12 },

@@ -8,6 +8,7 @@ import PressableScale from '../ui/PressableScale';
 import Stagger from '../ui/Stagger';
 import { haptic } from '../ui/motion';
 import OfflineBanner from '../components/OfflineBanner';
+import HeaderGradient from '../ui/HeaderGradient';
 import {
   fetchNotifications,
   loadCachedNotifications,
@@ -25,10 +26,10 @@ const FILTERS: { key: NotificationFilter; label: string }[] = [
 ];
 
 const STYLE_BY_TYPE = {
-  ALERT: { icon: 'warning-outline', fg: '#92400E', bg: '#FEF3C7' },
-  PAYMENT: { icon: 'wallet-outline', fg: '#166534', bg: '#DCFCE7' },
-  BILL: { icon: 'flash-outline', fg: '#991B1B', bg: '#FEE2E2' },
-  AI_INSIGHT: { icon: 'sparkles-outline', fg: colors.primary, bg: '#1F6FEB22' },
+  ALERT: { icon: 'warning-outline', fg: colors.primary, bg: colors.tint },
+  PAYMENT: { icon: 'wallet-outline', fg: colors.primary, bg: colors.tint },
+  BILL: { icon: 'flash-outline', fg: colors.primary, bg: colors.tint },
+  AI_INSIGHT: { icon: 'sparkles-outline', fg: colors.primary, bg: colors.tint },
 } as const;
 
 function timeLabel(iso: string): string {
@@ -96,6 +97,7 @@ export default function NotificationsScreen() {
 
   return (
     <View style={styles.screen}>
+      <HeaderGradient />
       <OfflineBanner />
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.iconBtn}>
@@ -158,16 +160,16 @@ function Card({ n, index, onRead }: { n: AppNotification; index: number; onRead:
         onPress={() => onRead(n)}
         style={[styles.card, dark && styles.cardDark]}
       >
-        <View style={[styles.iconWrap, { backgroundColor: dark ? '#2B2B2B' : s.bg }]}>
-          <Ionicons name={s.icon as keyof typeof Ionicons.glyphMap} size={20} color={dark ? '#5B9BFF' : s.fg} />
+        <View style={[styles.iconWrap, { backgroundColor: dark ? colors.inkSoft : s.bg }]}>
+          <Ionicons name={s.icon as keyof typeof Ionicons.glyphMap} size={20} color={dark ? colors.primaryLight : s.fg} />
         </View>
         <View style={{ flex: 1 }}>
           <View style={styles.cardTop}>
-            <Text style={[styles.cardTitle, dark && { color: '#fff' }]} numberOfLines={1}>{dark ? 'Expense Tracker AI Insight' : n.title}</Text>
-            <Text style={[styles.time, dark && { color: '#9AA0A6' }]}>{timeLabel(n.createdAt)}</Text>
+            <Text style={[styles.cardTitle, dark && { color: colors.white }]} numberOfLines={1}>{dark ? 'Expense Tracker AI Insight' : n.title}</Text>
+            <Text style={[styles.time, dark && { color: colors.textOnDarkMuted }]}>{timeLabel(n.createdAt)}</Text>
             {!n.isRead ? <View style={styles.dot} accessibilityLabel="Unread" /> : null}
           </View>
-          <Text style={[styles.cardBody, dark && { color: '#D1D5DB' }]}>{dark && n.title ? `${n.title}. ${n.body}` : n.body}</Text>
+          <Text style={[styles.cardBody, dark && { color: colors.textOnDarkMuted }]}>{dark && n.title ? `${n.title}. ${n.body}` : n.body}</Text>
           {dark ? (
             <View style={styles.actions}>
               <PressableScale onPress={() => { onRead(n); router.push('/ai-chat'); }} style={styles.showBtn} accessibilityRole="button">
@@ -187,17 +189,17 @@ function Card({ n, index, onRead }: { n: AppNotification; index: number; onRead:
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 8 },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
-  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: '#fff', justifyContent: 'center' },
-  chipActive: { backgroundColor: colors.primary },
+  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' },
+  chipActive: { backgroundColor: colors.primaryPale, borderColor: colors.primaryPale },
   chipText: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
-  chipTextActive: { color: '#fff' },
+  chipTextActive: { color: colors.primaryDark },
   offlineNote: { fontSize: 12, color: colors.textSecondary, paddingHorizontal: 16, paddingBottom: 4 },
   sectionHeader: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: colors.textSecondary, marginTop: 12, marginBottom: 8 },
   empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 48 },
-  card: { flexDirection: 'row', gap: 12, backgroundColor: '#fff', borderRadius: 18, padding: 14, marginBottom: 10 },
+  card: { flexDirection: 'row', gap: 12, backgroundColor: colors.white, borderRadius: 18, padding: 14, marginBottom: 10 },
   cardDark: { backgroundColor: colors.ink },
   iconWrap: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -207,7 +209,7 @@ const styles = StyleSheet.create({
   cardBody: { fontSize: 13, color: colors.textSecondary, marginTop: 4, lineHeight: 18 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 10 },
   showBtn: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.primary, justifyContent: 'center' },
-  showText: { color: '#fff', fontWeight: '700', fontSize: 13 },
-  laterBtn: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: '#2B2B2B', justifyContent: 'center' },
-  laterText: { color: '#fff', fontWeight: '600', fontSize: 13 },
+  showText: { color: colors.white, fontWeight: '700', fontSize: 13 },
+  laterBtn: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.inkSoft, justifyContent: 'center' },
+  laterText: { color: colors.white, fontWeight: '600', fontSize: 13 },
 });

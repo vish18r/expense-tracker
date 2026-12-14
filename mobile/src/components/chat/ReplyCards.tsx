@@ -1,0 +1,81 @@
+import { StyleSheet, Text, View } from 'react-native';
+import { colors } from '../../theme/colors';
+import { formatMoney } from '../../format';
+import type { ChatCard } from '../../api/ai';
+
+const num = (v: unknown): number => (typeof v === 'number' ? v : Number(v) || 0);
+const str = (v: unknown, fallback = ''): string => (typeof v === 'string' && v ? v : fallback);
+
+function CategoryRows({ rows }: { rows: ChatCard['rows'] }) {
+  return (
+    <View style={styles.card}>
+      {rows.map((r, i) => {
+        const percent = Math.max(0, Math.min(100, num(r.percent)));
+        const amount = num(r.amount);
+        return (
+          <View key={`${str(r.name ?? r.category)}-${i}`} style={styles.catRow}>
+            <View style={styles.catTop}>
+              <Text style={styles.catName} numberOfLines={1}>{str(r.name ?? r.category, 'Other')}</Text>
+              <Text style={styles.catAmount}>{formatMoney(amount)}</Text>
+            </View>
+            <View style={styles.track} accessibilityLabel={`${percent} percent`}>
+              <View style={[styles.fill, { width: `${amount > 0 ? Math.max(percent, 2) : 0}%` }]} />
+            </View>
+            <Text style={styles.catPercent}>{Math.round(percent)}%</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function ComparisonRows({ rows }: { rows: ChatCard['rows'] }) {
+  return (
+    <View style={styles.card}>
+      {rows.map((r, i) => {
+        const change = num(r.change);
+        const pct = r.changePercent == null ? null : num(r.changePercent);
+        // For spending, more than before is bad (expense color), less is good (income color).
+        const color = change > 0 ? colors.expense : change < 0 ? colors.income : colors.textSecondary;
+        const sign = change > 0 ? '+' : change < 0 ? '-' : '';
+        return (
+          <View key={`${str(r.name)}-${i}`} style={styles.cmpRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.catName} numberOfLines={1}>{str(r.name, 'Total')}</Text>
+              <Text style={styles.cmpSub}>{formatMoney(num(r.previous))} → {formatMoney(num(r.current))}</Text>
+            </View>
+            <Text style={[styles.cmpChange, { color }]}>
+              {sign}{formatMoney(Math.abs(change))}{pct == null ? '' : ` (${sign}${Math.abs(Math.round(pct))}%)`}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+export default function ReplyCards({ cards }: { cards: ChatCard[] }) {
+  return (
+    <>
+      {cards.map((c, i) => {
+        if (c.type === 'categories') return <CategoryRows key={i} rows={c.rows} />;
+        if (c.type === 'comparison') return <ComparisonRows key={i} rows={c.rows} />;
+        return null;
+      })}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { marginTop: 8, backgroundColor: colors.screenBg, borderRadius: 14, padding: 10, gap: 10 },
+  catRow: { gap: 4 },
+  catTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  catName: { flexShrink: 1, color: colors.textPrimary, fontSize: 13, fontWeight: '600' },
+  catAmount: { color: colors.textPrimary, fontSize: 13, fontWeight: '700' },
+  track: { height: 6, borderRadius: 3, backgroundColor: colors.primaryPale, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
+  catPercent: { color: colors.textSecondary, fontSize: 11, alignSelf: 'flex-end' },
+  cmpRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cmpSub: { color: colors.textSecondary, fontSize: 11, marginTop: 1 },
+  cmpChange: { fontSize: 13, fontWeight: '700' },
+});

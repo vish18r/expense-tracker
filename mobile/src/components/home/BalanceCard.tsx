@@ -37,20 +37,22 @@ export default function BalanceCard({ balance, income, expense, monthTitle, onPr
         </View>
       </View>
       <View style={styles.tiles}>
-        <Tile icon="arrow-down-circle" tint={colors.incomeGreen} label="Income" value={hidden ? '••••' : formatMoney(income)} />
-        <Tile icon="arrow-up-circle" tint="#FF6B57" label="Expenses" value={hidden ? '••••' : formatMoney(expense)} />
+        <Tile icon="arrow-down" tint={colors.income} pale={colors.incomePale} label="Income" value={hidden ? '••••' : formatMoney(income)} />
+        <Tile icon="arrow-up" tint={colors.expense} pale={colors.expensePale} label="Expenses" value={hidden ? '••••' : formatMoney(expense)} />
       </View>
     </View>
   );
 }
 
-function Tile({ icon, tint, label, value }: { icon: 'arrow-down-circle' | 'arrow-up-circle'; tint: string; label: string; value: string }) {
+function Tile({ icon, tint, pale, label, value }: { icon: 'arrow-down' | 'arrow-up'; tint: string; pale: string; label: string; value: string }) {
   return (
     <View style={styles.tile}>
-      <Ionicons name={icon} size={26} color={tint} />
+      <View style={[styles.tileCircle, { backgroundColor: pale }]}>
+        <Ionicons name={icon} size={18} color={tint} />
+      </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.tileLabel}>{label}</Text>
-        <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+        <Text style={[styles.tileValue, { color: tint }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
       </View>
     </View>
   );
@@ -65,8 +67,9 @@ const styles = StyleSheet.create({
   amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   amount: { color: colors.inkText, fontSize: 36, fontWeight: '800', flex: 1 },
   eye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  tiles: { flexDirection: 'row', gap: 2, backgroundColor: colors.ink },
-  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.inkSoft, padding: 14 },
-  tileLabel: { color: colors.inkMuted, fontSize: 11 },
-  tileValue: { color: colors.inkText, fontSize: 15, fontWeight: '700', marginTop: 2 },
+  tiles: { flexDirection: 'row', gap: 8, backgroundColor: colors.ink, paddingHorizontal: 8, paddingBottom: 8, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
+  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: 14, padding: 14 },
+  tileCircle: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  tileLabel: { color: colors.textSecondary, fontSize: 11 },
+  tileValue: { color: colors.textPrimary, fontSize: 15, fontWeight: '700', marginTop: 2 },
 });

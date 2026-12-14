@@ -26,7 +26,7 @@ function Dot({ index, scrollX, width }: { index: number; scrollX: { value: numbe
     const active = Math.abs(scrollX.value / width - index) < 0.5;
     return {
       width: withTiming(active ? 26 : 8, { duration: reduce ? 0 : 200 }),
-      backgroundColor: active ? colors.primary : '#C9D6EE',
+      backgroundColor: active ? colors.primary : colors.primaryStrongTint,
     };
   });
   return <Animated.View style={[styles.dot, style]} />;

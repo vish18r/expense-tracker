@@ -14,6 +14,7 @@ import {
   requestNotificationPermission,
   type NotificationPermissionStatus,
 } from '../notifications';
+import { colors } from '../theme/colors';
 
 export default function ImportNotificationsScreen() {
   const [candidates, setCandidates] = useState<NotificationCandidate[]>([]);
@@ -92,7 +93,7 @@ export default function ImportNotificationsScreen() {
             <Text style={styles.rowTitle}>{item.merchant}</Text>
             <Text style={styles.rowMeta}>{item.date} · {item.type === 'expense' ? 'Paid' : 'Received'}</Text>
           </View>
-          <Text style={[styles.rowAmount, { color: item.type === 'income' ? '#1a7f37' : '#cf222e' }]}>
+          <Text style={[styles.rowAmount, { color: item.type === 'income' ? colors.income : colors.expense }]}>
             {item.type === 'income' ? '+' : '-'}{formatMoney(item.amount)}
           </Text>
           <Pressable onPress={() => importOne(item)} style={styles.smallBtn}>
@@ -115,34 +116,34 @@ export default function ImportNotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f6f8fa' },
+  screen: { flex: 1, backgroundColor: colors.background },
   list: { padding: 16 },
-  permBox: { backgroundColor: '#fff4e5', borderRadius: 10, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#f5c26b' },
-  permTitle: { fontSize: 15, fontWeight: '700', color: '#7a4b00', marginBottom: 4 },
-  headerText: { fontSize: 13, color: '#57606a', marginBottom: 12, lineHeight: 18 },
+  permBox: { backgroundColor: colors.primaryPale, borderRadius: 10, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: colors.primaryStrongTint },
+  permTitle: { fontSize: 15, fontWeight: '700', color: colors.primaryDark, marginBottom: 4 },
+  headerText: { fontSize: 13, color: colors.textSecondary, marginBottom: 12, lineHeight: 18 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.white,
     borderRadius: 10,
     padding: 12,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#d0d7de',
+    borderColor: colors.border,
     gap: 8,
   },
-  rowTitle: { fontSize: 15, fontWeight: '600', color: '#111' },
-  rowMeta: { fontSize: 12, color: '#57606a', marginTop: 2 },
+  rowTitle: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
+  rowMeta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   rowAmount: { fontSize: 15, fontWeight: '700' },
   smallBtn: { paddingHorizontal: 6, paddingVertical: 4 },
-  smallBtnText: { color: '#1f6feb', fontWeight: '600', fontSize: 13 },
-  dismissText: { color: '#cf222e', fontWeight: '600', fontSize: 13 },
+  smallBtnText: { color: colors.primaryButton, fontWeight: '600', fontSize: 13 },
+  dismissText: { color: colors.expense, fontWeight: '600', fontSize: 13 },
   primaryBtn: {
-    backgroundColor: '#1f6feb',
+    backgroundColor: colors.primaryButton,
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 12,
   },
-  primaryText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  primaryText: { color: colors.white, fontWeight: '700', fontSize: 16 },
 });

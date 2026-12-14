@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,13 +15,17 @@ import {
   type TxType,
 } from '../db';
 import { formatMoney, PAYMENT_METHODS, todayISO } from '../format';
-import { categoryIcon } from '../categoryIcons';
+import CategoryGlyph from '../ui/CategoryGlyph';
 import { colors } from '../theme/colors';
 import { parseQuickEntry } from '../quickEntry';
 import SegmentedControl from '../components/insights/SegmentedControl';
 import PressableScale from '../ui/PressableScale';
 import Stagger from '../ui/Stagger';
+import HeaderGradient from '../ui/HeaderGradient';
 import { haptic } from '../ui/motion';
+
+const GRID_COLUMNS = 4;
+const GRID_GAP = 8;
 
 function isPdf(uri: string): boolean {
   return uri.split('.').pop()?.split('?')[0]?.toLowerCase() === 'pdf';
@@ -43,6 +47,9 @@ export default function AddScreen() {
     category?: string;
   }>();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  // Exactly four tiles per row: screen width minus side padding (2 x 20) minus three gaps of 8.
+  const tileWidth = Math.floor((windowWidth - 40 - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS);
   const editingId = params.id ? Number(params.id) : undefined;
 
   const [type, setType] = useState<TxType>(params.prefillType ?? 'expense');
@@ -189,6 +196,7 @@ export default function AddScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <HeaderGradient />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
@@ -231,8 +239,8 @@ export default function AddScreen() {
               onChangeText={setAmount}
               keyboardType="decimal-pad"
               placeholder="0"
-              placeholderTextColor="#B4BCCB"
-              style={styles.amountInput}
+              placeholderTextColor={colors.textSecondary}
+              style={[styles.amountInput, { width: Math.max(amount.length, 1) * 29 + 6 }]}
               accessibilityLabel="Amount"
             />
           </View>
@@ -252,7 +260,7 @@ export default function AddScreen() {
           ) : null}
         </Stagger>
 
-        <Stagger index={2}>
+        <View>
           <Text style={styles.sectionLabel}>Category</Text>
           <View style={styles.categoryGrid}>
             {categories.map((c) => {
@@ -267,19 +275,24 @@ export default function AddScreen() {
                     haptic.light();
                     setCategory(c.name);
                   }}
-                  style={[styles.categoryTile, active && styles.categoryTileActive]}
+                  style={[styles.categoryTile, { width: tileWidth }, active && styles.categoryTileActive]}
                 >
-                  <Text style={styles.categoryTileIcon}>{categoryIcon(c.name)}</Text>
-                  <Text style={[styles.categoryTileText, active && styles.categoryTileTextActive]} numberOfLines={1}>
+                  <CategoryGlyph name={c.name} size={24} color={active ? colors.onPrimary : colors.primary} />
+                  <Text
+                    style={[styles.categoryTileText, active && styles.categoryTileTextActive]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.7}
+                  >
                     {c.name}
                   </Text>
                 </PressableScale>
               );
             })}
           </View>
-        </Stagger>
+        </View>
 
-        <Stagger index={3} style={styles.rows}>
+        <View style={styles.rows}>
           <View style={styles.infoRow}>
             <Ionicons name="calendar-outline" size={18} color={colors.textSecondary} />
             <TextInput
@@ -287,7 +300,7 @@ export default function AddScreen() {
               onChangeText={setDate}
               style={styles.rowInput}
               placeholder="YYYY-MM-DD"
-              placeholderTextColor="#98A2B3"
+              placeholderTextColor={colors.textSecondary}
               accessibilityLabel="Date"
             />
           </View>
@@ -313,14 +326,14 @@ export default function AddScreen() {
               value={note}
               onChangeText={setNote}
               placeholder="Add a note (e.g. weekly groceries)"
-              placeholderTextColor="#98A2B3"
+              placeholderTextColor={colors.textSecondary}
               style={styles.rowInput}
               accessibilityLabel="Note"
             />
           </View>
-        </Stagger>
+        </View>
 
-        <Stagger index={4}>
+        <View>
           <Text style={styles.sectionLabel}>Bill / receipt (optional)</Text>
           {receiptUri ? (
             <View style={styles.receiptPreviewWrap}>
@@ -346,7 +359,7 @@ export default function AddScreen() {
               </Pressable>
             </View>
           )}
-        </Stagger>
+        </View>
 
         {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
 
@@ -376,8 +389,8 @@ const styles = StyleSheet.create({
   amountBlock: { alignItems: 'center', paddingVertical: 8 },
   amountLabel: { fontSize: 13, color: colors.textSecondary },
   amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  amountPrefix: { fontSize: 40, fontWeight: '800', color: colors.textPrimary, marginRight: 4 },
-  amountInput: { fontSize: 48, fontWeight: '800', color: colors.textPrimary, minWidth: 80, textAlign: 'center', padding: 0 },
+  amountPrefix: { fontSize: 40, fontWeight: '800', color: colors.textPrimary, marginRight: 6 },
+  amountInput: { fontSize: 48, fontWeight: '800', color: colors.textPrimary, textAlign: 'left', padding: 0 },
   detectChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -390,10 +403,10 @@ const styles = StyleSheet.create({
   },
   detectText: { fontSize: 13, fontWeight: '600', color: colors.primary },
   sectionLabel: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, marginBottom: 10 },
-  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
   categoryTile: {
-    width: '23.5%',
     minHeight: 72,
+    paddingHorizontal: 4,
     backgroundColor: colors.cardBg,
     borderRadius: 14,
     paddingVertical: 10,
@@ -419,10 +432,10 @@ const styles = StyleSheet.create({
   },
   rowInput: { flex: 1, fontSize: 15, color: colors.textPrimary, minHeight: 44, padding: 0 },
   chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 6 },
-  chip: { minHeight: 36, justifyContent: 'center', backgroundColor: colors.screenBg, borderRadius: 18, paddingHorizontal: 14 },
-  chipActive: { backgroundColor: colors.primary },
+  chip: { minHeight: 36, justifyContent: 'center', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: 18, paddingHorizontal: 14 },
+  chipActive: { backgroundColor: colors.primaryPale, borderColor: colors.primaryPale },
   chipText: { color: colors.textPrimary, fontSize: 13 },
-  chipTextActive: { color: colors.onPrimary, fontWeight: '600' },
+  chipTextActive: { color: colors.primaryDark, fontWeight: '600' },
   error: { color: colors.expenseRed },
   receiptButtonsRow: { flexDirection: 'row', gap: 10 },
   receiptBtn: { flex: 1, minHeight: 48, backgroundColor: colors.cardBg, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

@@ -27,7 +27,8 @@ export default function PrimaryButton({ label, onPress, disabled, loading, varia
           : disabled
             ? styles.solidDisabled
             : styles.solidEnabled,
-        pressed && styles.pressed,
+        pressed && !disabled && !isOutline && styles.pressedSolid,
+        pressed && (disabled || isOutline) && styles.pressed,
       ]}
     >
       {loading ? (
@@ -50,7 +51,7 @@ export default function PrimaryButton({ label, onPress, disabled, loading, varia
 const styles = StyleSheet.create({
   base: {
     height: 52,
-    borderRadius: 6,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
@@ -61,8 +62,9 @@ const styles = StyleSheet.create({
     borderColor: colors.navy,
   },
   solidEnabled: { backgroundColor: colors.navy },
-  solidDisabled: { backgroundColor: colors.slateBlue },
+  solidDisabled: { backgroundColor: colors.disabled },
   pressed: { opacity: 0.8 },
+  pressedSolid: { backgroundColor: colors.primaryDark },
   text: { fontSize: 16 },
   outlineText: { color: colors.navy },
   solidText: { color: colors.white },

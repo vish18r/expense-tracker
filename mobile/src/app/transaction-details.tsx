@@ -17,7 +17,7 @@ import { mergeTransactionsOnServer } from '../api/payees';
 import { openRename, usePayeeNames } from '../payeeStore';
 import { displayNameFor } from '../utils/payee';
 import { formatMoney, monthLabel } from '../format';
-import { categoryIcon } from '../categoryIcons';
+import CategoryGlyph from '../ui/CategoryGlyph';
 import { colors } from '../theme/colors';
 import { formatDayLabel } from '../utils/groupByDay';
 import PressableScale from '../ui/PressableScale';
@@ -107,20 +107,20 @@ export default function TransactionDetailsScreen() {
 
   return (
     <View style={styles.screen}>
-      <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.heroBand}>
+      <LinearGradient colors={[colors.headerGradientTop, colors.headerGradientBottom]} style={styles.heroBand}>
         <View style={styles.topRow}>
           <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.iconBtn}>
-            <Ionicons name="arrow-back" size={20} color={colors.onPrimary} />
+            <Ionicons name="arrow-back" size={20} color={colors.textPrimary} />
           </PressableScale>
           <Text style={styles.heroTitle} accessibilityRole="header">Details</Text>
           <PressableScale accessibilityRole="button" accessibilityLabel="Share transaction" onPress={share} style={styles.iconBtn}>
-            <Ionicons name="share-outline" size={20} color={colors.onPrimary} />
+            <Ionicons name="share-outline" size={20} color={colors.textPrimary} />
           </PressableScale>
         </View>
 
         <Stagger index={0} style={styles.heroCenter}>
           <View style={styles.avatarWrap}>
-            <Text style={styles.avatarIcon}>{categoryIcon(transaction.category)}</Text>
+            <CategoryGlyph name={transaction.category} size={34} />
           </View>
           <Text
             style={styles.category}
@@ -209,15 +209,15 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   heroBand: { paddingTop: 52, paddingBottom: 26, paddingHorizontal: 20, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
-  heroTitle: { color: colors.onPrimary, fontSize: 16, fontWeight: '700' },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  heroTitle: { color: colors.textPrimary, fontSize: 16, fontWeight: '700' },
   heroCenter: { alignItems: 'center', marginTop: 8 },
   avatarWrap: { width: 68, height: 68, borderRadius: 20, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   avatarIcon: { fontSize: 32 },
-  category: { color: colors.onPrimary, fontSize: 18, fontWeight: '700', maxWidth: '90%' },
-  merchant: { color: colors.onPrimaryMuted, fontSize: 13, marginTop: 2 },
-  amount: { color: colors.onPrimary, fontSize: 34, fontWeight: '800', marginTop: 12 },
-  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, marginTop: 10 },
+  category: { color: colors.textPrimary, fontSize: 18, fontWeight: '700', maxWidth: '90%' },
+  merchant: { color: colors.textSecondary, fontSize: 13, marginTop: 2 },
+  amount: { color: colors.textPrimary, fontSize: 34, fontWeight: '800', marginTop: 12 },
+  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.white, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, marginTop: 10 },
   statusText: { fontSize: 12, fontWeight: '700', color: colors.incomeGreen },
   content: { padding: 16, paddingBottom: 40 },
   card: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 16, marginBottom: 14 },
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   mergeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.primary, marginBottom: 12 },
   mergeText: { color: colors.primary, fontWeight: '700' },
   actionsRow: { flexDirection: 'row', gap: 12, alignItems: 'center', marginTop: 6 },
-  deleteBtn: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#FCE9E6', alignItems: 'center', justifyContent: 'center' },
+  deleteBtn: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.expensePale, alignItems: 'center', justifyContent: 'center' },
   editBtn: { flex: 1, minHeight: 52, flexDirection: 'row', gap: 8, backgroundColor: colors.primary, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   editText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
 });

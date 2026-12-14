@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors } from '../theme/colors';
 
 type Props = {
   onAddNow: () => void;
@@ -36,19 +37,19 @@ export default function ReminderBanner({ onAddNow, onDismiss }: Props) {
 
 const styles = StyleSheet.create({
   banner: {
-    backgroundColor: '#2A2A2A',
+    backgroundColor: colors.cardDarkSoft,
     borderLeftWidth: 4,
-    borderLeftColor: '#1F6FEB',
+    borderLeftColor: colors.primaryButton,
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
   },
   closeButton: { position: 'absolute', top: 8, right: 10 },
-  closeText: { color: '#A0A0A0', fontSize: 18, fontWeight: '600' },
-  title: { color: '#FFFFFF', fontSize: 16, fontWeight: '700', marginBottom: 4, paddingRight: 20 },
-  body: { color: '#A0A0A0', fontSize: 14, lineHeight: 19 },
+  closeText: { color: colors.textOnDarkMuted, fontSize: 18, fontWeight: '600' },
+  title: { color: colors.white, fontSize: 16, fontWeight: '700', marginBottom: 4, paddingRight: 20 },
+  body: { color: colors.textOnDarkMuted, fontSize: 14, lineHeight: 19 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12 },
-  primaryButton: { backgroundColor: '#1F6FEB', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 16 },
-  primaryButtonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
-  laterText: { color: '#A0A0A0', fontSize: 13, fontWeight: '600' },
+  primaryButton: { backgroundColor: colors.primaryButton, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 16 },
+  primaryButtonText: { color: colors.white, fontWeight: '700', fontSize: 13 },
+  laterText: { color: colors.textOnDarkMuted, fontSize: 13, fontWeight: '600' },
 });

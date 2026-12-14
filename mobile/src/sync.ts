@@ -1,4 +1,7 @@
 import {
+  ApiError,
+  AuthError,
+  NetworkError,
   isLoggedIn,
   pullSync,
   pushSync,
@@ -27,8 +30,8 @@ import {
   type TxType,
 } from './db';
 import { guessMimeTypeFromUri, readReceiptFileAsBase64, writeReceiptFileFromBase64 } from './receiptStorage';
-import { runSync, type PullPage, type SyncEngineDeps } from './syncEngine';
-import { markSyncFailure, markSyncing, markSyncSuccess, setPendingCount } from './syncStatus';
+import { PartialPushError, runSync, type PullPage, type SyncEngineDeps } from './syncEngine';
+import { markSyncAuthFailure, markSyncFailure, markSyncing, markSyncSuccess, setPendingCount } from './syncStatus';
 
 function toIso(ms: number): string {
   return new Date(ms || Date.now()).toISOString();
@@ -129,7 +132,17 @@ const realDeps: SyncEngineDeps<SyncCategoryRow, SyncTransactionRow, SyncCategory
   applyPage,
   getLastSyncedAt,
   setLastSyncedAt,
+  // Retrying single rows cannot help when there is no connection or the login was rejected.
+  isFatal: (e) => e instanceof NetworkError || e instanceof AuthError,
 };
+
+/** Short, human reason shown next to "Sync problem". */
+export function failureReason(e: unknown): string {
+  if (e instanceof NetworkError) return 'no connection';
+  if (e instanceof PartialPushError) return `${e.failedRows} change${e.failedRows === 1 ? '' : 's'} rejected by the server`;
+  if (e instanceof ApiError) return e.status !== undefined && e.status >= 500 ? 'server error' : 'server rejected the request';
+  return 'unexpected error';
+}
 
 /** Payee renames sync best-effort: a missing endpoint or offline never fails the main sync. */
 async function syncPayeesBestEffort(): Promise<void> {
@@ -189,9 +202,18 @@ export async function syncNow(): Promise<void> {
     }
     markSyncSuccess(Date.now(), await countPendingChanges().catch(() => 0));
   } catch (e) {
-    const unreachable = e instanceof Error && e.message.startsWith('Could not reach the server');
-    const delay = markSyncFailure(unreachable ? 'offline' : 'error', Date.now(), await countPendingChanges().catch(() => 0));
-    scheduleRetry(delay);
+    const pending = await countPendingChanges().catch(() => 0);
+    if (e instanceof AuthError) {
+      // The server rejected our token: retrying on a timer cannot help, the user must log in again.
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      markSyncAuthFailure(pending);
+    } else {
+      const delay = markSyncFailure(e instanceof NetworkError ? 'offline' : 'error', Date.now(), pending, failureReason(e));
+      scheduleRetry(delay);
+    }
   } finally {
     syncing = false;
   }

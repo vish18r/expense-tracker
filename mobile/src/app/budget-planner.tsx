@@ -3,7 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, ScrollView, S
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { createBudget, fetchBudgetStatus, updateBudget, type BudgetStatus } from '../api/budgets';
-import { categoryIcon } from '../categoryIcons';
+import CategoryGlyph from '../ui/CategoryGlyph';
 import { listCategories } from '../db';
 import { currentMonth, formatMoney, monthLabel } from '../format';
 import { colors } from '../theme/colors';
@@ -177,7 +177,7 @@ export default function BudgetPlannerScreen() {
                     >
                       <View style={styles.rowTop}>
                         <View style={styles.iconBubble}>
-                          <Text style={{ fontSize: 18 }}>{categoryIcon(b.category)}</Text>
+                          <CategoryGlyph name={b.category} size={20} />
                         </View>
                         <View style={{ flex: 1 }}>
                           <Text style={styles.rowName}>{b.category}</Text>
@@ -219,7 +219,7 @@ export default function BudgetPlannerScreen() {
               <View style={styles.chips}>
                 {suggestions.map((s) => (
                   <PressableScale key={s} accessibilityRole="button" onPress={() => setCategory(s)} style={[styles.chip, category === s && styles.chipActive]}>
-                    <Text style={[styles.chipText, category === s && { color: colors.onPrimary }]}>{categoryIcon(s)} {s}</Text>
+                    <Text style={[styles.chipText, category === s && { color: colors.primaryDark }]}>{s}</Text>
                   </PressableScale>
                 ))}
               </View>
@@ -281,14 +281,14 @@ const styles = StyleSheet.create({
   messageText: { fontSize: 14, color: colors.textSecondary, textAlign: 'center' },
   retry: { backgroundColor: colors.primary, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 10 },
   retryText: { color: colors.onPrimary, fontWeight: '700' },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 20 },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 20 },
   sheet: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 18 },
   sheetTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
   fieldLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, marginTop: 14, marginBottom: 6 },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: colors.textPrimary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   chip: { backgroundColor: colors.trackBg, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 },
-  chipActive: { backgroundColor: colors.primary },
+  chipActive: { backgroundColor: colors.primaryPale },
   chipText: { fontSize: 12, fontWeight: '600', color: colors.primaryDark },
   formError: { color: colors.expenseRed, fontSize: 12, marginTop: 10 },
   sheetActions: { flexDirection: 'row', gap: 10, marginTop: 18 },

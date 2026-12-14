@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -91,6 +92,7 @@ export default function ScanReceiptScreen() {
   if (!permission.granted) {
     return (
       <View style={[styles.screen, styles.center, { paddingTop: insets.top }]}>
+        <StatusBar style="light" />
         <Ionicons name="camera-outline" size={48} color={colors.inkMuted} />
         <Text style={styles.permTitle}>Camera access needed</Text>
         <Text style={styles.permBody}>Allow the camera to scan receipts. Photos are read on your phone and never stored.</Text>
@@ -113,6 +115,7 @@ export default function ScanReceiptScreen() {
 
   return (
     <View style={styles.screen}>
+      <StatusBar style="light" />
       <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} />
       <View style={styles.dim} pointerEvents="none" />
 
@@ -158,9 +161,9 @@ export default function ScanReceiptScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ink },
   center: { ...(StyleSheet.absoluteFill as object), alignItems: 'center', justifyContent: 'center', padding: 24 },
-  dim: { ...(StyleSheet.absoluteFill as object), backgroundColor: 'rgba(0,0,0,0.25)' },
+  dim: { ...(StyleSheet.absoluteFill as object), backgroundColor: colors.overlay },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
-  roundBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  roundBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onDarkFaint, alignItems: 'center', justifyContent: 'center' },
   title: { color: colors.inkText, fontSize: 17, fontWeight: '600' },
   frame: { width: FRAME, height: FRAME * 1.25 },
   corner: { position: 'absolute', width: CORNER, height: CORNER, borderColor: colors.inkText, borderWidth: 3 },
@@ -170,14 +173,14 @@ const styles = StyleSheet.create({
   br: { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0, borderBottomRightRadius: 14 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 16, paddingHorizontal: 24 },
   hint: { color: colors.inkText, fontSize: 13, opacity: 0.85 },
-  messageBox: { backgroundColor: 'rgba(32,32,32,0.92)', borderRadius: 16, padding: 14, alignItems: 'center', gap: 4 },
+  messageBox: { backgroundColor: colors.cardDark, borderRadius: 16, padding: 14, alignItems: 'center', gap: 4 },
   messageText: { color: colors.inkText, fontSize: 13, textAlign: 'center' },
-  captureOuter: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.inkText, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: 'rgba(255,255,255,0.4)' },
+  captureOuter: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.inkText, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: colors.onPrimaryMuted },
   captureInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.primary },
   permTitle: { color: colors.inkText, fontSize: 18, fontWeight: '700', marginTop: 12 },
   permBody: { color: colors.inkMuted, fontSize: 14, textAlign: 'center', marginTop: 6 },
   permBtn: { minHeight: 48, paddingHorizontal: 28, borderRadius: 24, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 20 },
   permBtnText: { color: colors.onPrimary, fontWeight: '700' },
   linkBtn: { minHeight: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
-  linkText: { color: '#8CB6FF', fontWeight: '600', fontSize: 14 },
+  linkText: { color: colors.primaryLight, fontWeight: '600', fontSize: 14 },
 });

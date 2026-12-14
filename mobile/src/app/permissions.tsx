@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { Camera } from 'expo-camera';
@@ -78,6 +79,7 @@ export default function PermissionsScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
+      <StatusBar style="light" />
       <ScrollView contentContainerStyle={styles.content}>
         <CoinMark size={56} />
         <Text style={styles.title} accessibilityRole="header">Allow permissions</Text>
@@ -112,15 +114,15 @@ export default function PermissionsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ink, paddingHorizontal: 20 },
   content: { alignItems: 'center', paddingBottom: 16, gap: 12 },
-  title: { color: '#fff', fontSize: 22, fontWeight: '700', marginTop: 8 },
+  title: { color: colors.white, fontSize: 22, fontWeight: '700', marginTop: 8 },
   sub: { color: colors.inkMuted, fontSize: 13, textAlign: 'center', marginBottom: 8 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.inkSoft, borderRadius: 16, padding: 14, alignSelf: 'stretch' },
-  cardTitle: { color: '#fff', fontWeight: '600', fontSize: 14 },
+  cardTitle: { color: colors.white, fontWeight: '600', fontSize: 14 },
   cardWhy: { color: colors.inkMuted, fontSize: 12, marginTop: 2 },
   allowBtn: { minHeight: 44, minWidth: 64, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  allowText: { color: '#fff', fontWeight: '700' },
+  allowText: { color: colors.white, fontWeight: '700' },
   primary: { minHeight: 52, borderRadius: 26, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  primaryText: { color: colors.white, fontWeight: '700', fontSize: 16 },
   later: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   laterText: { color: colors.inkMuted, fontSize: 14 },
 });

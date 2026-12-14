@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PUSH_BATCH_SIZE, runSync, type PendingRow, type PullPage, type SyncEngineDeps } from './syncEngine';
+import { PUSH_BATCH_SIZE, PartialPushError, runSync, type PendingRow, type PullPage, type SyncEngineDeps } from './syncEngine';
 
 type Row = PendingRow & { dirty: boolean; deleted: boolean; note: string };
 
@@ -109,18 +109,45 @@ test('pushes in batches of 50 and confirms each batch', async () => {
   assert.equal(world.rows.every((r) => !r.dirty), true);
 });
 
-test('a failing batch keeps the later batches dirty but clears the confirmed ones', async () => {
+test('one rejected row does not block the others: they are pushed, the bad row stays pending, and the pull still runs', async () => {
+  const rows: Row[] = Array.from({ length: 60 }, (_, i) => ({ id: i + 1, updated_at: 1, dirty: true, deleted: false, note: '' }));
+  const { world, deps } = makeWorld(rows);
+  const original = deps.pushTransactions;
+  deps.pushTransactions = async (b) => {
+    if (b.some((r) => r.id === 55)) throw new Error('server rejected row 55');
+    await original(b);
+  };
+  await assert.rejects(runSync(deps), (e) => e instanceof PartialPushError && e.failedRows === 1);
+  assert.deepEqual(world.rows.filter((r) => r.dirty).map((r) => r.id), [55]);
+  assert.equal(world.pullCalls.length, 1, 'other devices\' changes are still pulled');
+});
+
+test('a fatal error (offline or login rejected) stops at once instead of splitting batches', async () => {
   const rows: Row[] = Array.from({ length: 60 }, (_, i) => ({ id: i + 1, updated_at: 1, dirty: true, deleted: false, note: '' }));
   const { world, deps } = makeWorld(rows);
   let calls = 0;
-  const original = deps.pushTransactions;
-  deps.pushTransactions = async (b) => {
-    if (++calls === 2) throw new Error('boom');
-    await original(b);
+  deps.pushTransactions = async () => {
+    calls++;
+    throw new Error('session expired');
   };
-  await assert.rejects(runSync(deps));
-  assert.equal(world.rows.filter((r) => !r.dirty).length, 50);
-  assert.equal(world.rows.filter((r) => r.dirty).length, 10);
+  deps.isFatal = () => true;
+  await assert.rejects(runSync(deps), /session expired/);
+  assert.equal(calls, 1);
+  assert.equal(world.rows.every((r) => r.dirty), true);
+  assert.equal(world.pullCalls.length, 0);
+});
+
+test('a server that rejects everything stops after a few isolated failures instead of hammering it', async () => {
+  const rows: Row[] = Array.from({ length: 50 }, (_, i) => ({ id: i + 1, updated_at: 1, dirty: true, deleted: false, note: '' }));
+  const { world, deps } = makeWorld(rows);
+  let calls = 0;
+  deps.pushTransactions = async () => {
+    calls++;
+    throw new Error('HTTP 500');
+  };
+  await assert.rejects(runSync(deps), /HTTP 500/);
+  assert.ok(calls < 30, `made ${calls} requests`);
+  assert.equal(world.rows.every((r) => r.dirty), true);
 });
 
 test('pull follows nextCursor and stores the first page serverTime only at the end', async () => {

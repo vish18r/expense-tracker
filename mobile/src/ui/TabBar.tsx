@@ -94,9 +94,9 @@ export function AiFab() {
         haptic.light();
         router.push('/ai-chat');
       }}
-      style={[styles.fab, { bottom: Math.max(insets.bottom, 10) + BAR_H + 16 }]}
+      style={[styles.fab, { bottom: Math.max(insets.bottom, 10) + BAR_H + 12 }]}
     >
-      <CoinMark size={34} />
+      <CoinMark size={28} />
     </PressableScale>
   );
 }
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     elevation: 10,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOpacity: 0.3,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
@@ -129,10 +129,10 @@ const styles = StyleSheet.create({
   addBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.inkMuted },
   fab: {
     position: 'absolute',
-    right: 16,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    right: 12,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',

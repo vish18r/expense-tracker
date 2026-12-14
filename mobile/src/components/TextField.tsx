@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { colors } from '../theme/colors';
 import { useFontFamily } from '../theme/FontContext';
@@ -10,7 +11,8 @@ type Props = TextInputProps & {
   leftIcon?: React.ReactNode;
 };
 
-export default function TextField({ label, helperText, error, rightElement, leftIcon, style, ...rest }: Props) {
+export default function TextField({ label, helperText, error, rightElement, leftIcon, style, onFocus, onBlur, ...rest }: Props) {
+  const [focused, setFocused] = useState(false);
   const mediumFont = useFontFamily('Poppins_500Medium');
   const regularFont = useFontFamily('Poppins_400Regular');
 
@@ -31,8 +33,18 @@ export default function TextField({ label, helperText, error, rightElement, left
             { fontFamily: regularFont },
             rightElement ? styles.inputWithRightElement : null,
             leftIcon ? styles.inputWithLeftElement : null,
+            focused ? styles.inputFocused : null,
+            error ? styles.inputError : null,
             style,
           ]}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
           {...rest}
         />
         {rightElement ? <View style={styles.rightElement}>{rightElement}</View> : null}
@@ -49,15 +61,17 @@ const styles = StyleSheet.create({
   helper: { fontSize: 11, color: colors.helperGrey },
   inputRow: { position: 'relative', justifyContent: 'center' },
   input: {
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 6,
+    backgroundColor: colors.inputBackground,
+    borderWidth: 1.5,
+    borderColor: colors.inputBackground,
+    borderRadius: 12,
     height: 48,
     paddingHorizontal: 14,
     fontSize: 15,
     color: colors.charcoal,
   },
+  inputFocused: { borderColor: colors.primary, backgroundColor: colors.white },
+  inputError: { borderColor: colors.expense },
   inputWithRightElement: { paddingRight: 38 },
   inputWithLeftElement: { paddingLeft: 40 },
   rightElement: { position: 'absolute', right: 10 },

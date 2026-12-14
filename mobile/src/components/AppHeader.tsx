@@ -47,7 +47,7 @@ export function AppHeaderLeft() {
   return (
     <>
       <Pressable onPress={() => setDrawerVisible(true)} style={styles.hamburgerWrap} hitSlop={10}>
-        <Ionicons name="menu" size={24} color="#1f2328" />
+        <Ionicons name="menu" size={24} color={colors.textPrimary} />
       </Pressable>
 
       <Modal visible={drawerVisible} transparent animationType="none" onRequestClose={() => setDrawerVisible(false)}>
@@ -119,7 +119,7 @@ export function AppHeaderRight() {
   return (
     <View style={styles.rightRow}>
       <Pressable onPress={() => router.push('/import-notifications')} style={styles.bellWrap}>
-        <Ionicons name="notifications-outline" size={22} color="#1f2328" />
+        <Ionicons name="notifications-outline" size={22} color={colors.textPrimary} />
         {pendingCount > 0 ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{pendingCount > 9 ? '9+' : pendingCount}</Text>
@@ -131,7 +131,7 @@ export function AppHeaderRight() {
           <Image source={{ uri: profilePhoto }} style={styles.avatar} />
         ) : (
           <View style={[styles.avatar, styles.avatarPlaceholder]}>
-            <Ionicons name="person" size={16} color="#57606a" />
+            <Ionicons name="person" size={16} color={colors.textSecondary} />
           </View>
         )}
       </Pressable>
@@ -195,14 +195,14 @@ export function AppHeaderRight() {
 
 const styles = StyleSheet.create({
   hamburgerWrap: { marginLeft: 12, padding: 2 },
-  drawerBackdrop: { flex: 1, flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.25)' },
+  drawerBackdrop: { flex: 1, flexDirection: 'row', backgroundColor: colors.overlay },
   drawerPanel: {
     width: DRAWER_WIDTH,
     height: '100%',
-    backgroundColor: '#fff',
+    backgroundColor: colors.white,
     paddingTop: 56,
     paddingHorizontal: 8,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOpacity: 0.2,
     shadowRadius: 10,
     shadowOffset: { width: 2, height: 0 },
@@ -216,10 +216,10 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     marginBottom: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#eaeef2',
+    borderBottomColor: colors.border,
   },
   drawerLogo: { width: 28, height: 28 },
-  drawerTitle: { fontSize: 16, fontWeight: '700', color: '#111' },
+  drawerTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
   drawerItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -228,17 +228,17 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 8,
   },
-  drawerItemText: { fontSize: 15, fontWeight: '600', color: '#1f2328' },
+  drawerItemText: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   logo: { width: 26, height: 26 },
-  titleText: { fontSize: 17, fontWeight: '700', color: '#111' },
+  titleText: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
   rightRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginRight: 12 },
   bellWrap: { position: 'relative' },
   badge: {
     position: 'absolute',
     top: -4,
     right: -6,
-    backgroundColor: '#cf222e',
+    backgroundColor: colors.expense,
     borderRadius: 8,
     minWidth: 16,
     height: 16,
@@ -246,18 +246,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: '#fff', fontSize: 9, fontWeight: '700' },
-  avatar: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#eaeef2' },
+  badgeText: { color: colors.white, fontSize: 9, fontWeight: '700' },
+  avatar: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.border },
   avatarPlaceholder: { alignItems: 'center', justifyContent: 'center' },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.15)', alignItems: 'flex-end' },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'flex-end' },
   menuCard: {
     marginTop: 56,
     marginRight: 12,
     width: 230,
-    backgroundColor: '#fff',
+    backgroundColor: colors.white,
     borderRadius: 12,
     paddingVertical: 10,
-    shadowColor: '#000',
+    shadowColor: colors.black,
     shadowOpacity: 0.15,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },
@@ -265,9 +265,9 @@ const styles = StyleSheet.create({
   },
   profileBlock: { paddingHorizontal: 16, paddingVertical: 6 },
   profileName: { fontSize: 15, fontWeight: '700', color: colors.primary, marginBottom: 2 },
-  profileDetail: { fontSize: 12, color: '#57606a' },
-  menuDivider: { height: 1, backgroundColor: '#eaeef2', marginVertical: 8 },
+  profileDetail: { fontSize: 12, color: colors.textSecondary },
+  menuDivider: { height: 1, backgroundColor: colors.border, marginVertical: 8 },
   menuItem: { paddingHorizontal: 16, paddingVertical: 10 },
-  menuItemText: { fontSize: 14, color: '#111', fontWeight: '600' },
-  menuItemDanger: { color: '#cf222e' },
+  menuItemText: { fontSize: 14, color: colors.textPrimary, fontWeight: '600' },
+  menuItemDanger: { color: colors.expense },
 });

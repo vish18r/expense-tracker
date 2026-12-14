@@ -13,6 +13,7 @@ import {
 import { FontLoadedContext } from '../theme/FontContext';
 import { DAILY_REMINDER_IDENTIFIER } from '../reminders';
 import AppLockGate from '../components/AppLockGate';
+import { colors } from '../theme/colors';
 
 export default function RootLayout() {
   // Falls back to the system font automatically if Poppins fails to load (fontsLoaded stays false).
@@ -39,8 +40,8 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
-          headerTintColor: '#1F6FEB',
-          headerTitleStyle: { color: '#111' },
+          headerTintColor: colors.primaryButton,
+          headerTitleStyle: { color: colors.textPrimary },
           animation: 'slide_from_right',
           animationDuration: 250,
         }}

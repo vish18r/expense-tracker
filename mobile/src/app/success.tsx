@@ -7,7 +7,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchCategoryBudget, type CategoryBudget } from '../api/insights';
 import Confetti from '../components/add/Confetti';
-import { categoryIcon } from '../categoryIcons';
+
 import { formatMoney, monthLabel, todayISO } from '../format';
 import { colors } from '../theme/colors';
 import AnimatedNumber from '../ui/AnimatedNumber';
@@ -58,7 +58,7 @@ export default function SuccessScreen() {
 
   return (
     <View style={styles.screen}>
-      <LinearGradient colors={[colors.primary, colors.screenBg]} style={styles.hero}>
+      <LinearGradient colors={[colors.headerGradientTop, colors.background]} style={styles.hero}>
         <View style={[styles.close, { top: insets.top + 8 }]}>
           <PressableScale accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.replace('/home')} style={styles.closeBtn}>
             <Ionicons name="close" size={20} color={colors.onPrimary} />
@@ -82,7 +82,7 @@ export default function SuccessScreen() {
 
         <Stagger index={1} style={styles.card}>
           <Row label="Amount" right={<AnimatedNumber value={value} format={formatMoney} style={styles.rowValueBold} />} />
-          <Row label="Category" right={<Text style={styles.rowValue}>{categoryIcon(cat)} {cat}</Text>} />
+          <Row label="Category" right={<Text style={styles.rowValue}>{cat}</Text>} />
           <Row label="Date" right={<Text style={styles.rowValue}>{prettyDate(day)}</Text>} />
 
           {isExpense && budget ? (
@@ -126,9 +126,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   hero: { height: 260, alignItems: 'center', justifyContent: 'center' },
   close: { position: 'absolute', left: 16 },
-  closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
+  closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onDarkFaint, alignItems: 'center', justifyContent: 'center' },
   circleWrap: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.primary, borderWidth: 4, borderColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
+  circle: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.primary, borderWidth: 4, borderColor: colors.onPrimaryMuted, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 20, gap: 20, marginTop: -8 },
   title: { fontSize: 24, fontWeight: '700', color: colors.textPrimary, textAlign: 'center' },
   subtitle: { fontSize: 14, color: colors.textSecondary, textAlign: 'center', marginTop: 6 },

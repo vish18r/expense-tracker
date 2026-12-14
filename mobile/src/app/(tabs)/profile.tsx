@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { Alert, Image, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
+import * as ImagePicker from 'expo-image-picker';
 import * as LocalAuthentication from 'expo-local-authentication';
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -10,7 +11,6 @@ import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthError, clearToken, fetchMe, type MeResponse } from '../../api/client';
 import {
-  fetchProfileStats,
   getAiSuggestions,
   getBiometricLock,
   setAiSuggestions,
@@ -18,8 +18,8 @@ import {
   updateProfileName,
   type ProfileStats,
 } from '../../api/profile';
-import { monthlyTrend, monthSummary } from '../../db';
-import { currentMonth, formatMoney, shiftMonth } from '../../format';
+import { allTimeTotals, monthSummary } from '../../db';
+import { currentMonth, formatMoney } from '../../format';
 import { colors } from '../../theme/colors';
 import { CoinMark, LogoHorizontal } from '../../ui/Logo';
 import PressableScale from '../../ui/PressableScale';
@@ -89,18 +89,12 @@ export default function ProfileScreen() {
     }
   }, []);
 
+  // The phone's database is the source of truth: the server's totals miss anything not synced yet.
   const loadStats = useCallback(async () => {
-    const remote = await fetchProfileStats();
-    if (remote) {
-      setStats(remote);
-      return;
-    }
-    const month = currentMonth();
-    const months = Array.from({ length: 60 }, (_, i) => shiftMonth(month, -i));
-    const [summary, trend] = await Promise.all([monthSummary(month), monthlyTrend(months)]);
+    const [summary, totals] = await Promise.all([monthSummary(currentMonth()), allTimeTotals()]);
     setStats({
       totalSavedThisMonth: summary.income - summary.expense,
-      balance: trend.reduce((acc, t) => acc + t.income - t.expense, 0),
+      balance: totals.income - totals.expense,
       initials: '',
     });
   }, []);
@@ -154,6 +148,53 @@ export default function ProfileScreen() {
     }
   };
 
+  const savePickedPhoto = async (uri: string) => {
+    await FileSystem.copyAsync({ from: uri, to: PROFILE_PHOTO_PATH });
+    setPhoto(PROFILE_PHOTO_PATH + '?t=' + Date.now());
+    haptic.success();
+  };
+
+  const choosePhoto = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission needed', 'Allow photo library access to set a profile photo.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets[0]) await savePickedPhoto(result.assets[0].uri);
+  };
+
+  const takePhoto = async () => {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission needed', 'Allow camera access to take a profile photo.');
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({ allowsEditing: true, aspect: [1, 1], quality: 0.7 });
+    if (!result.canceled && result.assets[0]) await savePickedPhoto(result.assets[0].uri);
+  };
+
+  const removePhoto = async () => {
+    await FileSystem.deleteAsync(PROFILE_PHOTO_PATH, { idempotent: true });
+    setPhoto(null);
+  };
+
+  const editProfile = () => {
+    const options: { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }[] = [
+      { text: 'Edit name', onPress: () => { setNameDraft(displayName); setEditOpen(true); } },
+      { text: 'Choose photo', onPress: choosePhoto },
+      { text: 'Take photo', onPress: takePhoto },
+    ];
+    if (photo) options.push({ text: 'Remove photo', style: 'destructive', onPress: removePhoto });
+    options.push({ text: 'Cancel', style: 'cancel' });
+    Alert.alert('Edit profile', undefined, options);
+  };
+
   const logout = () => {
     Alert.alert('Log out', 'Do you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
@@ -175,10 +216,21 @@ export default function ProfileScreen() {
     <View style={styles.screen}>
       <OfflineBanner />
       <ScrollView contentContainerStyle={{ paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={[colors.primary, colors.primaryDark]} style={[styles.hero, { paddingTop: insets.top + 12 }]}>
+        <LinearGradient colors={[colors.headerGradientTop, colors.headerGradientBottom]} style={[styles.hero, { paddingTop: insets.top + 12 }]}>
           <CoinMark size={40} />
-          <View style={styles.avatar}>
-            {photo ? <Image source={{ uri: photo }} style={styles.avatarImg} /> : <Text style={styles.avatarText}>{initials}</Text>}
+          <View style={styles.avatarWrap}>
+            <View style={styles.avatar}>
+              {photo ? <Image source={{ uri: photo }} style={styles.avatarImg} /> : <Text style={styles.avatarText}>{initials}</Text>}
+            </View>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="Edit profile"
+              onPress={editProfile}
+              hitSlop={8}
+              style={styles.editBadge}
+            >
+              <Ionicons name="pencil" size={14} color={colors.white} />
+            </PressableScale>
           </View>
           <Text style={styles.name}>{displayName || 'Your profile'}</Text>
           <Text style={styles.email}>{me?.email ?? ''}</Text>
@@ -242,7 +294,7 @@ export default function ProfileScreen() {
         </View>
 
         <PressableScale accessibilityRole="button" onPress={logout} style={styles.logout}>
-          <Ionicons name="log-out-outline" size={18} color="#991B1B" />
+          <Ionicons name="log-out-outline" size={18} color={colors.primaryButton} />
           <Text style={styles.logoutText}>Log out</Text>
         </PressableScale>
       </ScrollView>
@@ -256,7 +308,7 @@ export default function ProfileScreen() {
               value={nameDraft}
               onChangeText={setNameDraft}
               placeholder="Full name"
-              placeholderTextColor="#6B7280"
+              placeholderTextColor={colors.textSecondary}
               accessibilityLabel="Full name"
               autoFocus
             />
@@ -278,33 +330,35 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   hero: { alignItems: 'center', paddingBottom: 56, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-  avatar: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.ink, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', marginTop: 12, overflow: 'hidden' },
+  avatarWrap: { width: 84, height: 84, marginTop: 12 },
+  editBadge: { position: 'absolute', right: -6, bottom: -6, width: 44, height: 44, borderRadius: 22, backgroundColor: colors.ink, borderWidth: 2, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.ink, borderWidth: 3, borderColor: colors.white, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImg: { width: 84, height: 84 },
-  avatarText: { color: '#fff', fontSize: 28, fontWeight: '700' },
-  name: { color: '#fff', fontSize: 20, fontWeight: '700', marginTop: 10 },
-  retry: { marginTop: 8, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
-  retryText: { color: '#fff', fontSize: 12 },
-  email: { color: '#E0ECFF', fontSize: 13, marginTop: 2 },
+  avatarText: { color: colors.white, fontSize: 28, fontWeight: '700' },
+  name: { color: colors.textPrimary, fontSize: 20, fontWeight: '700', marginTop: 10 },
+  retry: { marginTop: 8, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  retryText: { color: colors.primaryDark, fontSize: 12 },
+  email: { color: colors.textSecondary, fontSize: 13, marginTop: 2 },
   statsRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 16, marginTop: -34 },
   stat: { flex: 1, backgroundColor: colors.ink, borderRadius: 18, padding: 14 },
   statLabel: { color: colors.inkMuted, fontSize: 12 },
-  statValue: { color: '#fff', fontSize: 18, fontWeight: '700', marginTop: 4 },
-  list: { margin: 16, backgroundColor: '#fff', borderRadius: 20, paddingVertical: 4 },
+  statValue: { color: colors.white, fontSize: 18, fontWeight: '700', marginTop: 4 },
+  list: { margin: 16, backgroundColor: colors.white, borderRadius: 20, paddingVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 14, gap: 12 },
   rowIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.screenBg, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { flex: 1, fontSize: 14, color: colors.textPrimary, fontWeight: '500' },
   rowDetail: { fontSize: 12, color: colors.textSecondary },
   about: { alignItems: 'center', marginTop: 4, marginBottom: 8 },
   aboutText: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  logout: { marginHorizontal: 16, marginTop: 8, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: '#991B1B', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#fff' },
-  logoutText: { color: '#991B1B', fontWeight: '700' },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  modal: { width: '100%', backgroundColor: '#fff', borderRadius: 20, padding: 20 },
+  logout: { marginHorizontal: 16, marginTop: 8, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.primaryButton, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.white },
+  logoutText: { color: colors.primaryButton, fontWeight: '700' },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  modal: { width: '100%', backgroundColor: colors.white, borderRadius: 20, padding: 20 },
   modalTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: 12 },
   modalInput: { minHeight: 48, borderRadius: 12, backgroundColor: colors.screenBg, paddingHorizontal: 14, color: colors.textPrimary, fontSize: 15 },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 16 },
   modalCancel: { minHeight: 44, paddingHorizontal: 18, justifyContent: 'center' },
   modalCancelText: { color: colors.textSecondary, fontWeight: '600' },
   modalSave: { minHeight: 44, paddingHorizontal: 22, borderRadius: 22, backgroundColor: colors.primary, justifyContent: 'center' },
-  modalSaveText: { color: '#fff', fontWeight: '700' },
+  modalSaveText: { color: colors.white, fontWeight: '700' },
 });

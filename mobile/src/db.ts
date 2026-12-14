@@ -872,3 +872,57 @@ export async function softDeleteTransactions(ids: number[]): Promise<void> {
   }
   notifyLocalChange();
 }
+
+// ---------- Category edit / usage (additive helpers) ----------
+
+/** How many non-deleted entries currently use the category name of the given type. */
+export async function countTransactionsInCategory(name: string, type: TxType): Promise<number> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ c: number }>(
+    'SELECT COUNT(*) AS c FROM transactions WHERE category = ? AND type = ? AND deleted = 0',
+    name,
+    type,
+  );
+  return row?.c ?? 0;
+}
+
+export type RenameCategoryResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * Renames a category and every entry that uses it, in one local transaction. The category and the
+ * affected entries are marked dirty so the normal sync pushes the change.
+ */
+export async function renameCategory(id: number, newName: string): Promise<RenameCategoryResult> {
+  const name = newName.trim();
+  if (!name) return { ok: false, message: 'Please enter a category name.' };
+  const db = await getDb();
+  const current = await db.getFirstAsync<{ name: string; type: TxType }>(
+    'SELECT name, type FROM categories WHERE id = ? AND deleted = 0',
+    id,
+  );
+  if (!current) return { ok: false, message: 'That category no longer exists.' };
+  if (current.name === name) return { ok: true };
+
+  // The UNIQUE (name, type) index also covers soft-deleted rows, so check every row.
+  const clash = await db.getFirstAsync<{ id: number }>(
+    'SELECT id FROM categories WHERE name = ? COLLATE NOCASE AND type = ? AND id <> ?',
+    name,
+    current.type,
+    id,
+  );
+  if (clash) return { ok: false, message: 'A category with that name already exists.' };
+
+  const now = Date.now();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('UPDATE categories SET name = ?, dirty = 1, updated_at = ? WHERE id = ?', name, now, id);
+    await db.runAsync(
+      'UPDATE transactions SET category = ?, dirty = 1, updated_at = ? WHERE category = ? AND type = ?',
+      name,
+      now,
+      current.name,
+      current.type,
+    );
+  });
+  notifyLocalChange();
+  return { ok: true };
+}

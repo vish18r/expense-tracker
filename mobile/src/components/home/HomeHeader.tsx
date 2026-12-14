@@ -5,16 +5,34 @@ import { colors } from '../../theme/colors';
 import { CoinMark } from '../../ui/Logo';
 import PressableScale from '../../ui/PressableScale';
 
-type Props = { initials: string; unread: boolean; pending?: number };
+type Props = { initials: string; unread: boolean; pending?: number; onMenu?: () => void };
 
-export default function HomeHeader({ initials, unread, pending = 0 }: Props) {
+export default function HomeHeader({ unread, pending = 0, onMenu }: Props) {
   return (
     <View style={styles.row}>
       <View style={styles.brand}>
+        {onMenu ? (
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Open menu"
+            onPress={onMenu}
+            style={styles.iconBtn}
+          >
+            <Ionicons name="menu" size={24} color={colors.inkText} />
+          </PressableScale>
+        ) : null}
         <CoinMark size={36} />
         <Text style={styles.name} accessibilityRole="header">Expense Tracker</Text>
       </View>
       <View style={styles.actions}>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Scan a receipt"
+          onPress={() => router.push('/scan-receipt')}
+          style={styles.iconBtn}
+        >
+          <Ionicons name="scan-outline" size={22} color={colors.inkText} />
+        </PressableScale>
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel={pending > 0 ? `${pending} captured payments to review` : unread ? 'Notifications, unread' : 'Notifications'}
@@ -30,14 +48,6 @@ export default function HomeHeader({ initials, unread, pending = 0 }: Props) {
             <View style={styles.dot} />
           ) : null}
         </PressableScale>
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="Open profile"
-          onPress={() => router.push('/profile')}
-          style={styles.avatar}
-        >
-          <Text style={styles.avatarText}>{initials || '?'}</Text>
-        </PressableScale>
       </View>
     </View>
   );
@@ -48,10 +58,10 @@ const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   name: { color: colors.inkText, fontSize: 18, fontWeight: '700' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onDarkFaint, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 11, right: 12, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.expenseRed, borderWidth: 1.5, borderColor: colors.primary },
   badge: { position: 'absolute', top: 4, right: 4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.expenseRed, borderWidth: 1.5, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+  badgeText: { color: colors.white, fontSize: 10, fontWeight: '800' },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: colors.primaryDark, fontWeight: '800', fontSize: 15 },
 });

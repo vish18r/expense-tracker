@@ -1,7 +1,28 @@
 import { useCallback, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  SectionList,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
-import { addCategory, deleteCategory, listCategories, type Category, type TxType } from '../db';
+import {
+  addCategory,
+  countTransactionsInCategory,
+  deleteCategory,
+  listCategories,
+  renameCategory,
+  type Category,
+  type TxType,
+} from '../db';
+import { colors } from '../theme/colors';
 
 type Section = { title: string; type: TxType; data: Category[] };
 
@@ -9,6 +30,9 @@ export default function CategoriesScreen() {
   const [sections, setSections] = useState<Section[]>([]);
   const [name, setName] = useState('');
   const [newType, setNewType] = useState<TxType>('expense');
+  const [editing, setEditing] = useState<Category | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editError, setEditError] = useState('');
 
   const load = useCallback(async () => {
     const [expense, income] = await Promise.all([
@@ -34,8 +58,13 @@ export default function CategoriesScreen() {
     load();
   };
 
-  const remove = (c: Category) => {
-    Alert.alert('Delete category?', `"${c.name}" will be removed from the list. Existing entries keep their label.`, [
+  const remove = async (c: Category) => {
+    const used = await countTransactionsInCategory(c.name, c.type);
+    const usage =
+      used === 0
+        ? 'No entries use it.'
+        : `${used} ${used === 1 ? 'entry uses' : 'entries use'} it. They keep the name "${c.name}".`;
+    Alert.alert('Delete category?', `"${c.name}" will be removed from the list. ${usage}`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -46,6 +75,23 @@ export default function CategoriesScreen() {
         },
       },
     ]);
+  };
+
+  const startEdit = (c: Category) => {
+    setEditing(c);
+    setEditName(c.name);
+    setEditError('');
+  };
+
+  const saveEdit = async () => {
+    if (!editing) return;
+    const result = await renameCategory(editing.id, editName);
+    if (!result.ok) {
+      setEditError(result.message);
+      return;
+    }
+    setEditing(null);
+    load();
   };
 
   return (
@@ -59,16 +105,19 @@ export default function CategoriesScreen() {
           value={name}
           onChangeText={setName}
           placeholder="New category name"
-          placeholderTextColor="#888"
+          placeholderTextColor={colors.textSecondary}
           style={styles.input}
+          accessibilityLabel="New category name"
         />
         <Pressable
           onPress={() => setNewType(newType === 'expense' ? 'income' : 'expense')}
           style={styles.typeBtn}
+          accessibilityRole="button"
+          accessibilityLabel={`Category type: ${newType}. Tap to switch`}
         >
           <Text style={styles.typeText}>{newType === 'expense' ? 'Expense' : 'Income'}</Text>
         </Pressable>
-        <Pressable onPress={add} style={styles.addBtn}>
+        <Pressable onPress={add} style={styles.addBtn} accessibilityRole="button" accessibilityLabel="Add category">
           <Text style={styles.addText}>Add</Text>
         </Pressable>
       </View>
@@ -82,36 +131,94 @@ export default function CategoriesScreen() {
           <Text style={styles.sectionTitle}>{section.title}</Text>
         )}
         renderItem={({ item }) => (
-          <Pressable onLongPress={() => remove(item)} style={styles.row}>
+          <View style={styles.row}>
             <Text style={styles.rowText}>{item.name}</Text>
-            <Text style={styles.hint}>hold to delete</Text>
-          </Pressable>
+            <View style={styles.rowActions}>
+              <Pressable
+                onPress={() => startEdit(item)}
+                style={styles.iconBtn}
+                accessibilityRole="button"
+                accessibilityLabel={`Rename ${item.name}`}
+              >
+                <Ionicons name="create-outline" size={20} color={colors.primaryButton} />
+              </Pressable>
+              <Pressable
+                onPress={() => remove(item)}
+                style={styles.iconBtn}
+                accessibilityRole="button"
+                accessibilityLabel={`Delete ${item.name}`}
+              >
+                <Ionicons name="trash-outline" size={20} color={colors.expenseRed} />
+              </Pressable>
+            </View>
+          </View>
         )}
       />
+
+      <Modal visible={editing !== null} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
+        <View style={styles.backdrop}>
+          <View style={styles.modal}>
+            <Text style={styles.modalTitle}>Rename category</Text>
+            <TextInput
+              value={editName}
+              onChangeText={(t) => {
+                setEditName(t);
+                setEditError('');
+              }}
+              style={styles.modalInput}
+              autoFocus
+              placeholder="Category name"
+              placeholderTextColor={colors.textSecondary}
+              accessibilityLabel="Category name"
+            />
+            {editError ? <Text style={styles.error}>{editError}</Text> : null}
+            <Text style={styles.modalHint}>Entries that use this category are renamed too.</Text>
+            <View style={styles.modalActions}>
+              <Pressable onPress={() => setEditing(null)} style={styles.modalBtn} accessibilityRole="button">
+                <Text style={styles.modalCancel}>Cancel</Text>
+              </Pressable>
+              <Pressable onPress={saveEdit} style={[styles.modalBtn, styles.modalSave]} accessibilityRole="button">
+                <Text style={styles.addText}>Save</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f6f8fa' },
+  screen: { flex: 1, backgroundColor: colors.background },
   addBox: { flexDirection: 'row', gap: 8, padding: 16, alignItems: 'center' },
   input: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: colors.white,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#d0d7de',
+    borderColor: colors.border,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 15,
-    color: '#111',
+    color: colors.textPrimary,
   },
-  typeBtn: { backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#d0d7de', paddingHorizontal: 10, paddingVertical: 10 },
-  typeText: { color: '#1f6feb', fontWeight: '600' },
-  addBtn: { backgroundColor: '#1f6feb', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 },
-  addText: { color: '#fff', fontWeight: '700' },
-  sectionTitle: { fontWeight: '700', color: '#57606a', marginTop: 16, marginBottom: 8 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: '#fff', borderRadius: 10, padding: 12, marginBottom: 6 },
-  rowText: { fontSize: 15, color: '#111' },
-  hint: { fontSize: 12, color: '#888' },
+  modalInput: { backgroundColor: colors.white, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, minHeight: 48, fontSize: 15, color: colors.textPrimary },
+  typeBtn: { minHeight: 44, justifyContent: 'center', backgroundColor: colors.white, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10 },
+  typeText: { color: colors.primaryButton, fontWeight: '600' },
+  addBtn: { minHeight: 44, justifyContent: 'center', backgroundColor: colors.primaryButton, borderRadius: 10, paddingHorizontal: 14 },
+  addText: { color: colors.white, fontWeight: '700' },
+  sectionTitle: { fontWeight: '700', color: colors.textSecondary, marginTop: 16, marginBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.white, borderRadius: 10, paddingLeft: 12, paddingRight: 4, minHeight: 52, marginBottom: 6 },
+  rowText: { flex: 1, fontSize: 15, color: colors.textPrimary },
+  rowActions: { flexDirection: 'row' },
+  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  modal: { width: '100%', backgroundColor: colors.white, borderRadius: 20, padding: 20 },
+  modalTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: 12 },
+  modalHint: { fontSize: 12, color: colors.textSecondary, marginTop: 8 },
+  error: { color: colors.expenseRed, fontSize: 13, marginTop: 6 },
+  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 16 },
+  modalBtn: { minHeight: 44, minWidth: 80, borderRadius: 22, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  modalSave: { backgroundColor: colors.primaryButton },
+  modalCancel: { color: colors.textSecondary, fontWeight: '600' },
 });

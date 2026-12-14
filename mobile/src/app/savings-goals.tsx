@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   primaryBtnSmall: { backgroundColor: colors.primary, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 10 },
   message: { alignItems: 'center', gap: 10, padding: 24 },
   messageText: { fontSize: 14, color: colors.textSecondary, textAlign: 'center' },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 20 },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 20 },
   sheet: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 18 },
   sheetTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
   fieldLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, marginTop: 14, marginBottom: 6 },

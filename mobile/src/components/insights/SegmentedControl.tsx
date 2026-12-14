@@ -45,7 +45,7 @@ export default function SegmentedControl<T extends string>({ options, value, onC
 
 const styles = StyleSheet.create({
   track: { flexDirection: 'row', backgroundColor: colors.trackBg, borderRadius: 24, padding: 4 },
-  pill: { position: 'absolute', top: 4, left: 4, bottom: 4, borderRadius: 20, backgroundColor: colors.primary },
+  pill: { position: 'absolute', top: 4, left: 4, bottom: 4, borderRadius: 20, backgroundColor: colors.primaryButton },
   option: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   text: { fontSize: 14, fontWeight: '600', color: colors.textSecondary },
   textActive: { color: colors.onPrimary },

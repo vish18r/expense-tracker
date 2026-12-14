@@ -29,10 +29,16 @@ export async function isLoggedIn(): Promise<boolean> {
   return (await getToken()) !== null;
 }
 
-class ApiError extends Error {}
+export class ApiError extends Error {
+  /** HTTP status when the server answered; undefined when it could not be reached. */
+  status?: number;
+}
 
 /** The server rejected our login token (expired or invalid): the user has to log in again. */
 export class AuthError extends ApiError {}
+
+/** The request never got an HTTP answer (no connection, DNS failure, timeout). */
+export class NetworkError extends ApiError {}
 
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const serverAddress = await getServerAddress();
@@ -50,17 +56,26 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   try {
     response = await fetch(`${serverAddress}${path}`, { ...options, headers });
   } catch {
-    throw new ApiError(`Could not reach the server at ${serverAddress}. Check the address and your network.`);
+    throw new NetworkError(`Could not reach the server at ${serverAddress}. Check the address and your network.`);
   }
 
   const text = await response.text();
-  const body = text ? JSON.parse(text) : {};
+  let body: any = {};
+  try {
+    body = text ? JSON.parse(text) : {};
+  } catch {
+    // A proxy error page (e.g. while the server restarts) is not JSON; keep going with an empty body.
+  }
 
   if (!response.ok) {
     if (token && (response.status === 401 || response.status === 403)) {
-      throw new AuthError('Your session has expired. Please log in again.');
+      const err = new AuthError('Your session has expired. Please log in again.');
+      err.status = response.status;
+      throw err;
     }
-    throw new ApiError(body.message ?? `Request failed (${response.status}).`);
+    const err = new ApiError(body.message ?? `Request failed (${response.status}).`);
+    err.status = response.status;
+    throw err;
   }
 
   return body as T;

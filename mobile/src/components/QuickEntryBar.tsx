@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { isLoggedIn, quickParseOnServer } from '../api/client';
 import { parseQuickEntry } from '../quickEntry';
+import { colors } from '../theme/colors';
 
 export default function QuickEntryBar() {
   const [text, setText] = useState('');
@@ -82,18 +83,18 @@ export default function QuickEntryBar() {
         value={text}
         onChangeText={setText}
         placeholder="Quick add, e.g. lunch 250 cash"
-        placeholderTextColor="#8b949e"
+        placeholderTextColor={colors.textSecondary}
         style={styles.input}
       />
       <Pressable onPress={listening ? stopListening : startListening} style={styles.iconButton} hitSlop={8}>
-        <Ionicons name={listening ? 'mic' : 'mic-outline'} size={20} color={listening ? '#cf222e' : '#1f6feb'} />
+        <Ionicons name={listening ? 'mic' : 'mic-outline'} size={20} color={listening ? colors.expense : colors.primaryButton} />
       </Pressable>
       <Pressable
         onPress={handleAdd}
         disabled={!text.trim() || submitting}
         style={[styles.addButton, (!text.trim() || submitting) && styles.addButtonDisabled]}
       >
-        {submitting ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.addButtonText}>Add</Text>}
+        {submitting ? <ActivityIndicator size="small" color={colors.white} /> : <Text style={styles.addButtonText}>Add</Text>}
       </Pressable>
     </View>
   );
@@ -103,22 +104,22 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.white,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#d0d7de',
+    borderColor: colors.border,
     paddingHorizontal: 10,
     marginBottom: 12,
     gap: 8,
   },
-  input: { flex: 1, paddingVertical: 10, fontSize: 14, color: '#111' },
+  input: { flex: 1, paddingVertical: 10, fontSize: 14, color: colors.textPrimary },
   iconButton: { padding: 4 },
   addButton: {
-    backgroundColor: '#1f6feb',
+    backgroundColor: colors.primaryButton,
     borderRadius: 8,
     paddingVertical: 8,
     paddingHorizontal: 14,
   },
-  addButtonDisabled: { backgroundColor: '#8497b8' },
-  addButtonText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  addButtonDisabled: { backgroundColor: colors.disabled },
+  addButtonText: { color: colors.white, fontWeight: '700', fontSize: 13 },
 });

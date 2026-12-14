@@ -1,4 +1,5 @@
-export type SyncState = 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
+/** 'auth' = the server rejected our login token; retrying cannot help until the user logs in again. */
+export type SyncState = 'idle' | 'syncing' | 'synced' | 'offline' | 'error' | 'auth';
 
 export type SyncSnapshot = {
   state: SyncState;
@@ -6,6 +7,8 @@ export type SyncSnapshot = {
   lastSyncedAt: number | null;
   nextRetryAt: number | null;
   failures: number;
+  /** Short human reason for the last failure ('server error', 'no connection', ...), null when healthy. */
+  reason: string | null;
 };
 
 const RETRY_DELAYS_MS = [30_000, 120_000, 600_000];
@@ -16,7 +19,7 @@ export function backoffDelayMs(failures: number): number {
   return RETRY_DELAYS_MS[idx];
 }
 
-let snapshot: SyncSnapshot = { state: 'idle', pendingCount: 0, lastSyncedAt: null, nextRetryAt: null, failures: 0 };
+let snapshot: SyncSnapshot = { state: 'idle', pendingCount: 0, lastSyncedAt: null, nextRetryAt: null, failures: 0, reason: null };
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<SyncSnapshot>) {
@@ -39,18 +42,23 @@ export const setPendingCount = (pendingCount: number) => {
 };
 
 export function markSyncSuccess(now: number, pendingCount: number) {
-  set({ state: 'synced', lastSyncedAt: now, nextRetryAt: null, failures: 0, pendingCount });
+  set({ state: 'synced', lastSyncedAt: now, nextRetryAt: null, failures: 0, pendingCount, reason: null });
 }
 
 /** Records a failed attempt and returns the delay until the next automatic retry. */
-export function markSyncFailure(kind: 'offline' | 'error', now: number, pendingCount: number): number {
+export function markSyncFailure(kind: 'offline' | 'error', now: number, pendingCount: number, reason: string | null = null): number {
   const failures = snapshot.failures + 1;
   const delay = backoffDelayMs(failures);
-  set({ state: kind, failures, nextRetryAt: now + delay, pendingCount });
+  set({ state: kind, failures, nextRetryAt: now + delay, pendingCount, reason });
   return delay;
 }
 
+/** The login token was rejected: no retry timer, the user has to log in again. */
+export function markSyncAuthFailure(pendingCount: number) {
+  set({ state: 'auth', nextRetryAt: null, pendingCount, reason: 'session expired' });
+}
+
 export const resetSyncStatusForTests = () => {
-  snapshot = { state: 'idle', pendingCount: 0, lastSyncedAt: null, nextRetryAt: null, failures: 0 };
+  snapshot = { state: 'idle', pendingCount: 0, lastSyncedAt: null, nextRetryAt: null, failures: 0, reason: null };
   listeners.clear();
 };

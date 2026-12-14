@@ -1,25 +1,35 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { clearToken } from '../api/client';
 import { refreshPendingCount } from '../sync';
 import { colors } from '../theme/colors';
 import { useSyncStatus } from '../useSyncStatus';
 
-/** Small label: "Offline, N changes waiting" / "Syncing..." / "Synced". */
+const plural = (n: number) => `change${n === 1 ? '' : 's'}`;
+
+/** Small label: "Syncing...", "Synced", "Offline, N changes waiting", "Sync problem (reason), N changes waiting" or "Session expired". */
 export default function SyncStatusLabel() {
   const s = useSyncStatus();
   useEffect(() => {
     void refreshPendingCount();
   }, []);
 
+  const n = s.pendingCount;
   let text: string | null = null;
   let tone: 'warn' | 'ok' | 'muted' = 'muted';
   if (s.state === 'syncing') text = 'Syncing...';
-  else if (s.state === 'offline' || s.state === 'error') {
-    const n = s.pendingCount;
-    text = s.state === 'offline' ? `Offline, ${n} change${n === 1 ? '' : 's'} waiting` : `Sync problem, ${n} change${n === 1 ? '' : 's'} waiting`;
+  else if (s.state === 'auth') {
+    text = 'Session expired. Tap to log in again';
     tone = 'warn';
-  } else if (s.pendingCount > 0) {
-    text = `${s.pendingCount} change${s.pendingCount === 1 ? '' : 's'} waiting`;
+  } else if (s.state === 'offline') {
+    text = `Offline, ${n} ${plural(n)} waiting`;
+    tone = 'warn';
+  } else if (s.state === 'error') {
+    text = `Sync problem${s.reason ? ` (${s.reason})` : ''}, ${n} ${plural(n)} waiting`;
+    tone = 'warn';
+  } else if (n > 0) {
+    text = `${n} ${plural(n)} waiting`;
     tone = 'warn';
   } else if (s.state === 'synced') {
     text = 'Synced';
@@ -27,18 +37,37 @@ export default function SyncStatusLabel() {
   }
   if (!text) return null;
 
-  return (
-    <View style={styles.wrap} accessibilityRole="text" accessibilityLiveRegion="polite">
+  const logInAgain = async () => {
+    await clearToken();
+    router.replace('/login');
+  };
+
+  const content = (
+    <>
       <View style={[styles.dot, tone === 'warn' ? styles.warn : tone === 'ok' ? styles.ok : styles.muted]} />
       <Text style={styles.text}>{text}</Text>
+    </>
+  );
+
+  if (s.state === 'auth') {
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel="Session expired. Log in again" onPress={logInAgain} style={[styles.wrap, styles.tap]}>
+        {content}
+      </Pressable>
+    );
+  }
+  return (
+    <View style={styles.wrap} accessibilityRole="text" accessibilityLiveRegion="polite">
+      {content}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingVertical: 4, paddingHorizontal: 4 },
+  tap: { minHeight: 44 },
   dot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
-  warn: { backgroundColor: '#E0A100' },
+  warn: { backgroundColor: colors.warning },
   ok: { backgroundColor: colors.incomeGreen },
   muted: { backgroundColor: colors.textSecondary },
   text: { fontSize: 12, color: colors.textSecondary },

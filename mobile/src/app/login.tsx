@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 20 },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
   dividerText: { fontSize: 12, color: colors.helperGrey },
-  googleBtn: { marginTop: 14, minHeight: 48, borderRadius: 24, backgroundColor: '#F1F3F6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  googleBtn: { marginTop: 14, minHeight: 48, borderRadius: 24, backgroundColor: colors.inputBackground, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   googleText: { fontSize: 14, color: colors.textPrimary },
   title: { fontSize: 24, color: colors.textPrimary, marginBottom: 4 },
   subtitle: { fontSize: 14, color: colors.textSecondary, marginBottom: 24 },
@@ -233,6 +233,6 @@ const styles = StyleSheet.create({
   footer: { marginTop: 24, alignItems: 'center' },
   hint: { fontSize: 11, color: colors.helperGrey, marginTop: -6 },
   footerText: { fontSize: 13, color: colors.charcoal },
-  signupLink: { color: colors.primary, textDecorationLine: 'underline' },
+  signupLink: { color: colors.expense, textDecorationLine: 'underline' },
   devServerBlock: { marginTop: 20 },
 });
