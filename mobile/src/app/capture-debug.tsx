@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react';
+import { FlatList, StyleSheet, Switch, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getCaptureDebug, isCaptureDebugOn, setCaptureDebug, subscribeCaptureDebug, type DebugItem } from '../captureDebug';
+import { colors } from '../theme/colors';
+import PressableScale from '../ui/PressableScale';
+
+/** Temporary tool: shows the last 20 Paytm for Business notifications on screen, from memory only. */
+export default function CaptureDebugScreen() {
+  const insets = useSafeAreaInsets();
+  const [on, setOn] = useState(isCaptureDebugOn());
+  const [items, setItems] = useState<DebugItem[]>(getCaptureDebug());
+
+  useEffect(() => {
+    const sync = () => {
+      setOn(isCaptureDebugOn());
+      setItems(getCaptureDebug());
+    };
+    sync();
+    return subscribeCaptureDebug(sync);
+  }, []);
+
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
+      <View style={styles.header}>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.navBtn}>
+          <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
+        </PressableScale>
+        <Text style={styles.title} accessibilityRole="header">Capture debug</Text>
+        <View style={styles.navBtn} />
+      </View>
+      <View style={styles.warn}>
+        <Text style={styles.warnTitle}>Temporary tool, off by default</Text>
+        <Text style={styles.warnText}>
+          When on, the title and text of the last 20 Paytm for Business notifications are shown here. They stay in the phone's memory
+          only: never saved, logged or uploaded. It turns off by itself after 24 hours or when the app is closed.
+        </Text>
+        <View style={styles.switchRow}>
+          <Text style={styles.switchLabel}>Show captured notifications</Text>
+          <Switch
+            value={on}
+            onValueChange={(v) => {
+              setCaptureDebug(v);
+              setOn(v);
+            }}
+            trackColor={{ true: colors.primary }}
+            accessibilityLabel="Capture debug"
+          />
+        </View>
+      </View>
+      <FlatList
+        data={items}
+        keyExtractor={(i) => String(i.at) + i.title}
+        contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: insets.bottom + 24 }}
+        renderItem={({ item }) => (
+          <View style={styles.card}>
+            <Text style={styles.cardTime}>{new Date(item.at).toLocaleTimeString()}</Text>
+            <Text selectable style={styles.cardTitle}>{item.title}</Text>
+            <Text selectable style={styles.cardText}>{item.text}</Text>
+          </View>
+        )}
+        ListEmptyComponent={<Text style={styles.empty}>{on ? 'Waiting for a Paytm for Business notification...' : 'Turn the switch on, then receive a payment.'}</Text>}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
+  title: { fontSize: 18, fontWeight: '800', color: colors.textPrimary },
+  navBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
+  warn: { margin: 16, padding: 14, borderRadius: 16, backgroundColor: colors.primaryPale, gap: 6 },
+  warnTitle: { fontWeight: '700', color: colors.primaryDark },
+  warnText: { color: colors.textPrimary, fontSize: 13, lineHeight: 18 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+  switchLabel: { fontWeight: '600', color: colors.textPrimary },
+  card: { backgroundColor: colors.card, borderRadius: 14, padding: 12, gap: 4 },
+  cardTime: { fontSize: 11, color: colors.textSecondary },
+  cardTitle: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
+  cardText: { fontSize: 13, color: colors.textPrimary },
+  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
+});

@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import RoleGuard from '../components/RoleGuard';
 import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View, Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -28,7 +29,7 @@ async function persistProfilePhoto(sourceUri: string): Promise<string> {
   return PROFILE_PHOTO_PATH + '?t=' + Date.now();
 }
 
-export default function SettingsScreen() {
+function SettingsScreenInner() {
   const [serverAddress, setServerAddressInput] = useState('');
   const [loggedIn, setLoggedIn] = useState(false);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
@@ -190,6 +191,12 @@ export default function SettingsScreen() {
       >
         <Text style={styles.secondaryBtnText}>View captured payments</Text>
       </Pressable>
+      <Pressable
+        onPress={() => router.push('/capture-debug')}
+        style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+      >
+        <Text style={styles.secondaryBtnText}>Capture debug (Paytm for Business)</Text>
+      </Pressable>
 
       <Text style={styles.sectionTitle}>Reminders</Text>
       <View style={styles.reminderRow}>
@@ -255,6 +262,20 @@ export default function SettingsScreen() {
         <LogoHorizontal height={48} />
         <Text style={styles.aboutVersion}>Version {Constants.expoConfig?.version ?? '1.0.0'}</Text>
       </View>
+      {loggedIn ? (
+        <>
+          <Text style={styles.sectionTitle}>Danger zone</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Delete account"
+            onPress={() => router.push('/delete-account')}
+            style={({ pressed }) => [styles.dangerBtn, styles.deleteAccountBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.dangerText}>Delete account</Text>
+          </Pressable>
+          <Text style={styles.hint}>Permanently deletes your account and all your data.</Text>
+        </>
+      ) : null}
     </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -295,6 +316,7 @@ const styles = StyleSheet.create({
   },
   dangerText: { color: colors.expense, fontWeight: '700' },
   pressed: { opacity: 0.7 },
+  deleteAccountBtn: { minHeight: 48, justifyContent: 'center', backgroundColor: colors.expensePale },
   aboutRow: { alignItems: 'center', paddingVertical: 12, marginBottom: 24 },
   aboutVersion: { fontSize: 12, color: colors.textSecondary, marginTop: 4 },
   avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
@@ -324,3 +346,11 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: { color: colors.primaryButton, fontWeight: '700' },
 });
+
+export default function SettingsScreen() {
+  return (
+    <RoleGuard>
+      <SettingsScreenInner />
+    </RoleGuard>
+  );
+}

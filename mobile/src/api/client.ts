@@ -2,6 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 
 const SERVER_ADDRESS_KEY = 'server_address';
 const TOKEN_KEY = 'auth_token';
+const MUST_CHANGE_KEY = 'must_change_password';
 const DEFAULT_SERVER_ADDRESS = 'https://expense-tracker-backend-7wvj.onrender.com';
 
 export async function getServerAddress(): Promise<string> {
@@ -23,6 +24,17 @@ export async function setToken(token: string): Promise<void> {
 
 export async function clearToken(): Promise<void> {
   await SecureStore.deleteItemAsync(TOKEN_KEY);
+  await SecureStore.deleteItemAsync(MUST_CHANGE_KEY);
+}
+
+/** True when the server said this account must set a new password before anything else (first login of a staff account). */
+export async function getMustChangePassword(): Promise<boolean> {
+  return (await SecureStore.getItemAsync(MUST_CHANGE_KEY)) === '1';
+}
+
+export async function setMustChangePassword(value: boolean): Promise<void> {
+  if (value) await SecureStore.setItemAsync(MUST_CHANGE_KEY, '1');
+  else await SecureStore.deleteItemAsync(MUST_CHANGE_KEY);
 }
 
 export async function isLoggedIn(): Promise<boolean> {
@@ -159,11 +171,12 @@ export async function verifyEmail(email: string, code: string): Promise<string> 
 }
 
 export async function login(identifier: string, password: string): Promise<string> {
-  const body = await apiFetch<{ token: string }>('/api/auth/login', {
+  const body = await apiFetch<{ token: string; mustChangePassword?: boolean }>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ identifier, password }),
   });
   await setToken(body.token);
+  await setMustChangePassword(body.mustChangePassword === true);
   return body.token;
 }
 
@@ -207,6 +220,8 @@ export type MeResponse = {
   phoneNumber: string;
   createdAt: string;
   verified: boolean;
+  role?: string;
+  mustChangePassword?: boolean;
 };
 
 export async function fetchMe(): Promise<MeResponse> {

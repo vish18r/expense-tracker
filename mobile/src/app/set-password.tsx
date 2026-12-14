@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useState } from 'react';
+import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import PasswordField from '../components/PasswordField';
+import PrimaryButton from '../components/PrimaryButton';
+import PressableScale from '../ui/PressableScale';
+import { haptic } from '../ui/motion';
+import { clearToken, fetchMe, setMustChangePassword } from '../api/client';
+import { authedRequest, failureText } from '../api/authedRequest';
+import { clearWhoAmI, refreshWhoAmI } from '../useRole';
+import { MIN_PASSWORD_LENGTH, validateNewPasswordForm, validatePasswordRules } from '../passwordRules';
+import { colors } from '../theme/colors';
+
+/** First login of an account created by an admin: a new password is required before anything else. */
+export default function SetPasswordScreen() {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // The screen cannot be left until a new password is saved (no hardware back, no swipe back).
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+      return () => sub.remove();
+    }, []),
+  );
+
+  // If the server says the flag is already cleared (e.g. changed on another phone), do not trap the user here.
+  useEffect(() => {
+    fetchMe()
+      .then(async (me) => {
+        if (me.mustChangePassword === false) {
+          await setMustChangePassword(false);
+          router.replace('/home');
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const rules = validatePasswordRules(next);
+  const formError = validateNewPasswordForm(current, next, confirm);
+
+  const submit = async () => {
+    if (formError || busy) return;
+    setBusy(true);
+    setError(null);
+    const res = await authedRequest<{ message?: string }>('/api/auth/change-password', {
+      method: 'POST',
+      body: { currentPassword: current, newPassword: next },
+    });
+    setBusy(false);
+    if (res.kind === 'ok') {
+      haptic.success();
+      await setMustChangePassword(false);
+      refreshWhoAmI();
+      router.replace('/home');
+      return;
+    }
+    setError(failureText(res, 'Could not change the password. Try again.'));
+  };
+
+  const logOut = async () => {
+    await clearToken();
+    clearWhoAmI();
+    router.replace('/login');
+  };
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.badge}>
+            <Ionicons name="lock-closed" size={28} color={colors.primaryDark} />
+          </View>
+          <Text style={styles.title} accessibilityRole="header">Set a new password</Text>
+          <Text style={styles.sub}>
+            You are signing in with a temporary password. Choose your own password to continue.
+          </Text>
+
+          <PasswordField label="Current (temporary) password" value={current} onChangeText={setCurrent} placeholder="Temporary password" />
+          <PasswordField label="New password" value={next} onChangeText={setNext} placeholder="New password" />
+          <PasswordField label="Confirm new password" value={confirm} onChangeText={setConfirm} placeholder="Repeat the new password" />
+
+          <View style={styles.rules}>
+            <Rule ok={next.length >= MIN_PASSWORD_LENGTH} text={`At least ${MIN_PASSWORD_LENGTH} characters`} />
+            <Rule ok={/[A-Za-z]/.test(next)} text="At least one letter" />
+            <Rule ok={/[0-9]/.test(next)} text="At least one number" />
+            <Rule ok={confirm.length > 0 && next === confirm} text="Both passwords match" />
+          </View>
+
+          {error ? (
+            <Text style={styles.error} accessibilityRole="alert">
+              {error}
+            </Text>
+          ) : null}
+
+          <PrimaryButton label="Save new password" onPress={submit} disabled={!!formError || !rules.ok} loading={busy} />
+
+          <PressableScale accessibilityRole="button" onPress={logOut} style={styles.logout}>
+            <Text style={styles.logoutText}>Log out</Text>
+          </PressableScale>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+function Rule({ ok, text }: { ok: boolean; text: string }) {
+  return (
+    <View style={styles.ruleRow}>
+      <Ionicons name={ok ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={ok ? colors.income : colors.textSecondary} />
+      <Text style={[styles.ruleText, ok && { color: colors.textPrimary }]}>{text}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: 24, gap: 14 },
+  badge: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
+  title: { fontSize: 22, fontWeight: '700', color: colors.textPrimary, textAlign: 'center' },
+  sub: { fontSize: 14, color: colors.textSecondary, textAlign: 'center', marginBottom: 4 },
+  rules: { gap: 6, paddingVertical: 4 },
+  ruleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  ruleText: { fontSize: 13, color: colors.textSecondary },
+  error: { color: colors.expense, fontSize: 13 },
+  logout: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  logoutText: { color: colors.textSecondary, fontSize: 14 },
+});

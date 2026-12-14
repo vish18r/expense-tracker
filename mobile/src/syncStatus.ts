@@ -62,3 +62,8 @@ export const resetSyncStatusForTests = () => {
   snapshot = { state: 'idle', pendingCount: 0, lastSyncedAt: null, nextRetryAt: null, failures: 0, reason: null };
   listeners.clear();
 };
+
+/** Back to the initial state while keeping subscribers (used after account deletion). */
+export function resetSyncStatus() {
+  set({ state: 'idle', pendingCount: 0, lastSyncedAt: null, nextRetryAt: null, failures: 0, reason: null });
+}

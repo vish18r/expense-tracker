@@ -31,6 +31,7 @@ import {
 } from './db';
 import { guessMimeTypeFromUri, readReceiptFileAsBase64, writeReceiptFileFromBase64 } from './receiptStorage';
 import { PartialPushError, runSync, type PullPage, type SyncEngineDeps } from './syncEngine';
+import { ledgerSyncNow } from './ledgerSync';
 import { markSyncAuthFailure, markSyncFailure, markSyncing, markSyncSuccess, setPendingCount } from './syncStatus';
 
 function toIso(ms: number): string {
@@ -216,5 +217,7 @@ export async function syncNow(): Promise<void> {
     }
   } finally {
     syncing = false;
+    // The shop ledger outbox is sent after every normal sync; it never throws and does nothing for non-staff roles.
+    void ledgerSyncNow();
   }
 }

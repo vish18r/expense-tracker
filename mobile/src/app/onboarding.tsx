@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { FlatList, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { colors } from '../theme/colors';
@@ -34,6 +34,8 @@ function Dot({ index, scrollX, width }: { index: number; scrollX: { value: numbe
 
 export default function OnboardingScreen() {
   const { width } = useWindowDimensions();
+  const { deleted } = useLocalSearchParams<{ deleted?: string }>();
+  const [bannerVisible, setBannerVisible] = useState(deleted === '1');
   const listRef = useRef<FlatList<Slide>>(null);
   const scrollX = useSharedValue(0);
   const [page, setPage] = useState(0);
@@ -64,6 +66,16 @@ export default function OnboardingScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      {bannerVisible ? (
+        <PressableScale
+          accessibilityRole="alert"
+          accessibilityLabel="Your account and data have been deleted. Tap to dismiss."
+          onPress={() => setBannerVisible(false)}
+          style={styles.deletedBanner}
+        >
+          <Text style={styles.deletedBannerText}>Your account and data have been deleted.</Text>
+        </PressableScale>
+      ) : null}
       <PressableScale
         onPress={() => goTo('/login')}
         style={styles.skip}
@@ -121,6 +133,8 @@ export default function OnboardingScreen() {
 }
 
 const styles = StyleSheet.create({
+  deletedBanner: { marginHorizontal: 16, marginTop: 8, minHeight: 44, borderRadius: 12, backgroundColor: colors.incomePale, paddingHorizontal: 14, justifyContent: 'center' },
+  deletedBannerText: { color: colors.textPrimary, fontSize: 14, fontWeight: '600' },
   screen: { flex: 1, backgroundColor: colors.ink },
   skip: { position: 'absolute', top: 48, right: 12, zIndex: 2, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   skipText: { color: colors.inkMuted, fontSize: 14 },

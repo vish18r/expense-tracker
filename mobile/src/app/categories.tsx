@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import RoleGuard from '../components/RoleGuard';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -26,7 +27,7 @@ import { colors } from '../theme/colors';
 
 type Section = { title: string; type: TxType; data: Category[] };
 
-export default function CategoriesScreen() {
+function CategoriesScreenInner() {
   const [sections, setSections] = useState<Section[]>([]);
   const [name, setName] = useState('');
   const [newType, setNewType] = useState<TxType>('expense');
@@ -222,3 +223,11 @@ const styles = StyleSheet.create({
   modalSave: { backgroundColor: colors.primaryButton },
   modalCancel: { color: colors.textSecondary, fontWeight: '600' },
 });
+
+export default function CategoriesScreen() {
+  return (
+    <RoleGuard>
+      <CategoriesScreenInner />
+    </RoleGuard>
+  );
+}

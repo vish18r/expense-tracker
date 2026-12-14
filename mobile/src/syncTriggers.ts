@@ -2,6 +2,7 @@ import { AppState } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { setLocalChangeListener } from './db';
 import { refreshPendingCount, syncNow } from './sync';
+import { ledgerSyncNow, refreshLedgerCounts } from './ledgerSync';
 
 let started = false;
 let debounce: ReturnType<typeof setTimeout> | null = null;
@@ -12,7 +13,9 @@ export function startSyncTriggers(): () => void {
   started = true;
 
   void refreshPendingCount();
+  void refreshLedgerCounts();
   void syncNow();
+  void ledgerSyncNow();
 
   setLocalChangeListener(() => {
     void refreshPendingCount();
@@ -21,13 +24,19 @@ export function startSyncTriggers(): () => void {
   });
 
   const appSub = AppState.addEventListener('change', (s) => {
-    if (s === 'active') void syncNow();
+    if (s === 'active') {
+      void syncNow();
+      void ledgerSyncNow();
+    }
   });
 
   let wasOnline: boolean | null = null;
   const netUnsub = NetInfo.addEventListener((state) => {
     const online = state.isConnected === true && state.isInternetReachable !== false;
-    if (online && wasOnline === false) void syncNow();
+    if (online && wasOnline === false) {
+      void syncNow();
+      void ledgerSyncNow();
+    }
     wasOnline = online;
   });
 

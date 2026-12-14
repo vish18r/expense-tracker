@@ -13,6 +13,8 @@ import {
 import { FontLoadedContext } from '../theme/FontContext';
 import { DAILY_REMINDER_IDENTIFIER } from '../reminders';
 import AppLockGate from '../components/AppLockGate';
+import SideMenuHost from '../components/SideMenuHost';
+import HamburgerButton from '../components/HamburgerButton';
 import { colors } from '../theme/colors';
 
 export default function RootLayout() {
@@ -63,11 +65,21 @@ export default function RootLayout() {
         <Stack.Screen name="transaction-details" options={{ headerShown: false }} />
         <Stack.Screen name="budget-planner" options={{ headerShown: false }} />
         <Stack.Screen name="savings-goals" options={{ headerShown: false }} />
-        <Stack.Screen name="categories" options={{ title: 'Categories' }} />
-        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-        <Stack.Screen name="import-sms" options={{ title: 'Import from SMS' }} />
+        <Stack.Screen name="categories" options={{ title: 'Categories', headerLeft: () => <HamburgerButton /> }} />
+        <Stack.Screen name="settings" options={{ title: 'Settings', headerLeft: () => <HamburgerButton /> }} />
+        <Stack.Screen name="admin" options={{ headerShown: false }} />
+        <Stack.Screen name="admin-ledger" options={{ headerShown: false }} />
+        <Stack.Screen name="admin-summary" options={{ headerShown: false }} />
+        <Stack.Screen name="admin-users" options={{ headerShown: false }} />
+        <Stack.Screen name="admin-audit" options={{ headerShown: false }} />
+        <Stack.Screen name="set-password" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="daily-collection" options={{ headerShown: false }} />
+        <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
+        <Stack.Screen name="capture-debug" options={{ headerShown: false }} />
+        <Stack.Screen name="import-sms" options={{ title: 'Import from SMS', headerLeft: () => <HamburgerButton /> }} />
         <Stack.Screen name="import-notifications" options={{ title: 'Captured payments' }} />
       </Stack>
+      <SideMenuHost />
       <AppLockGate />
     </FontLoadedContext.Provider>
     </GestureHandlerRootView>

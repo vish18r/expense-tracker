@@ -13,6 +13,7 @@ import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
 import { getServerAddress, getToken, login, loginWithGoogle, setServerAddress } from '../api/client';
 import { getGoogleIdToken } from '../googleSignIn';
+import { nextRouteAfterLogin } from '../afterLogin';
 import { colors } from '../theme/colors';
 import { useFontFamily } from '../theme/FontContext';
 
@@ -56,7 +57,7 @@ export default function LoginScreen() {
     const result = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock Expense Tracker' });
     if (result.success) {
       haptic.success();
-      router.replace('/home');
+      router.replace(await nextRouteAfterLogin());
     } else {
       setBioHint('Fingerprint not recognised. Try again or use your password.');
     }
@@ -70,7 +71,7 @@ export default function LoginScreen() {
       if (!idToken) return;
       await loginWithGoogle(idToken);
       haptic.success();
-      router.replace('/home');
+      router.replace(await nextRouteAfterLogin());
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Google sign-in failed. Try again.');
     } finally {
@@ -86,7 +87,7 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       await login(identifier.trim(), password);
-      router.replace('/home');
+      router.replace(await nextRouteAfterLogin());
     } catch (e: any) {
       setError(e.message ?? 'Unknown error');
     } finally {

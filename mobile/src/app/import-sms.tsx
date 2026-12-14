@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import RoleGuard from '../components/RoleGuard';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { filterAlreadyImportedSmsIds, listImportedRefIds, markSmsImported, saveTransaction } from '../db';
@@ -9,7 +10,7 @@ import { formatMoney } from '../format';
 import { formatScanSummary, scanTodaySms } from '../smsScanToday';
 import { colors } from '../theme/colors';
 
-export default function ImportSmsScreen() {
+function ImportSmsScreenInner() {
   const [loading, setLoading] = useState(false);
   const [candidates, setCandidates] = useState<ParsedSmsTransaction[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -187,3 +188,11 @@ const styles = StyleSheet.create({
   primaryText: { color: colors.white, fontWeight: '700', fontSize: 16 },
   secondaryBtn: { backgroundColor: colors.textSecondary },
 });
+
+export default function ImportSmsScreen() {
+  return (
+    <RoleGuard>
+      <ImportSmsScreenInner />
+    </RoleGuard>
+  );
+}

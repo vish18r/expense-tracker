@@ -80,7 +80,7 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
  * `if (version < N)` block in migrate() below whenever the schema changes -- never drop or
  * recreate existing tables, only ALTER TABLE / CREATE TABLE IF NOT EXISTS.
  */
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 6;
 
 /**
  * Applies any migration steps the database hasn't seen yet, tracked via PRAGMA user_version.
@@ -164,6 +164,42 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
       )
     `);
     await db.execAsync('PRAGMA user_version = 4');
+  }
+
+  if (version < 5) {
+    // Version 5: the shop's Daily collection (Paytm for Business payments, cash sales). A separate
+    // table on purpose: no personal balance, income, expense, budget, insight or AI query reads it.
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS collection_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        fingerprint TEXT NOT NULL UNIQUE,
+        source TEXT NOT NULL,
+        event_type TEXT NOT NULL,
+        payer_name TEXT NOT NULL,
+        amount REAL NOT NULL,
+        occurred_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        synced INTEGER NOT NULL DEFAULT 0,
+        idempotency_key TEXT
+      );
+      CREATE INDEX IF NOT EXISTS idx_collection_occurred ON collection_entries (occurred_at);
+    `);
+    await db.execAsync('PRAGMA user_version = 5');
+  }
+
+  if (version < 6) {
+    // Version 6: the shop-ledger outbox. synced: 0 = waiting, 1 = sent, 2 = rejected by the server.
+    for (const ddl of [
+      'ALTER TABLE collection_entries ADD COLUMN sync_error TEXT',
+      'ALTER TABLE collection_entries ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0',
+    ]) {
+      try {
+        await db.execAsync(ddl);
+      } catch {
+        // Column already exists; ignore.
+      }
+    }
+    await db.execAsync('PRAGMA user_version = 6');
   }
 }
 
@@ -925,4 +961,123 @@ export async function renameCategory(id: number, newName: string): Promise<Renam
   });
   notifyLocalChange();
   return { ok: true };
+}
+
+// ---------- Daily collection (separate from personal money) ----------
+
+export type CollectionEntry = {
+  id: number;
+  fingerprint: string;
+  source: 'paytm_business' | 'manual';
+  eventType: string;
+  payerName: string;
+  amount: number;
+  occurredAt: number;
+  /** 0 = waiting to sync, 1 = sent to the ledger, 2 = rejected by the server. */
+  synced?: number;
+};
+
+/** Stores one collection entry once: a repeated fingerprint is ignored. Returns true if it was new. */
+export async function insertCollectionEntry(e: {
+  fingerprint: string;
+  source: 'paytm_business' | 'manual';
+  eventType: string;
+  payerName: string;
+  amount: number;
+  occurredAt: number;
+  idempotencyKey?: string | null;
+}): Promise<boolean> {
+  const db = await getDb();
+  const res = await db.runAsync(
+    'INSERT OR IGNORE INTO collection_entries (fingerprint, source, event_type, payer_name, amount, occurred_at, created_at, synced, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)',
+    e.fingerprint,
+    e.source,
+    e.eventType,
+    e.payerName,
+    e.amount,
+    e.occurredAt,
+    Date.now(),
+    e.idempotencyKey ?? e.fingerprint,
+  );
+  return res.changes > 0;
+}
+
+/** Entries with fromMs <= occurredAt < toMs, newest first. */
+export async function listCollectionBetween(fromMs: number, toMs: number): Promise<CollectionEntry[]> {
+  const db = await getDb();
+  return db.getAllAsync<CollectionEntry>(
+    'SELECT id, fingerprint, source, event_type AS eventType, payer_name AS payerName, amount, occurred_at AS occurredAt, synced FROM collection_entries WHERE occurred_at >= ? AND occurred_at < ? ORDER BY occurred_at DESC, id DESC',
+    fromMs,
+    toMs,
+  );
+}
+
+export type PendingCollectionRow = {
+  id: number;
+  idempotencyKey: string;
+  source: string;
+  eventType: string;
+  payerName: string;
+  amount: number;
+  occurredAt: number;
+};
+
+/** Collection entries still waiting to reach the ledger, oldest first. */
+export async function listPendingCollection(limit: number): Promise<PendingCollectionRow[]> {
+  const db = await getDb();
+  return db.getAllAsync<PendingCollectionRow>(
+    'SELECT id, COALESCE(idempotency_key, fingerprint) AS idempotencyKey, source, event_type AS eventType, payer_name AS payerName, amount, occurred_at AS occurredAt FROM collection_entries WHERE synced = 0 ORDER BY occurred_at ASC, id ASC LIMIT ?',
+    limit,
+  );
+}
+
+export async function markCollectionSynced(id: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('UPDATE collection_entries SET synced = 1, sync_error = NULL WHERE id = ?', id);
+}
+
+export async function markCollectionRejected(id: number, message: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('UPDATE collection_entries SET synced = 2, sync_error = ?, attempts = attempts + 1 WHERE id = ?', message.slice(0, 200), id);
+}
+
+export async function bumpCollectionAttempt(id: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('UPDATE collection_entries SET attempts = attempts + 1 WHERE id = ?', id);
+}
+
+export async function countCollectionOutbox(): Promise<{ pending: number; rejected: number }> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ pending: number | null; rejected: number | null }>(
+    'SELECT SUM(CASE WHEN synced = 0 THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN synced = 2 THEN 1 ELSE 0 END) AS rejected FROM collection_entries',
+  );
+  return { pending: row?.pending ?? 0, rejected: row?.rejected ?? 0 };
+}
+
+/** Deletes every row of every app table in one transaction (never drops tables). Used after account deletion. */
+export async function wipeAllLocalData(): Promise<void> {
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    for (const table of [
+      'transactions',
+      'categories',
+      'payee_names',
+      'collection_entries',
+      'sync_meta',
+      'imported_sms',
+      'notification_candidates',
+    ]) {
+      await db.runAsync(`DELETE FROM ${table}`);
+    }
+    // A fresh install starts with the default categories, so the next account can add entries right away.
+    for (const [name, type] of DEFAULT_CATEGORIES) {
+      await db.runAsync(
+        'INSERT OR IGNORE INTO categories (name, type, uuid, updated_at, dirty, deleted) VALUES (?, ?, ?, ?, 1, 0)',
+        name,
+        type,
+        Crypto.randomUUID(),
+        Date.now(),
+      );
+    }
+  });
 }

@@ -4,6 +4,7 @@ import { Tabs } from 'expo-router';
 import TabBar, { AiFab } from '../../ui/TabBar';
 import RenamePayeeHost from '../../components/RenamePayeeHost';
 import PermissionsHost from '../../components/PermissionsHost';
+import MustChangeGate from '../../components/admin/MustChangeGate';
 import { startSyncTriggers } from '../../syncTriggers';
 
 export default function TabsLayout() {
@@ -21,6 +22,7 @@ export default function TabsLayout() {
       </Tabs>
       <AiFab />
       <RenamePayeeHost />
+      <MustChangeGate />
       <PermissionsHost />
     </View>
   );

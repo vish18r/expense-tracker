@@ -22,10 +22,11 @@ import { dismissReminderForToday, isReminderDismissedToday } from '../../reminde
 import ReminderBanner from '../../components/ReminderBanner';
 import QuickEntryBar from '../../components/QuickEntryBar';
 import HomeHeader from '../../components/home/HomeHeader';
-import SideMenu from '../../components/SideMenu';
+import { openSideMenu } from '../../sideMenuStore';
 import BalanceCard from '../../components/home/BalanceCard';
 import WeekSpendCard from '../../components/home/WeekSpendCard';
 import BudgetCard from '../../components/home/BudgetCard';
+import CollectionCard from '../../components/home/CollectionCard';
 import TxRow from '../../components/home/TxRow';
 import OfflineBanner from '../../components/OfflineBanner';
 import SyncStatusLabel from '../../components/SyncStatusLabel';
@@ -70,7 +71,6 @@ export default function HomeScreen() {
   const [budget, setBudget] = useState<BudgetStatus | null>(null);
   const [initials, setInitials] = useState('');
   const [unread, setUnread] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [pendingNotifications, setPendingNotifications] = useState(0);
   const [showReminderBanner, setShowReminderBanner] = useState(false);
   const [monthPickerVisible, setMonthPickerVisible] = useState(false);
@@ -158,7 +158,7 @@ export default function HomeScreen() {
     <View>
       <StatusBar style="light" />
       <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.band}>
-        <HomeHeader initials={initials} unread={unread} pending={pendingNotifications} onMenu={() => setMenuOpen(true)} />
+        <HomeHeader initials={initials} unread={unread} pending={pendingNotifications} onMenu={openSideMenu} />
         <SyncStatusLabel />
         {loading ? (
           <Skeleton height={170} radius={24} style={{ marginTop: 16 }} />
@@ -217,6 +217,10 @@ export default function HomeScreen() {
             ) : null}
           </>
         )}
+
+        <Stagger index={3} style={{ marginTop: 14 }}>
+          <CollectionCard />
+        </Stagger>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.links}>
           <QuickLink icon="pricetags-outline" label="Categories" onPress={() => router.push('/categories')} />
@@ -305,7 +309,6 @@ export default function HomeScreen() {
           </Pressable>
         </Pressable>
       </Modal>
-      <SideMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import type { TxType } from './db';
+import { PERSONAL_APP_PACKAGES, isCollectionApp } from './captureApps';
 
 export type RawNotification = {
   time: string;
@@ -17,19 +18,7 @@ export type ParsedNotificationTransaction = {
   rawText: string;
 };
 
-/** Apps we treat as payment sources: PhonePe plus common bank/UPI apps. */
-const PAYMENT_APP_PACKAGES = [
-  'com.phonepe.app',
-  'com.google.android.apps.nbu.paisa.user', // Google Pay
-  'net.one97.paytm', // Paytm
-  'in.org.npci.upiapp', // BHIM
-  'com.dreamplug.androidapp', // CRED
-  'com.snapwork.hdfc', // HDFC Bank
-  'com.csam.icici.bank.imobile', // ICICI iMobile
-  'com.sbi.lotusintouch', // SBI YONO
-  'com.axis.mobile', // Axis Mobile
-  'com.mobikwik_new', // MobiKwik
-];
+const PAYMENT_APP_PACKAGES = PERSONAL_APP_PACKAGES;
 
 /** Messaging apps: bank SMS is handled by the SMS import, so don't double-capture it here. */
 const IGNORED_APP_PACKAGES = [
@@ -57,7 +46,7 @@ function isIgnoredApp(app: string): boolean {
 }
 
 export function parseNotification(n: RawNotification): ParsedNotificationTransaction | null {
-  if (isIgnoredApp(n.app)) return null;
+  if (isIgnoredApp(n.app) || isCollectionApp(n.app)) return null;
 
   const combined = `${n.title ?? ''} ${n.titleBig ?? ''} ${n.text ?? ''} ${n.bigText ?? ''}`;
   if (!isPaymentNotification(n.app) && !BANK_ALERT_RE.test(combined)) return null;

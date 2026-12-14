@@ -18,6 +18,8 @@ import PressableScale from '../../ui/PressableScale';
 import Skeleton from '../../ui/Skeleton';
 import Stagger from '../../ui/Stagger';
 import HeaderGradient from '../../ui/HeaderGradient';
+import HamburgerButton from '../../components/HamburgerButton';
+import RoleGuard from '../../components/RoleGuard';
 import type { InsightRange } from '../../utils/chartBuckets';
 
 const RANGE_TITLE: Record<InsightRange, string> = {
@@ -45,7 +47,7 @@ async function fetchFresh(t: InsightType, r: InsightRange): Promise<InsightsData
   }
 }
 
-export default function InsightsScreen() {
+function InsightsScreenInner() {
   const insets = useSafeAreaInsets();
   const [type, setType] = useState<InsightType>('EXPENSE');
   const [range, setRange] = useState<InsightRange>('3M');
@@ -82,7 +84,10 @@ export default function InsightsScreen() {
     <View style={styles.screen}>
       <HeaderGradient />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <Text style={styles.title} accessibilityRole="header">Insights</Text>
+        <View style={styles.titleRow}>
+          <HamburgerButton />
+          <Text style={styles.title} accessibilityRole="header">Insights</Text>
+        </View>
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Notifications"
@@ -162,6 +167,7 @@ export default function InsightsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontSize: 26, fontWeight: '700', color: colors.textPrimary },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingBottom: 120, gap: 16 },
@@ -173,3 +179,11 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginTop: 4 },
   empty: { color: colors.textSecondary, textAlign: 'center', paddingVertical: 24 },
 });
+
+export default function InsightsScreen() {
+  return (
+    <RoleGuard>
+      <InsightsScreenInner />
+    </RoleGuard>
+  );
+}

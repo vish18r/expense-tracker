@@ -27,6 +27,7 @@ import Stagger from '../../ui/Stagger';
 import AnimatedNumber from '../../ui/AnimatedNumber';
 import { haptic } from '../../ui/motion';
 import OfflineBanner from '../../components/OfflineBanner';
+import HamburgerButton from '../../components/HamburgerButton';
 
 const PROFILE_CACHE_KEY = 'profile_cache_v1';
 const PROFILE_PHOTO_PATH = FileSystem.documentDirectory + 'profile-photo.jpg';
@@ -217,6 +218,7 @@ export default function ProfileScreen() {
       <OfflineBanner />
       <ScrollView contentContainerStyle={{ paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
         <LinearGradient colors={[colors.headerGradientTop, colors.headerGradientBottom]} style={[styles.hero, { paddingTop: insets.top + 12 }]}>
+          <HamburgerButton onDark style={{ position: 'absolute', left: 16, top: insets.top + 8 }} />
           <CoinMark size={40} />
           <View style={styles.avatarWrap}>
             <View style={styles.avatar}>

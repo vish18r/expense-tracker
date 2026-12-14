@@ -12,6 +12,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { isLoggedIn } from '../api/client';
+import { nextRouteAfterLogin } from '../afterLogin';
 import { hasSeenOnboarding } from '../onboarding';
 import { colors } from '../theme/colors';
 import { useFontFamily } from '../theme/FontContext';
@@ -30,7 +31,7 @@ export default function LaunchGate() {
       const loggedIn = await isLoggedIn();
       const seen = loggedIn ? true : await hasSeenOnboarding();
       if (cancelled) return;
-      router.replace(loggedIn ? '/home' : seen ? '/login' : '/onboarding');
+      router.replace(loggedIn ? await nextRouteAfterLogin() : seen ? '/login' : '/onboarding');
     };
 
     if (reduce) {
