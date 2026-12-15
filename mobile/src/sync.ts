@@ -15,6 +15,10 @@ import {
   clearPayeeDirtyIfUnchanged,
   clearTransactionsDirtyIfUnchanged,
   countPendingChanges,
+  getSyncMeta,
+  markAllForInitialUpload,
+  markTransactionSkipped,
+  setSyncMeta,
   getCategoryNameByUuid,
   getCategoryUuidByName,
   getDirtyCategories,
@@ -32,10 +36,23 @@ import {
 import { guessMimeTypeFromUri, readReceiptFileAsBase64, writeReceiptFileFromBase64 } from './receiptStorage';
 import { PartialPushError, runSync, type PullPage, type SyncEngineDeps } from './syncEngine';
 import { ledgerSyncNow } from './ledgerSync';
+import { clockOffsetMs, keepUnsentIds, rowsToClear, serverEditTimeMs } from './syncRules';
 import { markSyncAuthFailure, markSyncFailure, markSyncing, markSyncSuccess, setPendingCount } from './syncStatus';
 
+let clockOffset = 0;
+let offsetLoaded = false;
+let lastKeepUnsent = new Set<number>();
+
+/** Edit time in server-clock terms, so an edit made on a phone with a slow clock is not skipped as old. */
 function toIso(ms: number): string {
-  return new Date(ms || Date.now()).toISOString();
+  return new Date(serverEditTimeMs(ms || Date.now(), clockOffset)).toISOString();
+}
+
+async function loadClockOffset(): Promise<void> {
+  if (offsetLoaded) return;
+  offsetLoaded = true;
+  const saved = Number(await getSyncMeta('clock_offset_ms'));
+  if (Number.isFinite(saved)) clockOffset = saved;
 }
 
 async function pushCategories(rows: SyncCategoryRow[]): Promise<void> {
@@ -79,7 +96,18 @@ async function pushTransactions(rows: SyncTransactionRow[]): Promise<void> {
       receiptMimeType,
     });
   }
-  await pushSync([], items);
+  lastKeepUnsent = new Set();
+  const result = await pushSync([], items);
+  if (result.skippedDueToConflict === 0) return;
+  // The server skipped part of this batch but does not say which rows, so every row in it stays unsent
+  // and counts one try. A row the server keeps skipping is given up after MAX_SKIP_ATTEMPTS.
+  const attemptsById: Record<number, number> = {};
+  const ids: number[] = [];
+  for (const r of rows) {
+    attemptsById[r.id] = await markTransactionSkipped(r.id);
+    ids.push(r.id);
+  }
+  lastKeepUnsent = keepUnsentIds(ids, attemptsById);
 }
 
 async function applyPage(page: PullPage<SyncCategoryItem, SyncTransactionItem>): Promise<void> {
@@ -128,8 +156,16 @@ const realDeps: SyncEngineDeps<SyncCategoryRow, SyncTransactionRow, SyncCategory
   pushCategories,
   pushTransactions,
   clearCategoriesIfUnchanged: clearCategoriesDirtyIfUnchanged,
-  clearTransactionsIfUnchanged: clearTransactionsDirtyIfUnchanged,
-  pullPage: (since, cursor): Promise<SyncPullResult> => pullSync(since, cursor),
+  clearTransactionsIfUnchanged: (rows) => clearTransactionsDirtyIfUnchanged(rowsToClear(rows, lastKeepUnsent)),
+  pullPage: async (since, cursor): Promise<SyncPullResult> => {
+    const page = await pullSync(since, cursor);
+    const off = clockOffsetMs(page.serverTime, Date.now());
+    if (off !== null) {
+      clockOffset = off;
+      await setSyncMeta('clock_offset_ms', String(off));
+    }
+    return page;
+  },
   applyPage,
   getLastSyncedAt,
   setLastSyncedAt,
@@ -195,6 +231,11 @@ export async function syncNow(): Promise<void> {
   syncing = true;
   markSyncing();
   try {
+    await loadClockOffset();
+    if ((await getSyncMeta('initial_upload_v1')) !== '1') {
+      await markAllForInitialUpload();
+      await setSyncMeta('initial_upload_v1', '1');
+    }
     await runSync(realDeps);
     await syncPayeesBestEffort();
     if (retryTimer) {

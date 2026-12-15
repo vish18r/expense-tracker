@@ -80,7 +80,7 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
  * `if (version < N)` block in migrate() below whenever the schema changes -- never drop or
  * recreate existing tables, only ALTER TABLE / CREATE TABLE IF NOT EXISTS.
  */
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 
 /**
  * Applies any migration steps the database hasn't seen yet, tracked via PRAGMA user_version.
@@ -200,6 +200,16 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
       }
     }
     await db.execAsync('PRAGMA user_version = 6');
+  }
+
+  if (version < 7) {
+    // Version 7: per-row count of pushes the server skipped, so a row is only given up after repeated skips.
+    try {
+      await db.execAsync('ALTER TABLE transactions ADD COLUMN push_attempts INTEGER NOT NULL DEFAULT 0');
+    } catch {
+      // Column already exists; ignore.
+    }
+    await db.execAsync('PRAGMA user_version = 7');
   }
 }
 
@@ -1080,4 +1090,38 @@ export async function wipeAllLocalData(): Promise<void> {
       );
     }
   });
+}
+
+export async function getSyncMeta(key: string): Promise<string | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM sync_meta WHERE key = ?', key);
+  return row?.value ?? null;
+}
+
+export async function setSyncMeta(key: string, value: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('INSERT OR REPLACE INTO sync_meta (key, value) VALUES (?, ?)', key, value);
+}
+
+/** Counts a server skip for this row and returns the new total. */
+export async function markTransactionSkipped(id: number): Promise<number> {
+  const db = await getDb();
+  await db.runAsync('UPDATE transactions SET push_attempts = push_attempts + 1 WHERE id = ?', id);
+  const row = await db.getFirstAsync<{ n: number }>('SELECT push_attempts AS n FROM transactions WHERE id = ?', id);
+  return row?.n ?? 0;
+}
+
+/** One-time: every local row becomes unsent so the server receives everything the phone already has. */
+export async function markAllForInitialUpload(): Promise<void> {
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('UPDATE transactions SET dirty = 1');
+    await db.runAsync('UPDATE categories SET dirty = 1');
+  });
+}
+
+export async function countLocalTransactions(): Promise<number> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ c: number }>('SELECT COUNT(*) AS c FROM transactions WHERE deleted = 0');
+  return row?.c ?? 0;
 }

@@ -1,0 +1,120 @@
+import { useCallback, useState } from 'react';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getCaptureHealth, isSeenPackagesOn, setSeenPackagesOn } from '../captureHealthStore';
+import type { CounterSummary } from '../captureCounters';
+import { colors } from '../theme/colors';
+import PressableScale from '../ui/PressableScale';
+
+const when = (t: number | null) => (t === null ? 'never' : new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }));
+
+function Row({ label, value }: { label: string; value: string | number }) {
+  return (
+    <View style={styles.row}>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.value}>{value}</Text>
+    </View>
+  );
+}
+
+/** Counters only: no names, amounts or notification text are shown or stored here. */
+export default function CaptureHealthScreen() {
+  const insets = useSafeAreaInsets();
+  const [summary, setSummary] = useState<CounterSummary | null>(null);
+  const [packages, setPackages] = useState<{ pkg: string; count: number }[]>([]);
+  const [seenOn, setSeenOn] = useState(isSeenPackagesOn());
+
+  const load = useCallback(async () => {
+    const h = await getCaptureHealth();
+    setSummary(h.summary);
+    setPackages(h.packages);
+    setSeenOn(isSeenPackagesOn());
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      load().catch(() => {});
+    }, [load]),
+  );
+
+  const toggleSeen = (on: boolean) => {
+    setSeenPackagesOn(on);
+    setSeenOn(on);
+    load().catch(() => {});
+  };
+
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
+      <View style={styles.header}>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.navBtn}>
+          <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
+        </PressableScale>
+        <Text style={styles.title}>Capture health</Text>
+        <View style={styles.navBtn} />
+      </View>
+
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 24 }}>
+        <Text style={styles.note}>
+          The phone doesn't tell the app when the listener connects, so this shows when a notification last arrived and
+          when the background task last ran.
+        </Text>
+
+        {summary ? (
+          <>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Last 24 hours</Text>
+              <Row label="Notifications seen (all apps)" value={summary.seen} />
+              <Row label="From Paytm for Business" value={summary.seenPaytm} />
+              <Row label="Parsed successfully" value={summary.parsedOk} />
+              <Row label="Parse failed (dropped)" value={summary.parseFailed} />
+              <Row label="Saved to Daily collection" value={summary.saved} />
+              <Row label="Skipped as duplicates" value={summary.duplicate} />
+            </View>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Timing</Text>
+              <Row label="Last notification seen" value={when(summary.lastSeenAt)} />
+              <Row label="Last saved" value={when(summary.lastSavedAt)} />
+              <Row label="Last background run" value={when(summary.lastHeadlessAt)} />
+            </View>
+          </>
+        ) : null}
+
+        <View style={styles.card}>
+          <View style={styles.switchRow}>
+            <Text style={styles.cardTitle}>Show apps that send notifications</Text>
+            <Switch
+              value={seenOn}
+              onValueChange={toggleSeen}
+              accessibilityLabel="Show apps that send notifications"
+              trackColor={{ true: colors.primary }}
+            />
+          </View>
+          <Text style={styles.note}>Off by default. Shows package names and counts only, and turns off after 24 hours.</Text>
+          {seenOn ? (
+            packages.length === 0 ? (
+              <Text style={styles.note}>No notifications yet.</Text>
+            ) : (
+              packages.map((p) => <Row key={p.pkg} label={p.pkg} value={p.count} />)
+            )
+          ) : null}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.screenBg },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
+  navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
+  note: { fontSize: 13, color: colors.textSecondary, lineHeight: 18 },
+  card: { backgroundColor: colors.cardBg, borderRadius: 16, padding: 14, gap: 8 },
+  cardTitle: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, flexShrink: 1 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 32 },
+  label: { fontSize: 13, color: colors.textSecondary, flexShrink: 1 },
+  value: { fontSize: 13, color: colors.textPrimary, fontWeight: '600', textAlign: 'right' },
+  switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+});

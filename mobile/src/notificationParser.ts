@@ -8,6 +8,7 @@ export type RawNotification = {
   titleBig?: string;
   text: string;
   bigText?: string;
+  subText?: string;
 };
 
 export type ParsedNotificationTransaction = {

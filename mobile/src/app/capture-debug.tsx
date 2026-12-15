@@ -59,6 +59,9 @@ export default function CaptureDebugScreen() {
             <Text style={styles.cardTime}>{new Date(item.at).toLocaleTimeString()}</Text>
             <Text selectable style={styles.cardTitle}>{item.title}</Text>
             <Text selectable style={styles.cardText}>{item.text}</Text>
+            {item.titleBig ? <Text selectable style={styles.cardText}>Title (big): {item.titleBig}</Text> : null}
+            {item.bigText ? <Text selectable style={styles.cardText}>Big text: {item.bigText}</Text> : null}
+            {item.subText ? <Text selectable style={styles.cardText}>Sub text: {item.subText}</Text> : null}
           </View>
         )}
         ListEmptyComponent={<Text style={styles.empty}>{on ? 'Waiting for a Paytm for Business notification...' : 'Turn the switch on, then receive a payment.'}</Text>}

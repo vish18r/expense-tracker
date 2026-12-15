@@ -9,12 +9,20 @@
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Used to add expenses by voice.",
+        "NSMicrophoneUsageDescription": "Used to add expenses by voice."
+      }
     },
     "android": {
       "package": "com.nextenti.expensetracker",
       "permissions": [
-        "android.permission.READ_SMS"
+        "android.permission.READ_SMS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#1C1C1E",
@@ -74,9 +82,9 @@
         }
       },
       "eas": {
-        "projectId": "fc92e522-0479-457b-b5f5-86a8b8fb9888"
+        "projectId": "3bcf82b4-3bd2-40b3-b40d-8c6e3151c6c9"
       }
     },
-    "owner": "vishall18s-team"
+    "owner": "visahlrathod5108"
   }
 }

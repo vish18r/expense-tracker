@@ -9,7 +9,7 @@ export type ParsedPaytmBusiness = {
 };
 
 // "₹20.00 Received from VISHAL", "Rs 1,250.50 Received from RAVI"
-const TITLE_RE = /^\s*(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)\s+Received from\s+(.+?)\s*$/i;
+const TITLE_RE = /^\s*(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)\s+Received\s+from\s+(.+?)\s*$/i;
 // "Received on 13 Dec 2026 02:09 PM"
 const BODY_RE = /(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\s+(\d{1,2}):(\d{2})\s*(AM|PM)/i;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -54,6 +54,42 @@ export function parsePaytmBusiness(
   const fromBody = parseBodyDate(clean(text));
   const occurredAt = fromBody ?? (postedAtMs !== undefined && Number.isFinite(postedAtMs) ? postedAtMs : Date.now());
   return { amount, payerName, occurredAt, eventType: 'UPI_SALE' };
+}
+
+export type PaytmFields = {
+  title?: string;
+  titleBig?: string;
+  text?: string;
+  bigText?: string;
+  subText?: string;
+};
+
+function matchReceived(s: string | undefined | null): { amount: number; payerName: string } | null {
+  for (const line of clean(s).split(/\r?\n/)) {
+    const m = line.match(TITLE_RE);
+    if (!m) continue;
+    const amount = Number(m[1].replace(/,/g, ''));
+    const payerName = m[2].trim();
+    if (!Number.isFinite(amount) || amount <= 0 || !payerName) continue;
+    return { amount, payerName };
+  }
+  return null;
+}
+
+/**
+ * Reads a Paytm for Business notification from any of its text fields. The amount, "Received from"
+ * and payer must come from one field, and the date from any field. Anything else returns null.
+ */
+export function parsePaytmBusinessFromFields(f: PaytmFields, postedAtMs?: number): ParsedPaytmBusiness | null {
+  const found = [f.title, f.titleBig, f.text, f.bigText, f.subText].map(matchReceived).find((x) => x !== null);
+  if (!found) return null;
+  let occurredAt: number | null = null;
+  for (const body of [f.text, f.bigText, f.subText, f.titleBig, f.title]) {
+    occurredAt = parseBodyDate(clean(body));
+    if (occurredAt !== null) break;
+  }
+  const time = occurredAt ?? (postedAtMs !== undefined && Number.isFinite(postedAtMs) ? postedAtMs : Date.now());
+  return { amount: found.amount, payerName: found.payerName, occurredAt: time, eventType: 'UPI_SALE' };
 }
 
 /** The exact string that is hashed: package|amount|payerName|occurredAt (to the second). */

@@ -21,6 +21,8 @@ import {
   scheduleDailyReminder,
 } from '../reminders';
 import { colors } from '../theme/colors';
+import { countPendingChanges, getLastSyncedAt } from '../db';
+import { syncNow } from '../sync';
 
 const PROFILE_PHOTO_PATH = FileSystem.documentDirectory + 'profile-photo.jpg';
 
@@ -31,6 +33,9 @@ async function persistProfilePhoto(sourceUri: string): Promise<string> {
 
 function SettingsScreenInner() {
   const [serverAddress, setServerAddressInput] = useState('');
+  const [lastSynced, setLastSynced] = useState<string | null>(null);
+  const [unsyncedCount, setUnsyncedCount] = useState(0);
+  const [syncing, setSyncing] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [notifStatus, setNotifStatus] = useState<NotificationPermissionStatus>('unknown');
@@ -55,6 +60,14 @@ function SettingsScreenInner() {
     const info = await FileSystem.getInfoAsync(PROFILE_PHOTO_PATH);
     setProfilePhoto(info.exists ? PROFILE_PHOTO_PATH + '?t=' + info.modificationTime : null);
   }, []);
+
+  const refreshSyncInfo = useCallback(async () => {
+    setLastSynced(await getLastSyncedAt().catch(() => null));
+    setUnsyncedCount(await countPendingChanges().catch(() => 0));
+  }, []);
+  useFocusEffect(useCallback(() => {
+    refreshSyncInfo();
+  }, [refreshSyncInfo]));
 
   useFocusEffect(
     useCallback(() => {
@@ -197,6 +210,12 @@ function SettingsScreenInner() {
       >
         <Text style={styles.secondaryBtnText}>Capture debug (Paytm for Business)</Text>
       </Pressable>
+      <Pressable
+        onPress={() => router.push('/capture-health')}
+        style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+      >
+        <Text style={styles.secondaryBtnText}>Capture health</Text>
+      </Pressable>
 
       <Text style={styles.sectionTitle}>Reminders</Text>
       <View style={styles.reminderRow}>
@@ -221,6 +240,27 @@ function SettingsScreenInner() {
           onChange={onTimePicked}
         />
       ) : null}
+
+      <Text style={styles.sectionTitle}>Sync</Text>
+      <Text style={styles.label}>
+        Last synced: {lastSynced ? new Date(lastSynced).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'never'}
+      </Text>
+      {unsyncedCount > 0 ? (
+        <Text style={styles.label}>{unsyncedCount} changes not yet saved to the server</Text>
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        disabled={syncing}
+        onPress={async () => {
+          setSyncing(true);
+          await syncNow().catch(() => {});
+          await refreshSyncInfo();
+          setSyncing(false);
+        }}
+        style={styles.secondaryBtn}
+      >
+        <Text style={styles.secondaryBtnText}>{syncing ? 'Syncing...' : 'Sync now'}</Text>
+      </Pressable>
 
       <Text style={styles.sectionTitle}>Server</Text>
       {__DEV__ ? (

@@ -1,4 +1,12 @@
-export type DebugItem = { at: number; app: string; title: string; text: string };
+export type DebugItem = {
+  at: number;
+  app: string;
+  title: string;
+  text: string;
+  titleBig?: string;
+  bigText?: string;
+  subText?: string;
+};
 
 const MAX_ITEMS = 20;
 export const DEBUG_TTL_MS = 24 * 60 * 60 * 1000;

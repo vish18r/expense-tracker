@@ -2,57 +2,64 @@ import * as Crypto from 'expo-crypto';
 import { addNotificationCandidate, insertCollectionEntry } from './db';
 import { parseNotification, type RawNotification } from './notificationParser';
 import { PAYTM_BUSINESS_PACKAGE } from './captureApps';
-import { collectionFingerprint, parsePaytmBusiness } from './paytmBusiness';
+import { collectionFingerprint, parsePaytmBusinessFromFields } from './paytmBusiness';
 import { isCaptureDebugOn, pushCaptureDebug } from './captureDebug';
 import { notifyCollectionChanged } from './collectionEvents';
 import { ledgerSyncNow } from './ledgerSync';
+import { markHeadlessRun, recordCapture, recordPackageSeen } from './captureHealthStore';
 
 const sha256Hex = (input: string) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, input);
 
 /** A Paytm for Business "received" payment goes to the shop's Daily collection, never to personal money. */
-async function handlePaytmBusiness(raw: RawNotification): Promise<void> {
-  const titles = [raw.title, raw.titleBig];
-  const texts = [raw.text, raw.bigText];
-
+async function handlePaytmBusiness(raw: RawNotification, at: number): Promise<void> {
   if (isCaptureDebugOn()) {
     // In memory only (see captureDebug.ts): shown on the Capture debug screen, never saved or uploaded.
     pushCaptureDebug({
-      at: Date.now(),
+      at,
       app: PAYTM_BUSINESS_PACKAGE,
-      title: String(raw.title ?? raw.titleBig ?? ''),
-      text: String(raw.text ?? raw.bigText ?? ''),
+      title: String(raw.title ?? ''),
+      text: String(raw.text ?? ''),
+      titleBig: raw.titleBig ? String(raw.titleBig) : undefined,
+      bigText: raw.bigText ? String(raw.bigText) : undefined,
+      subText: raw.subText ? String(raw.subText) : undefined,
     });
   }
 
   const posted = Number(raw.time);
-  for (const title of titles) {
-    for (const text of texts) {
-      const parsed = parsePaytmBusiness(title, text, Number.isFinite(posted) ? posted : undefined);
-      if (!parsed) continue;
-      const fingerprint = await collectionFingerprint(
-        sha256Hex,
-        PAYTM_BUSINESS_PACKAGE,
-        parsed.amount,
-        parsed.payerName,
-        parsed.occurredAt,
-      );
-      const isNew = await insertCollectionEntry({
-        fingerprint,
-        source: 'paytm_business',
-        eventType: parsed.eventType,
-        payerName: parsed.payerName,
-        amount: parsed.amount,
-        occurredAt: parsed.occurredAt,
-      });
-      if (isNew) {
-        notifyCollectionChanged();
-        // Lightweight and best-effort: a missing network must never fail the capture (the entry stays queued).
-        void ledgerSyncNow().catch(() => {});
-      }
-      return;
-    }
+  const parsed = parsePaytmBusinessFromFields(
+    { title: raw.title, titleBig: raw.titleBig, text: raw.text, bigText: raw.bigText, subText: raw.subText },
+    Number.isFinite(posted) ? posted : undefined,
+  );
+  if (!parsed) {
+    // Any other wording (settlement, transfer, offer) is dropped: never counted as a sale, never guessed.
+    await recordCapture('parseFailed', at);
+    return;
   }
-  // Any other wording (settlement, transfer, offer) is dropped: never counted as a sale, never guessed.
+  await recordCapture('parsedOk', at);
+
+  const fingerprint = await collectionFingerprint(
+    sha256Hex,
+    PAYTM_BUSINESS_PACKAGE,
+    parsed.amount,
+    parsed.payerName,
+    parsed.occurredAt,
+  );
+  const isNew = await insertCollectionEntry({
+    fingerprint,
+    source: 'paytm_business',
+    eventType: parsed.eventType,
+    payerName: parsed.payerName,
+    amount: parsed.amount,
+    occurredAt: parsed.occurredAt,
+  });
+  if (isNew) {
+    await recordCapture('saved', at);
+    notifyCollectionChanged();
+    // Lightweight and best-effort: a missing network must never fail the capture (the entry stays queued).
+    void ledgerSyncNow().catch(() => {});
+  } else {
+    await recordCapture('duplicate', at);
+  }
 }
 
 /**
@@ -68,8 +75,15 @@ export default async function notificationHeadlessTask({ notification }: { notif
     return;
   }
 
+  const posted = Number(raw.time);
+  const at = Number.isFinite(posted) ? posted : Date.now();
+  await markHeadlessRun(Date.now());
+  await recordCapture('seen', at);
+  if (raw.app) await recordPackageSeen(String(raw.app), at);
+
   if (raw.app === PAYTM_BUSINESS_PACKAGE) {
-    await handlePaytmBusiness(raw);
+    await recordCapture('seenPaytm', at);
+    await handlePaytmBusiness(raw, at);
     return;
   }
 

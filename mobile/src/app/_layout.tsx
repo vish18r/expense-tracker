@@ -72,9 +72,11 @@ export default function RootLayout() {
         <Stack.Screen name="admin-summary" options={{ headerShown: false }} />
         <Stack.Screen name="admin-users" options={{ headerShown: false }} />
         <Stack.Screen name="admin-audit" options={{ headerShown: false }} />
+        <Stack.Screen name="restore" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="set-password" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="daily-collection" options={{ headerShown: false }} />
         <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
+        <Stack.Screen name="capture-health" options={{ headerShown: false }} />
         <Stack.Screen name="capture-debug" options={{ headerShown: false }} />
         <Stack.Screen name="import-sms" options={{ title: 'Import from SMS', headerLeft: () => <HamburgerButton /> }} />
         <Stack.Screen name="import-notifications" options={{ title: 'Captured payments' }} />
