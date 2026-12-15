@@ -178,7 +178,8 @@ export function failureReason(e: unknown): string {
   if (e instanceof NetworkError) return 'no connection';
   if (e instanceof PartialPushError) return `${e.failedRows} change${e.failedRows === 1 ? '' : 's'} rejected by the server`;
   if (e instanceof ApiError) return e.status !== undefined && e.status >= 500 ? 'server error' : 'server rejected the request';
-  return 'unexpected error';
+  const detail = e instanceof Error ? e.message : String(e);
+  return ('unexpected error: ' + detail.replace(/\s+/g, ' ').slice(0, 90)).trim();
 }
 
 /** Payee renames sync best-effort: a missing endpoint or offline never fails the main sync. */
