@@ -24,16 +24,18 @@ async function ensure(): Promise<CaptureCounters> {
 }
 
 /** Counts only, no personal data. Saved after each event so the numbers survive a closed app. */
-export async function recordCapture(kind: CounterKind, at: number): Promise<void> {
+export async function recordCapture(kind: CounterKind, at: number, code?: string): Promise<void> {
   const c = await ensure();
-  c.record(kind, at);
+  c.record(kind, at, code);
   await save(c);
 }
 
+/** Always recorded (the on-screen switch only controls whether the list is shown). */
 export async function recordPackageSeen(pkg: string, at: number): Promise<void> {
-  if (!isSeenPackagesOn(at)) return;
   const c = await ensure();
   c.recordPackage(pkg, at);
+  // Saved like the other counters: the headless task can run in a fresh process with no memory of this list.
+  await save(c);
 }
 
 export async function markHeadlessRun(at: number): Promise<void> {

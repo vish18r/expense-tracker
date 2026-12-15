@@ -110,16 +110,37 @@ async function pushTransactions(rows: SyncTransactionRow[]): Promise<void> {
   lastKeepUnsent = keepUnsentIds(ids, attemptsById);
 }
 
+/** A local database write failed while applying a pulled record: reported separately from network errors. */
+export class LocalSaveError extends Error {
+  readonly what: 'category' | 'transaction';
+  constructor(what: 'category' | 'transaction', cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause));
+    this.name = 'LocalSaveError';
+    this.what = what;
+  }
+}
+
+async function saveLocally(what: 'category' | 'transaction', write: () => Promise<void>): Promise<void> {
+  try {
+    await write();
+  } catch (e) {
+    throw new LocalSaveError(what, e);
+  }
+}
+
 async function applyPage(page: PullPage<SyncCategoryItem, SyncTransactionItem>): Promise<void> {
   for (const c of page.categories) {
     if (!c.id) continue;
-    await upsertCategoryFromServer({
-      uuid: c.id,
-      name: c.name,
-      type: c.type as TxType,
-      deleted: c.deleted,
-      updatedAt: Date.parse(c.updatedAt),
-    });
+    const uuid = c.id;
+    await saveLocally('category', () =>
+      upsertCategoryFromServer({
+        uuid,
+        name: c.name,
+        type: c.type as TxType,
+        deleted: c.deleted,
+        updatedAt: Date.parse(c.updatedAt),
+      }),
+    );
   }
 
   for (const t of page.transactions) {
@@ -135,18 +156,21 @@ async function applyPage(page: PullPage<SyncCategoryItem, SyncTransactionItem>):
       }
     }
 
-    await upsertTransactionFromServer({
-      uuid: t.id,
-      category: category?.name ?? 'Other',
-      type: t.type as TxType,
-      amount: t.amount,
-      note: t.note,
-      payment: t.payment,
-      date: t.transactionDate,
-      deleted: t.deleted,
-      updatedAt: Date.parse(t.updatedAt),
-      receiptUri,
-    });
+    const uuid = t.id;
+    await saveLocally('transaction', () =>
+      upsertTransactionFromServer({
+        uuid,
+        category: category?.name ?? 'Other',
+        type: t.type as TxType,
+        amount: t.amount,
+        note: t.note ?? '',
+        payment: t.payment ?? 'Cash',
+        date: t.transactionDate,
+        deleted: t.deleted,
+        updatedAt: Date.parse(t.updatedAt),
+        receiptUri,
+      }),
+    );
   }
 }
 
@@ -177,6 +201,7 @@ const realDeps: SyncEngineDeps<SyncCategoryRow, SyncTransactionRow, SyncCategory
 export function failureReason(e: unknown): string {
   if (e instanceof NetworkError) return 'no connection';
   if (e instanceof PartialPushError) return `${e.failedRows} change${e.failedRows === 1 ? '' : 's'} rejected by the server`;
+  if (e instanceof LocalSaveError) return `could not save a ${e.what} on this phone`;
   if (e instanceof ApiError) return e.status !== undefined && e.status >= 500 ? 'server error' : 'server rejected the request';
   const detail = e instanceof Error ? e.message : String(e);
   return ('unexpected error: ' + detail.replace(/\s+/g, ' ').slice(0, 90)).trim();

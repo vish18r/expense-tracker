@@ -2,7 +2,13 @@ import * as Crypto from 'expo-crypto';
 import { addNotificationCandidate, insertCollectionEntry } from './db';
 import { parseNotification, type RawNotification } from './notificationParser';
 import { PAYTM_BUSINESS_PACKAGE, PERSONAL_APP_PACKAGES } from './captureApps';
-import { collectionFingerprint, parseBodyDate, parsePaytmBusiness, parsePaytmBusinessFromFields } from './paytmBusiness';
+import {
+  collectionFingerprint,
+  isPaytmBusinessCandidate,
+  paytmFailureReason,
+  paytmFieldsOf,
+  parsePaytmBusinessFromFields,
+} from './paytmBusiness';
 import { isCaptureDebugOn, pushCaptureDebug } from './captureDebug';
 import { notifyCollectionChanged } from './collectionEvents';
 import { ledgerSyncNow } from './ledgerSync';
@@ -26,13 +32,12 @@ async function handlePaytmBusiness(raw: RawNotification, at: number): Promise<vo
   }
 
   const posted = Number(raw.time);
-  const parsed = parsePaytmBusinessFromFields(
-    { title: raw.title, titleBig: raw.titleBig, text: raw.text, bigText: raw.bigText, subText: raw.subText },
-    Number.isFinite(posted) ? posted : undefined,
-  );
+  const fields = paytmFieldsOf(raw);
+  const parsed = parsePaytmBusinessFromFields(fields, Number.isFinite(posted) ? posted : undefined);
   if (!parsed) {
     // Any other wording (settlement, transfer, offer) is dropped: never counted as a sale, never guessed.
-    await recordCapture('parseFailed', at);
+    // Only the reason code is stored, never the text.
+    await recordCapture('parseFailed', at, paytmFailureReason(fields));
     return;
   }
   await recordCapture('parsedOk', at);
@@ -66,12 +71,6 @@ async function handlePaytmBusiness(raw: RawNotification, at: number): Promise<vo
  * Paytm for Business wording from any app that is not a personal payment app. Requires the "Received on" date
  * so an ordinary "received from" message is never taken for a shop sale.
  */
-function looksLikePaytmBusiness(raw: RawNotification): boolean {
-  if (PERSONAL_APP_PACKAGES.includes(String(raw.app ?? ''))) return false;
-  const fields = { title: raw.title, titleBig: raw.titleBig, text: raw.text, bigText: raw.bigText, subText: (raw as RawNotification & { subText?: string }).subText };
-  if (!parsePaytmBusinessFromFields(fields)) return false;
-  return [raw.text, raw.bigText, (raw as RawNotification & { subText?: string }).subText].some((b) => parseBodyDate(String(b ?? '')) !== null);
-}
 
 /**
  * Entry point for react-native-android-notification-listener's headless JS task.
@@ -92,7 +91,7 @@ export default async function notificationHeadlessTask({ notification }: { notif
   await recordCapture('seen', at);
   if (raw.app) await recordPackageSeen(String(raw.app), at);
 
-  if (raw.app === PAYTM_BUSINESS_PACKAGE || looksLikePaytmBusiness(raw)) {
+  if (isPaytmBusinessCandidate(raw)) {
     await recordCapture('seenPaytm', at);
     await handlePaytmBusiness(raw, at);
     return;

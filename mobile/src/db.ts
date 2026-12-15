@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
 import { normalizePayeeKey } from './utils/payee';
+import { setPickedCategoryIcons } from './categoryIconStore';
 
 export type TxType = 'expense' | 'income';
 
@@ -17,7 +18,8 @@ export type Transaction = {
 
 export type TransactionInput = Omit<Transaction, 'id'> & { id?: number };
 
-export type Category = { id: number; name: string; type: TxType };
+/** `icon` is the icon the user picked on this phone (local only); null means "suggest from the name". */
+export type Category = { id: number; name: string; type: TxType; icon?: string | null };
 
 export type MonthSummary = {
   income: number;
@@ -80,7 +82,7 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
  * `if (version < N)` block in migrate() below whenever the schema changes -- never drop or
  * recreate existing tables, only ALTER TABLE / CREATE TABLE IF NOT EXISTS.
  */
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
 /**
  * Applies any migration steps the database hasn't seen yet, tracked via PRAGMA user_version.
@@ -211,6 +213,29 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
     }
     await db.execAsync('PRAGMA user_version = 7');
   }
+
+  if (version < 8) {
+    // Version 8: the icon the user picked for a category. Stays on this phone (not synced).
+    try {
+      await db.execAsync('ALTER TABLE categories ADD COLUMN icon TEXT');
+    } catch {
+      // Column already exists; ignore.
+    }
+    await db.execAsync('PRAGMA user_version = 8');
+  }
+}
+
+/** Loads the picked icons into memory so every category icon on screen can read them without a query. */
+async function loadPickedCategoryIcons(db: SQLite.SQLiteDatabase): Promise<void> {
+  const rows = await db.getAllAsync<{ name: string; icon: string | null }>(
+    'SELECT name, icon FROM categories WHERE icon IS NOT NULL AND deleted = 0',
+  );
+  setPickedCategoryIcons(rows);
+}
+
+/** Call when the category list changes (for example after a rename) so icons stay in step. */
+export async function refreshCategoryIcons(): Promise<void> {
+  await loadPickedCategoryIcons(await getDb());
 }
 
 async function initDb(): Promise<SQLite.SQLiteDatabase> {
@@ -266,6 +291,7 @@ async function initDb(): Promise<SQLite.SQLiteDatabase> {
       );
     }
   }
+  await loadPickedCategoryIcons(db);
   return db;
 }
 
@@ -274,20 +300,29 @@ async function initDb(): Promise<SQLite.SQLiteDatabase> {
 export async function listCategories(type: TxType): Promise<Category[]> {
   const db = await getDb();
   return db.getAllAsync<Category>(
-    'SELECT id, name, type FROM categories WHERE type = ? AND deleted = 0 ORDER BY name',
+    'SELECT id, name, type, icon FROM categories WHERE type = ? AND deleted = 0 ORDER BY name',
     type,
   );
 }
 
-export async function addCategory(name: string, type: TxType): Promise<void> {
+export async function addCategory(name: string, type: TxType, icon?: string | null): Promise<void> {
   const db = await getDb();
   await db.runAsync(
-    'INSERT OR IGNORE INTO categories (name, type, uuid, updated_at, dirty, deleted) VALUES (?, ?, ?, ?, 1, 0)',
+    'INSERT OR IGNORE INTO categories (name, type, uuid, updated_at, dirty, deleted, icon) VALUES (?, ?, ?, ?, 1, 0, ?)',
     name.trim(),
     type,
     Crypto.randomUUID(),
     Date.now(),
+    icon ?? null,
   );
+  await loadPickedCategoryIcons(db);
+}
+
+/** Saves the icon the user picked. Local only: it does not mark the category for sync. */
+export async function setCategoryIcon(id: number, icon: string | null): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('UPDATE categories SET icon = ? WHERE id = ?', icon, id);
+  await loadPickedCategoryIcons(db);
 }
 
 export async function deleteCategory(id: number): Promise<void> {
@@ -671,16 +706,39 @@ export async function upsertCategoryFromServer(c: {
       c.updatedAt,
       existing.id,
     );
-  } else {
-    await db.runAsync(
-      'INSERT INTO categories (name, type, uuid, updated_at, dirty, deleted) VALUES (?, ?, ?, ?, 0, ?)',
-      c.name,
-      c.type,
-      c.uuid,
-      c.updatedAt,
-      c.deleted ? 1 : 0,
-    );
+    return;
   }
+  // A fresh install seeds default categories with no uuid. The same name and type already exists locally,
+  // and UNIQUE(name, type) would reject a plain insert, which failed the whole restore. Adopt the server's
+  // identity instead. Transactions store the category by name, so nothing else needs to change.
+  const sameName = await db.getFirstAsync<{ id: number; updated_at: number; dirty: number }>(
+    'SELECT id, updated_at, dirty FROM categories WHERE name = ? AND type = ?',
+    c.name,
+    c.type,
+  );
+  if (sameName) {
+    const localNewerAndPending = sameName.dirty === 1 && sameName.updated_at > c.updatedAt;
+    if (localNewerAndPending) {
+      await db.runAsync('UPDATE categories SET uuid = ? WHERE id = ?', c.uuid, sameName.id);
+    } else {
+      await db.runAsync(
+        'UPDATE categories SET uuid = ?, deleted = ?, updated_at = ?, dirty = 0 WHERE id = ?',
+        c.uuid,
+        c.deleted ? 1 : 0,
+        c.updatedAt,
+        sameName.id,
+      );
+    }
+    return;
+  }
+  await db.runAsync(
+    'INSERT INTO categories (name, type, uuid, updated_at, dirty, deleted) VALUES (?, ?, ?, ?, 0, ?)',
+    c.name,
+    c.type,
+    c.uuid,
+    c.updatedAt,
+    c.deleted ? 1 : 0,
+  );
 }
 
 /** Inserts or updates a locally-known transaction from a server record, keyed by its uuid. */
@@ -1090,6 +1148,7 @@ export async function wipeAllLocalData(): Promise<void> {
       );
     }
   });
+  await loadPickedCategoryIcons(db);
 }
 
 export async function getSyncMeta(key: string): Promise<string | null> {

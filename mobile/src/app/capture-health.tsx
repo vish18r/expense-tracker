@@ -69,6 +69,9 @@ export default function CaptureHealthScreen() {
               <Row label="From Paytm for Business" value={summary.seenPaytm} />
               <Row label="Parsed successfully" value={summary.parsedOk} />
               <Row label="Parse failed (dropped)" value={summary.parseFailed} />
+              {Object.entries(summary.failReasons).map(([code, n]) => (
+                <Row key={code} label={`  reason: ${code}`} value={n} />
+              ))}
               <Row label="Saved to Daily collection" value={summary.saved} />
               <Row label="Skipped as duplicates" value={summary.duplicate} />
             </View>

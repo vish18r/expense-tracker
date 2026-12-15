@@ -6,6 +6,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   SectionList,
   StyleSheet,
   Text,
@@ -19,13 +20,40 @@ import {
   countTransactionsInCategory,
   deleteCategory,
   listCategories,
+  refreshCategoryIcons,
   renameCategory,
+  setCategoryIcon,
   type Category,
   type TxType,
 } from '../db';
+import { CATEGORY_ICON_CHOICES, categoryGlyphName, isGlyphName, suggestCategoryIcon, type GlyphName } from '../categoryIcons';
+import CategoryGlyph from '../ui/CategoryGlyph';
 import { colors } from '../theme/colors';
 
 type Section = { title: string; type: TxType; data: Category[] };
+
+/** Horizontal strip of icons. `selected` is the icon in use; the suggestion is shown until the user picks one. */
+function IconPicker({ selected, onPick }: { selected: GlyphName; onPick: (g: GlyphName) => void }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.picker}>
+      {CATEGORY_ICON_CHOICES.map((c) => {
+        const active = c.glyph === selected;
+        return (
+          <Pressable
+            key={c.glyph}
+            onPress={() => onPick(c.glyph)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={`Icon: ${c.label}`}
+            style={[styles.pickerItem, active && styles.pickerItemActive]}
+          >
+            <Ionicons name={c.glyph} size={22} color={active ? colors.onPrimary : colors.primary} />
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
 
 function CategoriesScreenInner() {
   const [sections, setSections] = useState<Section[]>([]);
@@ -34,8 +62,12 @@ function CategoriesScreenInner() {
   const [editing, setEditing] = useState<Category | null>(null);
   const [editName, setEditName] = useState('');
   const [editError, setEditError] = useState('');
+  /** The icon the user picked for the new category; null means "use the suggestion from the name". */
+  const [newIcon, setNewIcon] = useState<GlyphName | null>(null);
+  const [editPick, setEditPick] = useState<GlyphName | null>(null);
 
   const load = useCallback(async () => {
+    await refreshCategoryIcons();
     const [expense, income] = await Promise.all([
       listCategories('expense'),
       listCategories('income'),
@@ -54,8 +86,9 @@ function CategoriesScreenInner() {
 
   const add = async () => {
     if (!name.trim()) return;
-    await addCategory(name, newType);
+    await addCategory(name, newType, newIcon);
     setName('');
+    setNewIcon(null);
     load();
   };
 
@@ -81,6 +114,7 @@ function CategoriesScreenInner() {
   const startEdit = (c: Category) => {
     setEditing(c);
     setEditName(c.name);
+    setEditPick(isGlyphName(c.icon) ? c.icon : null);
     setEditError('');
   };
 
@@ -91,6 +125,7 @@ function CategoriesScreenInner() {
       setEditError(result.message);
       return;
     }
+    await setCategoryIcon(editing.id, editPick);
     setEditing(null);
     load();
   };
@@ -102,25 +137,30 @@ function CategoriesScreenInner() {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
     >
       <View style={styles.addBox}>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="New category name"
-          placeholderTextColor={colors.textSecondary}
-          style={styles.input}
-          accessibilityLabel="New category name"
-        />
-        <Pressable
-          onPress={() => setNewType(newType === 'expense' ? 'income' : 'expense')}
-          style={styles.typeBtn}
-          accessibilityRole="button"
-          accessibilityLabel={`Category type: ${newType}. Tap to switch`}
-        >
-          <Text style={styles.typeText}>{newType === 'expense' ? 'Expense' : 'Income'}</Text>
-        </Pressable>
-        <Pressable onPress={add} style={styles.addBtn} accessibilityRole="button" accessibilityLabel="Add category">
-          <Text style={styles.addText}>Add</Text>
-        </Pressable>
+        <View style={styles.addRow}>
+          <CategoryGlyph name={name} size={26} />
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="New category name"
+            placeholderTextColor={colors.textSecondary}
+            style={styles.input}
+            accessibilityLabel="New category name"
+          />
+          <Pressable
+            onPress={() => setNewType(newType === 'expense' ? 'income' : 'expense')}
+            style={styles.typeBtn}
+            accessibilityRole="button"
+            accessibilityLabel={`Category type: ${newType}. Tap to switch`}
+          >
+            <Text style={styles.typeText}>{newType === 'expense' ? 'Expense' : 'Income'}</Text>
+          </Pressable>
+          <Pressable onPress={add} style={styles.addBtn} accessibilityRole="button" accessibilityLabel="Add category">
+            <Text style={styles.addText}>Add</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.pickerLabel}>Icon (suggested from the name until you pick one)</Text>
+        <IconPicker selected={categoryGlyphName(name, newIcon)} onPick={setNewIcon} />
       </View>
 
       <SectionList
@@ -133,7 +173,8 @@ function CategoriesScreenInner() {
         )}
         renderItem={({ item }) => (
           <View style={styles.row}>
-            <Text style={styles.rowText}>{item.name}</Text>
+            <CategoryGlyph name={item.name} size={22} />
+            <Text style={[styles.rowText, { marginLeft: 10 }]}>{item.name}</Text>
             <View style={styles.rowActions}>
               <Pressable
                 onPress={() => startEdit(item)}
@@ -173,6 +214,8 @@ function CategoriesScreenInner() {
               accessibilityLabel="Category name"
             />
             {editError ? <Text style={styles.error}>{editError}</Text> : null}
+            <Text style={styles.pickerLabel}>Icon</Text>
+            <IconPicker selected={categoryGlyphName(editName, editPick)} onPick={setEditPick} />
             <Text style={styles.modalHint}>Entries that use this category are renamed too.</Text>
             <View style={styles.modalActions}>
               <Pressable onPress={() => setEditing(null)} style={styles.modalBtn} accessibilityRole="button">
@@ -191,7 +234,22 @@ function CategoriesScreenInner() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  addBox: { flexDirection: 'row', gap: 8, padding: 16, alignItems: 'center' },
+  addBox: { gap: 8, padding: 16 },
+  addRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  pickerLabel: { fontSize: 12, color: colors.textSecondary },
+  picker: { flexGrow: 0 },
+  pickerItem: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    marginRight: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  pickerItemActive: { backgroundColor: colors.primaryButton, borderColor: colors.primaryButton },
   input: {
     flex: 1,
     backgroundColor: colors.white,
