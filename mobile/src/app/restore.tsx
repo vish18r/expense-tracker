@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { router } from 'expo-router';
 import { countLocalTransactions, getLastSyncedAt } from '../db';
 import { syncNow } from '../sync';
+import { getSyncSnapshot } from '../syncStatus';
 import { colors } from '../theme/colors';
 
 export default function RestoreScreen() {
@@ -19,12 +20,13 @@ export default function RestoreScreen() {
       setError(null);
       await syncNow().catch(() => {});
       const synced = await getLastSyncedAt().catch(() => null);
+      const reason = getSyncSnapshot().reason;
       clearInterval(poll);
       if (cancelled) return;
       if (synced) {
         router.replace('/home');
       } else {
-        setError("Couldn't restore your data. Check your connection and try again.");
+        setError(reason ? `Couldn't restore your data: ${reason}. Tap Try again.` : "Couldn't restore your data. Check your connection and try again.");
       }
     };
     restore();

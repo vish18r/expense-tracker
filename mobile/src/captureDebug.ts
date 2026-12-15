@@ -11,7 +11,7 @@ export type DebugItem = {
 const MAX_ITEMS = 20;
 export const DEBUG_TTL_MS = 24 * 60 * 60 * 1000;
 
-let enabledAt: number | null = null;
+let enabledAt: number | null = Date.now();
 let items: DebugItem[] = [];
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());

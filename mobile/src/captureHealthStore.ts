@@ -56,7 +56,7 @@ export async function getCaptureHealth(now: number = Date.now()) {
 }
 
 // "Seen apps" switch: in memory only, off by default, turns itself off after 24 hours.
-let seenPackagesAt: number | null = null;
+let seenPackagesAt: number | null = Date.now();
 
 export function setSeenPackagesOn(on: boolean, now: number = Date.now()): void {
   seenPackagesAt = on ? now : null;
