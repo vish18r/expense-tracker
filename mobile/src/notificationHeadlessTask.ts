@@ -94,6 +94,8 @@ export default async function notificationHeadlessTask({ notification }: { notif
   const at = Number.isFinite(posted) ? posted : Date.now();
   const pkg = String(raw.app ?? 'none');
   void traceStep('task', `pkg=${pkg}`);
+  // Field names only (never values) so we can see what the listener actually sends.
+  void traceStep('keys', Object.keys(raw).slice(0, 15).join(','));
   try {
     await markHeadlessRun(Date.now());
     await recordCapture('seen', at);
