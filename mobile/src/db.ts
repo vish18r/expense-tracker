@@ -82,7 +82,7 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
  * `if (version < N)` block in migrate() below whenever the schema changes -- never drop or
  * recreate existing tables, only ALTER TABLE / CREATE TABLE IF NOT EXISTS.
  */
-const SCHEMA_VERSION = 8;
+const SCHEMA_VERSION = 9;
 
 /**
  * Applies any migration steps the database hasn't seen yet, tracked via PRAGMA user_version.
@@ -222,6 +222,22 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
       // Column already exists; ignore.
     }
     await db.execAsync('PRAGMA user_version = 8');
+  }
+
+  if (version < 9) {
+    // Version 9: the server's ledger id for each collection entry (so it can be reversed later), and a
+    // reversed flag so a deleted or replaced entry leaves the list, the totals and the sync queue.
+    try {
+      await db.execAsync('ALTER TABLE collection_entries ADD COLUMN server_id TEXT');
+    } catch {
+      // Column already exists; ignore.
+    }
+    try {
+      await db.execAsync('ALTER TABLE collection_entries ADD COLUMN reversed INTEGER NOT NULL DEFAULT 0');
+    } catch {
+      // Column already exists; ignore.
+    }
+    await db.execAsync('PRAGMA user_version = 9');
   }
 }
 
@@ -1043,6 +1059,8 @@ export type CollectionEntry = {
   occurredAt: number;
   /** 0 = waiting to sync, 1 = sent to the ledger, 2 = rejected by the server. */
   synced?: number;
+  /** The server ledger's id once the entry is saved there. Null for entries saved before this was recorded. */
+  serverId?: string | null;
 };
 
 /** Stores one collection entry once: a repeated fingerprint is ignored. Returns true if it was new. */
@@ -1074,7 +1092,7 @@ export async function insertCollectionEntry(e: {
 export async function listCollectionBetween(fromMs: number, toMs: number): Promise<CollectionEntry[]> {
   const db = await getDb();
   return db.getAllAsync<CollectionEntry>(
-    'SELECT id, fingerprint, source, event_type AS eventType, payer_name AS payerName, amount, occurred_at AS occurredAt, synced FROM collection_entries WHERE occurred_at >= ? AND occurred_at < ? ORDER BY occurred_at DESC, id DESC',
+    'SELECT id, fingerprint, source, event_type AS eventType, payer_name AS payerName, amount, occurred_at AS occurredAt, synced, server_id AS serverId FROM collection_entries WHERE occurred_at >= ? AND occurred_at < ? AND reversed = 0 ORDER BY occurred_at DESC, id DESC',
     fromMs,
     toMs,
   );
@@ -1094,14 +1112,68 @@ export type PendingCollectionRow = {
 export async function listPendingCollection(limit: number): Promise<PendingCollectionRow[]> {
   const db = await getDb();
   return db.getAllAsync<PendingCollectionRow>(
-    'SELECT id, COALESCE(idempotency_key, fingerprint) AS idempotencyKey, source, event_type AS eventType, payer_name AS payerName, amount, occurred_at AS occurredAt FROM collection_entries WHERE synced = 0 ORDER BY occurred_at ASC, id ASC LIMIT ?',
+    'SELECT id, COALESCE(idempotency_key, fingerprint) AS idempotencyKey, source, event_type AS eventType, payer_name AS payerName, amount, occurred_at AS occurredAt FROM collection_entries WHERE synced = 0 AND reversed = 0 ORDER BY occurred_at ASC, id ASC LIMIT ?',
     limit,
   );
 }
 
-export async function markCollectionSynced(id: number): Promise<void> {
+export async function markCollectionSynced(id: number, serverId?: string | null): Promise<void> {
   const db = await getDb();
-  await db.runAsync('UPDATE collection_entries SET synced = 1, sync_error = NULL WHERE id = ?', id);
+  await db.runAsync(
+    'UPDATE collection_entries SET synced = 1, sync_error = NULL, server_id = COALESCE(?, server_id) WHERE id = ?',
+    serverId ?? null,
+    id,
+  );
+}
+
+export async function getCollectionEntry(id: number): Promise<CollectionEntry | null> {
+  const db = await getDb();
+  return db.getFirstAsync<CollectionEntry>(
+    'SELECT id, fingerprint, source, event_type AS eventType, payer_name AS payerName, amount, occurred_at AS occurredAt, synced, server_id AS serverId FROM collection_entries WHERE id = ? AND reversed = 0',
+    id,
+  );
+}
+
+/** Hides an entry from the list, the totals and the sync queue. The server keeps its own record. */
+export async function markCollectionReversed(id: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('UPDATE collection_entries SET reversed = 1 WHERE id = ?', id);
+}
+
+/** Changes an entry that has not reached the ledger yet. It stays waiting to sync with the new values. */
+export async function updatePendingCollectionEntry(id: number, payerName: string, amount: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    'UPDATE collection_entries SET payer_name = ?, amount = ? WHERE id = ? AND synced = 0',
+    payerName,
+    amount,
+    id,
+  );
+}
+
+/** Stores a row the server already has (for example the corrected version of an entry). */
+export async function addSyncedCollectionEntry(e: {
+  fingerprint: string;
+  source: 'paytm_business' | 'manual';
+  eventType: string;
+  payerName: string;
+  amount: number;
+  occurredAt: number;
+  serverId: string;
+}): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    'INSERT OR IGNORE INTO collection_entries (fingerprint, source, event_type, payer_name, amount, occurred_at, created_at, synced, idempotency_key, server_id) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+    e.fingerprint,
+    e.source,
+    e.eventType,
+    e.payerName,
+    e.amount,
+    e.occurredAt,
+    Date.now(),
+    e.fingerprint,
+    e.serverId,
+  );
 }
 
 export async function markCollectionRejected(id: number, message: string): Promise<void> {

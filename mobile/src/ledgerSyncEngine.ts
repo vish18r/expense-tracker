@@ -21,7 +21,9 @@ export type LedgerRequest = {
   direction?: 'CREDIT' | 'DEBIT';
 };
 
-export type PostOutcome = { ok: true } | { ok: false; kind: 'duplicate' | 'rejected' | 'fatal' | 'retry'; message: string };
+export type PostOutcome =
+  | { ok: true; serverId?: string | null }
+  | { ok: false; kind: 'duplicate' | 'rejected' | 'fatal' | 'retry'; message: string };
 
 export type LedgerEngineDeps = {
   /** True only for STAFF and SUPER_ADMIN. */
@@ -29,7 +31,7 @@ export type LedgerEngineDeps = {
   readPending: (limit: number) => Promise<PendingCollectionRow[]>;
   /** Sends one entry. Must classify the failure: see PostOutcome. */
   post: (req: LedgerRequest) => Promise<PostOutcome>;
-  markSynced: (id: number) => Promise<void>;
+  markSynced: (id: number, serverId?: string | null) => Promise<void>;
   markRejected: (id: number, message: string) => Promise<void>;
   bumpAttempt: (id: number) => Promise<void>;
 };
@@ -80,7 +82,7 @@ export async function runLedgerSync(deps: LedgerEngineDeps): Promise<LedgerRunRe
       seen.add(row.id);
       const outcome = await deps.post(toLedgerRequest(row));
       if (outcome.ok || outcome.kind === 'duplicate') {
-        await deps.markSynced(row.id);
+        await deps.markSynced(row.id, outcome.ok ? (outcome.serverId ?? null) : null);
         sent++;
         continue;
       }

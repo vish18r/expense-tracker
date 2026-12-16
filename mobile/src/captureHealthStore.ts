@@ -2,46 +2,53 @@ import * as SecureStore from 'expo-secure-store';
 import { CaptureCounters, COUNTER_WINDOW_MS, type CounterKind } from './captureCounters';
 
 const KEY = 'capture_counters_v1';
-let counters: CaptureCounters | null = null;
-let loading: Promise<CaptureCounters> | null = null;
 
-async function ensure(): Promise<CaptureCounters> {
-  if (counters) return counters;
-  if (!loading) {
-    loading = (async () => {
-      let data: unknown = null;
-      try {
-        const raw = await SecureStore.getItemAsync(KEY);
-        data = raw ? JSON.parse(raw) : null;
-      } catch {
-        data = null;
-      }
-      counters = CaptureCounters.fromJSON(data, Date.now());
-      return counters;
-    })();
+// The headless notification task and the screen can run in separate JavaScript contexts, each with its own
+// memory. So every update re-reads the saved counters, applies one change and saves, one at a time. That way
+// two notifications arriving together cannot overwrite each other's counts.
+let queue: Promise<unknown> = Promise.resolve();
+
+function serialize<T>(fn: () => Promise<T>): Promise<T> {
+  const run = queue.then(fn, fn);
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+async function loadFresh(): Promise<CaptureCounters> {
+  let data: unknown = null;
+  try {
+    const raw = await SecureStore.getItemAsync(KEY);
+    data = raw ? JSON.parse(raw) : null;
+  } catch {
+    data = null;
   }
-  return loading;
+  return CaptureCounters.fromJSON(data, Date.now());
 }
 
 /** Counts only, no personal data. Saved after each event so the numbers survive a closed app. */
-export async function recordCapture(kind: CounterKind, at: number, code?: string): Promise<void> {
-  const c = await ensure();
-  c.record(kind, at, code);
-  await save(c);
+export function recordCapture(kind: CounterKind, at: number, code?: string): Promise<void> {
+  return serialize(async () => {
+    const c = await loadFresh();
+    c.record(kind, at, code);
+    await save(c);
+  });
 }
 
 /** Always recorded (the on-screen switch only controls whether the list is shown). */
-export async function recordPackageSeen(pkg: string, at: number): Promise<void> {
-  const c = await ensure();
-  c.recordPackage(pkg, at);
-  // Saved like the other counters: the headless task can run in a fresh process with no memory of this list.
-  await save(c);
+export function recordPackageSeen(pkg: string, at: number): Promise<void> {
+  return serialize(async () => {
+    const c = await loadFresh();
+    c.recordPackage(pkg, at);
+    await save(c);
+  });
 }
 
-export async function markHeadlessRun(at: number): Promise<void> {
-  const c = await ensure();
-  c.markHeadless(at);
-  await save(c);
+export function markHeadlessRun(at: number): Promise<void> {
+  return serialize(async () => {
+    const c = await loadFresh();
+    c.markHeadless(at);
+    await save(c);
+  });
 }
 
 async function save(c: CaptureCounters): Promise<void> {
@@ -53,7 +60,7 @@ async function save(c: CaptureCounters): Promise<void> {
 }
 
 export async function getCaptureHealth(now: number = Date.now()) {
-  const c = await ensure();
+  const c = await serialize(loadFresh);
   return { summary: c.summary(now), packages: c.packages(now) };
 }
 

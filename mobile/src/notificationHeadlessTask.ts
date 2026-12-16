@@ -13,6 +13,7 @@ import { isCaptureDebugOn, pushCaptureDebug } from './captureDebug';
 import { notifyCollectionChanged } from './collectionEvents';
 import { ledgerSyncNow } from './ledgerSync';
 import { markHeadlessRun, recordCapture, recordPackageSeen } from './captureHealthStore';
+import { traceStep } from './captureTrace';
 
 const sha256Hex = (input: string) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, input);
 
@@ -37,9 +38,12 @@ async function handlePaytmBusiness(raw: RawNotification, at: number): Promise<vo
   if (!parsed) {
     // Any other wording (settlement, transfer, offer) is dropped: never counted as a sale, never guessed.
     // Only the reason code is stored, never the text.
-    await recordCapture('parseFailed', at, paytmFailureReason(fields));
+    const reason = paytmFailureReason(fields);
+    void traceStep('paytm:parseFailed', reason);
+    await recordCapture('parseFailed', at, reason);
     return;
   }
+  void traceStep('paytm:parsed');
   await recordCapture('parsedOk', at);
 
   const fingerprint = await collectionFingerprint(
@@ -57,6 +61,7 @@ async function handlePaytmBusiness(raw: RawNotification, at: number): Promise<vo
     amount: parsed.amount,
     occurredAt: parsed.occurredAt,
   });
+  void traceStep(isNew ? 'paytm:saved' : 'paytm:duplicate');
   if (isNew) {
     await recordCapture('saved', at);
     notifyCollectionChanged();
@@ -87,23 +92,33 @@ export default async function notificationHeadlessTask({ notification }: { notif
 
   const posted = Number(raw.time);
   const at = Number.isFinite(posted) ? posted : Date.now();
-  await markHeadlessRun(Date.now());
-  await recordCapture('seen', at);
-  if (raw.app) await recordPackageSeen(String(raw.app), at);
+  const pkg = String(raw.app ?? 'none');
+  void traceStep('task', `pkg=${pkg}`);
+  try {
+    await markHeadlessRun(Date.now());
+    await recordCapture('seen', at);
+    if (raw.app) await recordPackageSeen(String(raw.app), at);
 
-  if (isPaytmBusinessCandidate(raw)) {
-    await recordCapture('seenPaytm', at);
-    await handlePaytmBusiness(raw, at);
-    return;
+    if (isPaytmBusinessCandidate(raw)) {
+      void traceStep('paytm:candidate');
+      await recordCapture('seenPaytm', at);
+      await handlePaytmBusiness(raw, at);
+      void traceStep('paytm:done');
+      return;
+    }
+
+    const parsed = parseNotification(raw);
+    if (!parsed) return;
+    await addNotificationCandidate({
+      type: parsed.type,
+      amount: parsed.amount,
+      merchant: parsed.merchant,
+      date: parsed.date,
+      rawText: parsed.rawText,
+    });
+  } catch (e) {
+    // Only the error's type is kept: its message could contain notification text.
+    void traceStep('error', e instanceof Error ? e.name : 'unknown');
+    throw e;
   }
-
-  const parsed = parseNotification(raw);
-  if (!parsed) return;
-  await addNotificationCandidate({
-    type: parsed.type,
-    amount: parsed.amount,
-    merchant: parsed.merchant,
-    date: parsed.date,
-    rawText: parsed.rawText,
-  });
 }

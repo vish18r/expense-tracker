@@ -10,14 +10,35 @@ const OUR_LISTENER_NAME = '.ExpenseNotificationListener';
 // notification listeners in the background; without this, payment notifications arriving while disconnected are lost.
 const JAVA_SOURCE = `package ${APP_PACKAGE};
 
+import android.app.Notification;
 import android.content.ComponentName;
 import android.service.notification.NotificationListenerService;
+import android.service.notification.StatusBarNotification;
+import android.util.Log;
 import com.lesimoes.androidnotificationlistener.RNAndroidNotificationListener;
 
 /**
  * Written by plugins/withExpenseNotificationListener.js. Do not edit by hand; the build regenerates it.
  */
 public class ExpenseNotificationListener extends RNAndroidNotificationListener {
+  private static final String CAPTURE_TAG = "ExpenseCapture";
+
+  @Override
+  public void onNotificationPosted(StatusBarNotification sbn) {
+    // Diagnostics only: package and time, never the payer's name or the amount.
+    try {
+      if (sbn != null && "com.paytm.business".equals(sbn.getPackageName())) {
+        Notification n = sbn.getNotification();
+        CharSequence title = n != null && n.extras != null ? n.extras.getCharSequence(Notification.EXTRA_TITLE) : null;
+        boolean looksLikeReceived = title != null && title.toString().contains("Received from");
+        Log.i(CAPTURE_TAG, "paytm posted at=" + sbn.getPostTime() + " received=" + looksLikeReceived);
+      }
+    } catch (Exception e) {
+      Log.i(CAPTURE_TAG, "log failed: " + e.getClass().getSimpleName());
+    }
+    super.onNotificationPosted(sbn);
+  }
+
   @Override
   public void onListenerDisconnected() {
     super.onListenerDisconnected();

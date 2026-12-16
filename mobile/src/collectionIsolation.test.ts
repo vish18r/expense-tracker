@@ -30,13 +30,17 @@ test('collection_entries is only touched by the collection helpers', () => {
   const users = blocks.filter((b) => /collection_entries/.test(b.body)).map((b) => b.name).sort();
   // wipeAllLocalData only deletes rows (account deletion); it never reads the collection.
   assert.deepEqual(users, [
+    'addSyncedCollectionEntry',
     'bumpCollectionAttempt',
     'countCollectionOutbox',
+    'getCollectionEntry',
     'insertCollectionEntry',
     'listCollectionBetween',
     'listPendingCollection',
     'markCollectionRejected',
+    'markCollectionReversed',
     'markCollectionSynced',
+    'updatePendingCollectionEntry',
     'wipeAllLocalData',
   ]);
 });

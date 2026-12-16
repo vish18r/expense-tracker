@@ -42,8 +42,9 @@ async function canSendToLedger(): Promise<boolean> {
 
 async function postEntry(req: Parameters<LedgerEngineDeps['post']>[0]): Promise<PostOutcome> {
   try {
-    await apiFetch('/api/ledger', { method: 'POST', body: JSON.stringify(req) });
-    return { ok: true };
+    // The response is the saved ledger entry; its id lets the phone reverse or correct it later.
+    const saved = await apiFetch<{ id?: string }>('/api/ledger', { method: 'POST', body: JSON.stringify(req) });
+    return { ok: true, serverId: saved?.id ?? null };
   } catch (e) {
     return classifyFailure({
       network: e instanceof NetworkError,

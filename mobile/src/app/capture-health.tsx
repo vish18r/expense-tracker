@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getCaptureHealth, isSeenPackagesOn, setSeenPackagesOn } from '../captureHealthStore';
 import type { CounterSummary } from '../captureCounters';
+import { clearTrace, readTrace } from '../captureTrace';
 import { colors } from '../theme/colors';
 import PressableScale from '../ui/PressableScale';
 
@@ -25,13 +26,28 @@ export default function CaptureHealthScreen() {
   const [summary, setSummary] = useState<CounterSummary | null>(null);
   const [packages, setPackages] = useState<{ pkg: string; count: number }[]>([]);
   const [seenOn, setSeenOn] = useState(isSeenPackagesOn());
+  const [trace, setTrace] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     const h = await getCaptureHealth();
     setSummary(h.summary);
     setPackages(h.packages);
     setSeenOn(isSeenPackagesOn());
+    setTrace(await readTrace());
   }, []);
+
+  const shareTrace = async () => {
+    try {
+      await Share.share({ title: 'Capture trace', message: trace.length ? trace.join('\n') : 'No steps recorded yet.' });
+    } catch {
+      Alert.alert('Could not share', 'Try again.');
+    }
+  };
+
+  const resetTrace = async () => {
+    await clearTrace();
+    setTrace([]);
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -85,6 +101,26 @@ export default function CaptureHealthScreen() {
         ) : null}
 
         <View style={styles.card}>
+          <Text style={styles.cardTitle}>Capture steps (latest last)</Text>
+          <Text style={styles.note}>Step names, package names and error types only. No names or amounts.</Text>
+          {trace.length === 0 ? (
+            <Text style={styles.note}>No steps recorded yet.</Text>
+          ) : (
+            trace.slice(-40).map((line, i) => (
+              <Text key={`${i}-${line}`} style={styles.traceLine}>{line}</Text>
+            ))
+          )}
+          <View style={styles.traceButtons}>
+            <PressableScale accessibilityRole="button" onPress={() => void shareTrace()} style={styles.traceBtn}>
+              <Text style={styles.traceBtnText}>Share steps</Text>
+            </PressableScale>
+            <PressableScale accessibilityRole="button" onPress={() => void resetTrace()} style={styles.traceBtn}>
+              <Text style={styles.traceBtnText}>Clear</Text>
+            </PressableScale>
+          </View>
+        </View>
+
+        <View style={styles.card}>
           <View style={styles.switchRow}>
             <Text style={styles.cardTitle}>Show apps that send notifications</Text>
             <Switch
@@ -120,4 +156,8 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, color: colors.textSecondary, flexShrink: 1 },
   value: { fontSize: 13, color: colors.textPrimary, fontWeight: '600', textAlign: 'right' },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  traceLine: { fontSize: 12, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  traceButtons: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  traceBtn: { flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  traceBtnText: { color: colors.primaryDark, fontWeight: '700' },
 });

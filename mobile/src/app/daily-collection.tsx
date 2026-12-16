@@ -6,6 +6,7 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
+  Pressable,
   Share,
   StyleSheet,
   Text,
@@ -19,6 +20,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTimin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { insertCollectionEntry, listCollectionBetween } from '../db';
 import { prepareManualEntry, singleFlight } from '../collectionEntry';
+import { ChangeError, changeBlockReason, deleteCollectionEntry, editCollectionEntry } from '../collectionChanges';
 import { ledgerSyncNow, refreshLedgerCounts } from '../ledgerSync';
 import { getLedgerSnapshot, subscribeLedgerStatus } from '../ledgerStatus';
 import { formatMoney } from '../format';
@@ -27,8 +29,11 @@ import {
   dayCsv,
   dayLabel,
   dayRange,
+  findPossibleDuplicates,
+  formatDateIST,
   formatTimeIST,
   hourlyTotals,
+  receiptText,
   istDateKey,
   istMonthKey,
   monthRange,
@@ -38,6 +43,7 @@ import {
   type CollectionRow,
 } from '../collectionStats';
 import { notifyCollectionChanged, subscribeCollectionChanged } from '../collectionEvents';
+import { printPaytmList } from '../printPaytmList';
 import { colors } from '../theme/colors';
 import HeaderGradient from '../ui/HeaderGradient';
 import HamburgerButton from '../components/HamburgerButton';
@@ -52,7 +58,17 @@ const BADGES: Record<string, { label: string; fg: string; bg: string }> = {
   OTHER: { label: 'Other', fg: colors.textSecondary, bg: colors.inputBackground },
 };
 
-const Row = memo(function Row({ item, fresh }: { item: CollectionRow; fresh: boolean }) {
+const Row = memo(function Row({
+  item,
+  fresh,
+  dup,
+  onPress,
+}: {
+  item: CollectionRow;
+  fresh: boolean;
+  dup: boolean;
+  onPress: (r: CollectionRow) => void;
+}) {
   const reduce = useReducedMotion();
   const flash = useSharedValue(fresh && !reduce ? 1 : 0);
   useEffect(() => {
@@ -64,18 +80,33 @@ const Row = memo(function Row({ item, fresh }: { item: CollectionRow; fresh: boo
   const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
   const badge = BADGES[item.eventType] ?? BADGES.OTHER;
   return (
-    <View style={styles.row} accessible accessibilityLabel={`${formatTimeIST(item.occurredAt)}, ${item.payerName}, ${formatMoney(item.amount)}, ${badge.label}`}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${formatDateIST(item.occurredAt)}, ${formatTimeIST(item.occurredAt)}, ${item.payerName}, ${formatMoney(item.amount)}, ${badge.label}${dup ? ', possible duplicate' : ''}. Tap for options`}
+      onPress={() => onPress(item)}
+      style={styles.row}
+    >
       <Animated.View pointerEvents="none" style={[styles.flash, flashStyle]} />
-      <Text style={styles.rowTime}>{formatTimeIST(item.occurredAt)}</Text>
+      <View style={styles.rowTimeBox}>
+        <Text style={styles.rowTime}>{formatTimeIST(item.occurredAt)}</Text>
+        <Text style={styles.rowDate}>{formatDateIST(item.occurredAt)}</Text>
+      </View>
       {item.synced === 0 ? <View style={styles.waitDot} accessibilityLabel="Waiting to sync" /> : null}
       <View style={{ flex: 1 }}>
         <Text style={styles.rowName} numberOfLines={1}>{item.payerName}</Text>
-        <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-          <Text style={[styles.badgeText, { color: badge.fg }]}>{badge.label}</Text>
+        <View style={styles.badgeLine}>
+          <View style={[styles.badge, { backgroundColor: badge.bg }]}>
+            <Text style={[styles.badgeText, { color: badge.fg }]}>{badge.label}</Text>
+          </View>
+          {dup ? (
+            <View style={[styles.badge, { backgroundColor: colors.expensePale }]}>
+              <Text style={[styles.badgeText, { color: colors.expense }]}>Possible duplicate</Text>
+            </View>
+          ) : null}
         </View>
       </View>
       <Text style={styles.rowAmount}>{formatMoney(item.amount)}</Text>
-    </View>
+    </Pressable>
   );
 });
 
@@ -118,6 +149,12 @@ export default function DailyCollectionScreen() {
   const seen = useRef<Set<number> | null>(null);
   const dayKeyRef = useRef(dayKey);
   dayKeyRef.current = dayKey;
+  // Tapping a row opens its options; Edit opens the edit form for the same row.
+  const [picked, setPicked] = useState<CollectionRow | null>(null);
+  const [editing, setEditing] = useState<CollectionRow | null>(null);
+  const [editPayer, setEditPayer] = useState('');
+  const [editAmount, setEditAmount] = useState('');
+  const [editBusy, setEditBusy] = useState(false);
 
   const load = useCallback(async () => {
     const key = dayKeyRef.current;
@@ -238,6 +275,84 @@ export default function DailyCollectionScreen() {
     [cashAmount, cashNote, load],
   );
 
+  const duplicateIds = useMemo(() => findPossibleDuplicates(stats.dayRows), [stats.dayRows]);
+
+  const shareReceipt = async (r: CollectionRow) => {
+    setPicked(null);
+    try {
+      await Share.share({ title: 'Payment receipt', message: receiptText(r, formatMoney) });
+    } catch {
+      Alert.alert('Could not share', 'Try again.');
+    }
+  };
+
+  const startEdit = (r: CollectionRow) => {
+    setPicked(null);
+    const blocked = changeBlockReason(r);
+    if (blocked) {
+      Alert.alert('Cannot change this entry', blocked);
+      return;
+    }
+    setEditPayer(r.payerName);
+    setEditAmount(String(r.amount));
+    setEditing(r);
+  };
+
+  const saveEdit = async () => {
+    if (!editing || editBusy) return;
+    const payer = editPayer.trim();
+    const amount = Number(editAmount.replace(/,/g, ''));
+    if (!payer) {
+      Alert.alert('Enter a name', 'Type who paid.');
+      return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      Alert.alert('Enter an amount', 'Type the amount, for example 150.');
+      return;
+    }
+    setEditBusy(true);
+    try {
+      await editCollectionEntry(editing, payer, amount);
+      setEditing(null);
+      notifyCollectionChanged();
+      await load();
+    } catch (e) {
+      Alert.alert('Could not change it', e instanceof ChangeError ? e.message : 'Try again.');
+    } finally {
+      setEditBusy(false);
+    }
+  };
+
+  const runDelete = async (r: CollectionRow) => {
+    try {
+      await deleteCollectionEntry(r);
+      notifyCollectionChanged();
+      await load();
+    } catch (e) {
+      Alert.alert('Could not delete it', e instanceof ChangeError ? e.message : 'Try again.');
+    }
+  };
+
+  const confirmDelete = (r: CollectionRow) => {
+    setPicked(null);
+    Alert.alert(
+      'Delete this payment?',
+      `${r.payerName}, ${formatMoney(r.amount)}, ${formatDateIST(r.occurredAt)} ${formatTimeIST(r.occurredAt)}.\n\nIt will be taken out of the totals.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => void runDelete(r) },
+      ],
+    );
+  };
+
+  const printDay = async () => {
+    try {
+      await printPaytmList(dayKey, stats.dayRows);
+    } catch {
+      Alert.alert('Could not print', 'Try again.');
+    }
+  };
+
   const exportCsv = async () => {
     try {
       await Share.share({ title: `Collection ${dayKey}`, message: dayCsv(dayKey, stats.dayRows) });
@@ -334,10 +449,18 @@ export default function DailyCollectionScreen() {
               <Text style={styles.addText}>Add cash sale</Text>
             </PressableScale>
 
-            <Text style={styles.sectionTitle}>Payments</Text>
+            <View style={styles.sectionRow}>
+              <Text style={styles.sectionTitle}>Payments</Text>
+              <PressableScale accessibilityRole="button" accessibilityLabel="Print Paytm for Business payments for this day" onPress={() => void printDay()} style={styles.printBtn}>
+                <Ionicons name="print-outline" size={18} color={colors.primaryDark} />
+                <Text style={styles.printText}>Print Paytm list</Text>
+              </PressableScale>
+            </View>
           </View>
         }
-        renderItem={({ item }) => <Row item={item} fresh={fresh.has(item.id)} />}
+        renderItem={({ item }) => (
+          <Row item={item} fresh={fresh.has(item.id)} dup={duplicateIds.has(item.id)} onPress={setPicked} />
+        )}
         ListEmptyComponent={
           loaded ? <Text style={styles.empty}>No payments on this day yet. Paytm for Business payments appear here by themselves.</Text> : undefined
         }
@@ -371,6 +494,80 @@ export default function DailyCollectionScreen() {
               </PressableScale>
               <PressableScale accessibilityRole="button" onPress={() => void saveCash()} disabled={saving} style={[styles.save, saving && styles.saveDisabled]}>
                 <Text style={styles.saveText}>{saving ? 'Saving...' : 'Save'}</Text>
+              </PressableScale>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      <Modal visible={picked !== null} transparent animationType="fade" onRequestClose={() => setPicked(null)}>
+        <Pressable style={styles.backdrop} onPress={() => setPicked(null)} accessibilityLabel="Close options">
+          <Pressable style={styles.modal} onPress={() => undefined}>
+            {picked ? (
+              <>
+                <Text style={styles.modalTitle}>{picked.payerName}</Text>
+                <Text style={styles.sheetSub}>
+                  {formatMoney(picked.amount)} · {formatDateIST(picked.occurredAt)} {formatTimeIST(picked.occurredAt)}
+                </Text>
+                {duplicateIds.has(picked.id) ? (
+                  <Text style={styles.sheetWarn}>
+                    Another payment with the same name and amount was taken within 2 minutes. Check whether one is a double entry.
+                  </Text>
+                ) : null}
+                <PressableScale accessibilityRole="button" onPress={() => startEdit(picked)} style={styles.sheetBtn}>
+                  <Ionicons name="create-outline" size={20} color={colors.textPrimary} />
+                  <Text style={styles.sheetBtnText}>Edit name or amount</Text>
+                </PressableScale>
+                <PressableScale accessibilityRole="button" onPress={() => void shareReceipt(picked)} style={styles.sheetBtn}>
+                  <Ionicons name="print-outline" size={20} color={colors.textPrimary} />
+                  <Text style={styles.sheetBtnText}>Print or share receipt</Text>
+                </PressableScale>
+                <PressableScale accessibilityRole="button" onPress={() => confirmDelete(picked)} style={styles.sheetBtn}>
+                  <Ionicons name="trash-outline" size={20} color={colors.expense} />
+                  <Text style={[styles.sheetBtnText, { color: colors.expense }]}>Delete</Text>
+                </PressableScale>
+              </>
+            ) : null}
+            <PressableScale accessibilityRole="button" onPress={() => setPicked(null)} style={styles.cancel}>
+              <Text style={styles.cancelText}>Close</Text>
+            </PressableScale>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={editing !== null} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
+          <View style={styles.modal}>
+            <Text style={styles.modalTitle}>Edit payment</Text>
+            <Text style={styles.sheetSub}>
+              {editing ? `${formatDateIST(editing.occurredAt)} ${formatTimeIST(editing.occurredAt)}` : ''}
+            </Text>
+            <TextInput
+              value={editPayer}
+              onChangeText={setEditPayer}
+              placeholder="Name"
+              placeholderTextColor={colors.textSecondary}
+              style={styles.input}
+              accessibilityLabel="Payer name"
+            />
+            <TextInput
+              value={editAmount}
+              onChangeText={setEditAmount}
+              keyboardType="decimal-pad"
+              placeholder="Amount"
+              placeholderTextColor={colors.textSecondary}
+              style={styles.input}
+              accessibilityLabel="Amount"
+            />
+            {editing && editing.synced === 1 ? (
+              <Text style={styles.sheetSub}>The old entry is kept on the server as reversed, and the corrected one is added.</Text>
+            ) : null}
+            <View style={styles.modalActions}>
+              <PressableScale accessibilityRole="button" onPress={() => setEditing(null)} style={styles.cancel}>
+                <Text style={styles.cancelText}>Cancel</Text>
+              </PressableScale>
+              <PressableScale accessibilityRole="button" onPress={() => void saveEdit()} disabled={editBusy} style={[styles.save, editBusy && styles.saveDisabled]}>
+                <Text style={styles.saveText}>{editBusy ? 'Saving...' : 'Save'}</Text>
               </PressableScale>
             </View>
           </View>
@@ -413,7 +610,9 @@ const styles = StyleSheet.create({
   addText: { color: colors.white, fontWeight: '700', fontSize: 15 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden' },
   flash: { ...StyleSheet.absoluteFill, backgroundColor: colors.primaryPale },
-  rowTime: { width: 64, fontSize: 12, color: colors.textSecondary },
+  rowTimeBox: { width: 84 },
+  rowTime: { fontSize: 12, color: colors.textSecondary },
+  rowDate: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
   rowName: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, marginTop: 3 },
   badgeText: { fontSize: 11, fontWeight: '700' },
@@ -435,4 +634,12 @@ const styles = StyleSheet.create({
   ledgerDotWait: { backgroundColor: colors.warning },
   ledgerDotOk: { backgroundColor: colors.income },
   ledgerText: { color: colors.textSecondary, fontSize: 13 },
+  badgeLine: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  sheetSub: { color: colors.textSecondary, fontSize: 13 },
+  sheetWarn: { color: colors.expense, fontSize: 13, fontWeight: '600' },
+  sheetBtn: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
+  sheetBtnText: { color: colors.textPrimary, fontSize: 15, fontWeight: '600' },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  printBtn: { minHeight: 40, paddingHorizontal: 12, borderRadius: 20, backgroundColor: colors.primaryPale, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  printText: { color: colors.primaryDark, fontWeight: '700', fontSize: 13 },
 });

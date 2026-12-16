@@ -11,6 +11,10 @@ export type CollectionRow = {
   occurredAt: number;
   /** 0 = waiting to reach the ledger, 1 = sent, 2 = rejected. Absent on older callers. */
   synced?: number;
+  /** The ledger id the server gave this entry; needed to change or delete it later. */
+  serverId?: string | null;
+  /** 'paytm_business' or 'manual'. */
+  source?: string;
 };
 
 /** Only these count as sales; settlements and refunds are shown but never added to the sales total. */
@@ -90,6 +94,12 @@ export function formatTimeIST(ms: number): string {
 }
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** '16 Dec 2026' in Asia/Kolkata. */
+export function formatDateIST(ms: number): string {
+  const d = new Date(ms + IST_OFFSET_MS);
+  return `${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
 export function dayLabel(key: string): string {
   const [y, m, d] = key.split('-').map(Number);
   return `${d} ${MONTH_NAMES[m - 1]} ${y}`;
@@ -104,4 +114,49 @@ export function dayCsv(key: string, rows: CollectionRow[]): string {
     lines.push([key, formatTimeIST(r.occurredAt), csvCell(r.payerName), r.amount.toFixed(2), r.eventType].join(','));
   }
   return lines.join('\n') + '\n';
+}
+
+/** Two entries with the same payer and amount this close together are probably the same payment twice. */
+export const DUPLICATE_WINDOW_MS = 120_000;
+
+/**
+ * Ids of entries that look like a double entry: same payer (ignoring case and extra spaces) and same amount
+ * within DUPLICATE_WINDOW_MS of another entry. Only flags them; never removes anything.
+ */
+export function findPossibleDuplicates(rows: CollectionRow[]): Set<number> {
+  const groups = new Map<string, CollectionRow[]>();
+  for (const r of rows) {
+    const name = r.payerName.trim().toLowerCase().replace(/\s+/g, ' ');
+    const key = `${name}|${r.amount.toFixed(2)}`;
+    const g = groups.get(key);
+    if (g) g.push(r);
+    else groups.set(key, [r]);
+  }
+  const flagged = new Set<number>();
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    const sorted = [...g].sort((a, b) => a.occurredAt - b.occurredAt);
+    for (let i = 1; i < sorted.length; i++) {
+      if (sorted[i].occurredAt - sorted[i - 1].occurredAt <= DUPLICATE_WINDOW_MS) {
+        flagged.add(sorted[i - 1].id);
+        flagged.add(sorted[i].id);
+      }
+    }
+  }
+  return flagged;
+}
+
+/** Plain-text receipt for one entry, for sharing. */
+export function receiptText(r: CollectionRow, money: (n: number) => string): string {
+  const ref = r.serverId ? r.serverId.slice(0, 8) : r.synced === 0 ? 'not sent yet' : 'this phone';
+  const type = r.eventType === 'UPI_SALE' ? 'UPI' : r.eventType === 'CASH_SALE' ? 'Cash' : r.eventType;
+  return [
+    'Payment receipt',
+    `Amount: ${money(r.amount)}`,
+    `From: ${r.payerName}`,
+    `Date: ${formatDateIST(r.occurredAt)}`,
+    `Time: ${formatTimeIST(r.occurredAt)}`,
+    `Type: ${type}`,
+    `Ref: ${ref}`,
+  ].join('\n');
 }
