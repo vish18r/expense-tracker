@@ -14,6 +14,7 @@ export type ParsedPaytmBusiness = {
 const TITLE_RE = /^\s*(?:₹|Rs\.?|INR)?\s*([\d,]+(?:\.\d{1,2})?)\s+Received\s+from\s+(.+?)\s*$/i;
 // "Received on 13 Dec 2026 02:09 PM" and "Received on 15 Dec 2026, 05:07:05 PM" (comma and seconds seen on the phone)
 const BODY_RE = /(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)/i;
+const RECEIVED_ON_RE = /Received on/i;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
 const clean = (s: string | undefined | null) => (s ?? '').replace(/[  ]/g, ' ');
@@ -29,6 +30,8 @@ export function parseBodyDate(text: string): number | null {
   const minute = Number(m[5]);
   const second = m[6] === undefined ? 0 : Number(m[6]);
   if (month < 0 || hour < 1 || hour > 12 || minute > 59 || second > 59 || day < 1 || day > 31) return null;
+  // A year outside this range is a garbled notification (for example "1227"), never a real payment date.
+  if (year < 2000 || year > 2100) return null;
   const pm = m[7].toUpperCase() === 'PM';
   if (hour === 12) hour = 0;
   if (pm) hour += 12;
@@ -149,6 +152,9 @@ export function parsePaytmBusinessFromFields(f: PaytmFields, postedAtMs?: number
   const found = matchReceived(combined);
   if (!found) return null;
   const fromBody = parseBodyDate(combined);
+  // "Received on" with a date we cannot read is rejected, not replaced by the posted time: the same payment
+  // usually arrives again with the right date, and a guessed time would store it twice.
+  if (fromBody === null && RECEIVED_ON_RE.test(combined)) return null;
   const time = fromBody ?? (postedAtMs !== undefined && Number.isFinite(postedAtMs) ? postedAtMs : Date.now());
   return { amount: found.amount, payerName: found.payerName, occurredAt: time, eventType: 'UPI_SALE' };
 }
@@ -157,10 +163,12 @@ export function parsePaytmBusinessFromFields(f: PaytmFields, postedAtMs?: number
  * Why a notification that looked like a Paytm payment did not parse. Returns a code only (never the text),
  * so Capture health can show which step breaks.
  */
-export function paytmFailureReason(f: PaytmFields): 'no_received_line' | 'bad_amount_or_payer' {
+export function paytmFailureReason(f: PaytmFields): 'no_received_line' | 'bad_amount_or_payer' | 'bad_date' {
   const combined = joinPaytmFields(f);
   const hasLine = combined.split(/\r?\n/).some((line) => TITLE_RE.test(line));
-  return hasLine ? 'bad_amount_or_payer' : 'no_received_line';
+  if (!hasLine) return 'no_received_line';
+  if (RECEIVED_ON_RE.test(combined) && parseBodyDate(combined) === null) return 'bad_date';
+  return 'bad_amount_or_payer';
 }
 
 /** The exact string that is hashed: package|amount|payerName|occurredAt (to the second). */

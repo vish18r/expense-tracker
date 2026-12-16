@@ -38,6 +38,7 @@
       "expo-router",
       "expo-font",
       "./plugins/withAllowBackupFix.js",
+      "./plugins/withExpenseNotificationListener.js",
       [
         "expo-notifications",
         {
