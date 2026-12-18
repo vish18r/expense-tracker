@@ -254,6 +254,7 @@ export type SyncCategoryItem = {
   type: string;
   deleted: boolean;
   updatedAt: string;
+  icon?: string | null;
 };
 
 export type SyncTransactionItem = {
@@ -280,6 +281,21 @@ export async function pushSync(
     method: 'POST',
     body: JSON.stringify({ categories, transactions }),
   });
+}
+
+export type ReminderSettingsDto = {
+  reminderEnabled: boolean;
+  reminderHour: number;
+  reminderMinute: number;
+  updatedAt: string;
+};
+
+export async function getReminderSettings(): Promise<ReminderSettingsDto> {
+  return apiFetch<ReminderSettingsDto>('/api/me/settings');
+}
+
+export async function putReminderSettings(body: ReminderSettingsDto): Promise<ReminderSettingsDto> {
+  return apiFetch<ReminderSettingsDto>('/api/me/settings', { method: 'PUT', body: JSON.stringify(body) });
 }
 
 export type SyncPullResult = {

@@ -59,4 +59,8 @@ public class CategoryEntity {
 
     @Column(nullable = false)
     private boolean deleted;
+
+    /** Icon the user picked for this category; null means the default icon. */
+    @Column(length = 40)
+    private String icon;
 }

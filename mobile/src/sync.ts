@@ -10,6 +10,14 @@ import {
   type SyncTransactionItem,
 } from './api/client';
 import { fetchPayees, putPayee } from './api/payees';
+import { getReminderSettings, putReminderSettings } from './api/client';
+import { syncDailyCloudBestEffort } from './dailyCloudSync';
+import {
+  clearReminderDirty,
+  getReminderSettings as getLocalReminderSettings,
+  readReminderSyncState,
+  writeReminderLocal,
+} from './reminders';
 import {
   clearCategoriesDirtyIfUnchanged,
   clearPayeeDirtyIfUnchanged,
@@ -62,6 +70,7 @@ async function pushCategories(rows: SyncCategoryRow[]): Promise<void> {
     type: c.type,
     deleted: c.deleted === 1,
     updatedAt: toIso(c.updated_at),
+    icon: c.icon,
   }));
   await pushSync(items, []);
 }
@@ -139,6 +148,7 @@ async function applyPage(page: PullPage<SyncCategoryItem, SyncTransactionItem>):
         type: c.type as TxType,
         deleted: c.deleted,
         updatedAt: Date.parse(c.updatedAt),
+        icon: c.icon ?? null,
       }),
     );
   }
@@ -208,6 +218,37 @@ export function failureReason(e: unknown): string {
 }
 
 /** Payee renames sync best-effort: a missing endpoint or offline never fails the main sync. */
+/**
+ * Reminder settings: pushes local changes made since the last sync, otherwise applies the server's copy
+ * when it is newer. Best effort: a failure here never blocks the main sync.
+ */
+async function syncReminderSettingsBestEffort(): Promise<void> {
+  try {
+    const local = await readReminderSyncState();
+    if (local.dirty) {
+      const settings = await getLocalReminderSettings();
+      await putReminderSettings({
+        reminderEnabled: settings.enabled,
+        reminderHour: settings.hour,
+        reminderMinute: settings.minute,
+        updatedAt: new Date(local.updatedAtMs || Date.now()).toISOString(),
+      });
+      await clearReminderDirty();
+      return;
+    }
+    const server = await getReminderSettings();
+    const serverMs = Date.parse(server.updatedAt);
+    if (Number.isFinite(serverMs) && serverMs > local.updatedAtMs) {
+      await writeReminderLocal(
+        { enabled: server.reminderEnabled, hour: server.reminderHour, minute: server.reminderMinute },
+        serverMs,
+      );
+    }
+  } catch {
+    // Retried on the next sync. The error text may include settings, so it is not logged.
+  }
+}
+
 async function syncPayeesBestEffort(): Promise<void> {
   try {
     for (const p of await getDirtyPayees()) {
@@ -264,6 +305,8 @@ export async function syncNow(): Promise<void> {
     }
     await runSync(realDeps);
     await syncPayeesBestEffort();
+    await syncReminderSettingsBestEffort();
+    await syncDailyCloudBestEffort();
     if (retryTimer) {
       clearTimeout(retryTimer);
       retryTimer = null;

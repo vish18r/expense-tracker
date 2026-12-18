@@ -21,7 +21,8 @@ import {
   scheduleDailyReminder,
 } from '../reminders';
 import { colors } from '../theme/colors';
-import { countPendingChanges, getLastSyncedAt } from '../db';
+import { countPendingChanges, getLastSyncedAt, localCollectionTotals, localPersonalTotals } from '../db';
+import { verifyCloudBackup } from '../dailyCloudSync';
 import { syncNow } from '../sync';
 
 const PROFILE_PHOTO_PATH = FileSystem.documentDirectory + 'profile-photo.jpg';
@@ -182,6 +183,13 @@ function SettingsScreenInner() {
         </View>
       </View>
 
+      <Text style={styles.sectionTitle}>Cloud backup</Text>
+      <Pressable
+        onPress={() => void verifyCloudAndShow()}
+        style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+      >
+        <Text style={styles.secondaryBtnText}>Verify cloud backup</Text>
+      </Pressable>
       <Text style={styles.sectionTitle}>Auto-capture PhonePe/UPI payments</Text>
       <Text style={styles.statusText}>
         {notifStatus === 'authorized'
@@ -386,6 +394,17 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: { color: colors.primaryButton, fontWeight: '700' },
 });
+
+/** Compares this phone's totals with the server's and shows Matches or the difference per table. */
+async function verifyCloudAndShow(): Promise<void> {
+  try {
+    const rows = await verifyCloudBackup(await localPersonalTotals(), await localCollectionTotals());
+    Alert.alert('Verify cloud backup', rows.map((r) => `${r.table}: ${r.status}`).join('\n'));
+  } catch (e) {
+    const reason = e instanceof Error ? e.message : 'unknown error';
+    Alert.alert('Verify cloud backup', `Could not compare: ${reason}`);
+  }
+}
 
 export default function SettingsScreen() {
   return (

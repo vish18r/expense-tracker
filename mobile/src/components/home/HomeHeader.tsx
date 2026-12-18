@@ -21,18 +21,6 @@ export default function HomeHeader({ unread, pending = 0, onMenu }: Props) {
             <Ionicons name="menu" size={24} color={colors.inkText} />
           </PressableScale>
         ) : null}
-        <CoinMark size={36} />
-        <Text style={styles.name} accessibilityRole="header">Expense Tracker</Text>
-      </View>
-      <View style={styles.actions}>
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="Scan a receipt"
-          onPress={() => router.push('/scan-receipt')}
-          style={styles.iconBtn}
-        >
-          <Ionicons name="scan-outline" size={22} color={colors.inkText} />
-        </PressableScale>
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel={pending > 0 ? `${pending} captured payments to review` : unread ? 'Notifications, unread' : 'Notifications'}
@@ -47,6 +35,18 @@ export default function HomeHeader({ unread, pending = 0, onMenu }: Props) {
           ) : unread ? (
             <View style={styles.dot} />
           ) : null}
+        </PressableScale>
+        <CoinMark size={36} />
+        <Text style={styles.name} accessibilityRole="header">Expense Tracker</Text>
+      </View>
+      <View style={styles.actions}>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Scan a receipt"
+          onPress={() => router.push('/scan-receipt')}
+          style={styles.iconBtn}
+        >
+          <Ionicons name="scan-outline" size={22} color={colors.inkText} />
         </PressableScale>
       </View>
     </View>

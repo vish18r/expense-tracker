@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
 import { normalizePayeeKey } from './utils/payee';
 import { setPickedCategoryIcons } from './categoryIconStore';
+import { computeCandidateFingerprint } from './fingerprint';
 
 export type TxType = 'expense' | 'income';
 
@@ -27,6 +28,58 @@ export type MonthSummary = {
   byCategory: { category: string; total: number }[];
 };
 
+/** Added in version 12. Existing installs get these once (see migrate); new installs get the full list. */
+const NEW_DEFAULT_CATEGORIES: [string, TxType][] = [
+  ['Groceries', 'expense'],
+  ['Vegetables', 'expense'],
+  ['Dairy', 'expense'],
+  ['Tea & coffee', 'expense'],
+  ['Snacks', 'expense'],
+  ['Restaurant', 'expense'],
+  ['Drinks', 'expense'],
+  ['Fuel', 'expense'],
+  ['Public transport', 'expense'],
+  ['Train', 'expense'],
+  ['Flights', 'expense'],
+  ['Hotel', 'expense'],
+  ['Rent', 'expense'],
+  ['Electricity', 'expense'],
+  ['Water bill', 'expense'],
+  ['Gas bill', 'expense'],
+  ['Mobile recharge', 'expense'],
+  ['Internet', 'expense'],
+  ['Subscriptions', 'expense'],
+  ['Clothing', 'expense'],
+  ['Footwear', 'expense'],
+  ['Salon', 'expense'],
+  ['Personal care', 'expense'],
+  ['Medicine', 'expense'],
+  ['Doctor', 'expense'],
+  ['Insurance', 'expense'],
+  ['Gym', 'expense'],
+  ['Sports', 'expense'],
+  ['Movies', 'expense'],
+  ['Games', 'expense'],
+  ['Music', 'expense'],
+  ['Books', 'expense'],
+  ['School fees', 'expense'],
+  ['Tuition', 'expense'],
+  ['Electronics', 'expense'],
+  ['Furniture', 'expense'],
+  ['Home repair', 'expense'],
+  ['Pets', 'expense'],
+  ['Donations', 'expense'],
+  ['Bank charges', 'expense'],
+  ['Loan EMI', 'expense'],
+  ['Investments', 'expense'],
+  ['Freelance', 'income'],
+  ['Interest', 'income'],
+  ['Commission', 'income'],
+  ['Sales', 'income'],
+  ['Bonus', 'income'],
+  ['Dividend', 'income'],
+];
+
 const DEFAULT_CATEGORIES: [string, TxType][] = [
   ['Food', 'expense'],
   ['Travel', 'expense'],
@@ -39,6 +92,7 @@ const DEFAULT_CATEGORIES: [string, TxType][] = [
   ['Business', 'income'],
   ['Gift', 'income'],
   ['Other', 'income'],
+  ...NEW_DEFAULT_CATEGORIES,
 ];
 
 /** Fills in uuid/updated_at for rows created before sync columns existed. */
@@ -82,7 +136,7 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
  * `if (version < N)` block in migrate() below whenever the schema changes -- never drop or
  * recreate existing tables, only ALTER TABLE / CREATE TABLE IF NOT EXISTS.
  */
-const SCHEMA_VERSION = 9;
+const SCHEMA_VERSION = 12;
 
 /**
  * Applies any migration steps the database hasn't seen yet, tracked via PRAGMA user_version.
@@ -239,6 +293,80 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
     }
     await db.execAsync('PRAGMA user_version = 9');
   }
+  if (version < 10) {
+    // Version 10: captured payments keep parsed fields and a fingerprint only. Raw notification text is
+    // cleared (the column stays, because tables are never dropped) and no longer written.
+    try {
+      await db.execAsync('ALTER TABLE notification_candidates ADD COLUMN fingerprint TEXT');
+    } catch {
+      // Column already exists; ignore.
+    }
+    await db.execAsync("UPDATE notification_candidates SET raw_text = '' WHERE raw_text <> ''");
+    await db.execAsync(
+      'CREATE INDEX IF NOT EXISTS idx_candidates_fingerprint ON notification_candidates (fingerprint)',
+    );
+    await db.execAsync('PRAGMA user_version = 10');
+  }
+  if (version < 11) {
+    // Version 11: sync columns so Daily collection and captured payments reach the server. daily_synced 0 =
+    // not yet on the server (every existing row starts at 0, which is the one-time upload).
+    for (const ddl of [
+      'ALTER TABLE collection_entries ADD COLUMN client_id TEXT',
+      'ALTER TABLE collection_entries ADD COLUMN updated_at INTEGER',
+      'ALTER TABLE collection_entries ADD COLUMN daily_synced INTEGER NOT NULL DEFAULT 0',
+      'ALTER TABLE notification_candidates ADD COLUMN client_id TEXT',
+      'ALTER TABLE notification_candidates ADD COLUMN updated_at INTEGER',
+      'ALTER TABLE notification_candidates ADD COLUMN daily_synced INTEGER NOT NULL DEFAULT 0',
+      'ALTER TABLE notification_candidates ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0',
+    ]) {
+      try {
+        await db.execAsync(ddl);
+      } catch {
+        // Column already exists; ignore.
+      }
+    }
+    await db.execAsync('UPDATE collection_entries SET updated_at = created_at WHERE updated_at IS NULL');
+    await db.execAsync('UPDATE notification_candidates SET updated_at = created_at WHERE updated_at IS NULL');
+    await db.execAsync('PRAGMA user_version = 11');
+  }
+  if (version < 12) {
+    // Version 12: more default categories. Only for installs that already have categories; a fresh install
+    // gets the full list from the seed below. Each new row is marked dirty so it syncs to the server.
+    const count = await db.getFirstAsync<{ c: number }>('SELECT COUNT(*) AS c FROM categories');
+    if ((count?.c ?? 0) > 0) {
+      for (const [name, type] of NEW_DEFAULT_CATEGORIES) {
+        await db.runAsync(
+          'INSERT OR IGNORE INTO categories (name, type, uuid, updated_at, dirty, deleted) VALUES (?, ?, ?, ?, 1, 0)',
+          name,
+          type,
+          Crypto.randomUUID(),
+          Date.now(),
+        );
+      }
+    }
+    await db.execAsync('PRAGMA user_version = 12');
+  }
+}
+
+/** Gives every row a client id (a UUID the server keys on) and every old candidate a fingerprint. */
+async function backfillSyncIds(db: SQLite.SQLiteDatabase): Promise<void> {
+  const collection = await db.getAllAsync<{ id: number }>('SELECT id FROM collection_entries WHERE client_id IS NULL');
+  for (const r of collection) {
+    await db.runAsync('UPDATE collection_entries SET client_id = ? WHERE id = ?', Crypto.randomUUID(), r.id);
+  }
+  const candidates = await db.getAllAsync<{ id: number; type: string; amount: number; merchant: string; date: string; fingerprint: string | null }>(
+    'SELECT id, type, amount, merchant, date, fingerprint FROM notification_candidates WHERE client_id IS NULL OR fingerprint IS NULL',
+  );
+  for (const r of candidates) {
+    const fingerprint =
+      r.fingerprint ?? (await computeCandidateFingerprint(r.type as TxType, r.amount, r.merchant, r.date));
+    await db.runAsync(
+      'UPDATE notification_candidates SET client_id = COALESCE(client_id, ?), fingerprint = ? WHERE id = ?',
+      Crypto.randomUUID(),
+      fingerprint,
+      r.id,
+    );
+  }
 }
 
 /** Loads the picked icons into memory so every category icon on screen can read them without a query. */
@@ -294,6 +422,7 @@ async function initDb(): Promise<SQLite.SQLiteDatabase> {
   `);
 
   await migrate(db);
+  await backfillSyncIds(db);
 
   const row = await db.getFirstAsync<{ c: number }>(
     'SELECT COUNT(*) AS c FROM categories',
@@ -547,28 +676,30 @@ export type NotificationCandidate = {
   created_at: number;
 };
 
-/** Called from the headless notification-listener task to queue a captured payment. */
+/** Called from the headless notification-listener task to queue a captured payment. Stores parsed fields only. */
 export async function addNotificationCandidate(c: {
   type: TxType;
   amount: number;
   merchant: string;
   date: string;
-  rawText: string;
 }): Promise<void> {
   const db = await getDb();
+  const fingerprint = await computeCandidateFingerprint(c.type, c.amount, c.merchant, c.date);
   // Avoid queuing an exact duplicate of a still-unreviewed candidate (notification apps often re-post updates).
   const existing = await db.getFirstAsync<{ id: number }>(
-    'SELECT id FROM notification_candidates WHERE raw_text = ? AND imported = 0',
-    c.rawText,
+    'SELECT id FROM notification_candidates WHERE fingerprint = ? AND imported = 0 AND deleted = 0',
+    fingerprint,
   );
   if (existing) return;
   await db.runAsync(
-    'INSERT INTO notification_candidates (type, amount, merchant, date, raw_text, imported, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)',
+    "INSERT INTO notification_candidates (type, amount, merchant, date, raw_text, imported, created_at, fingerprint, client_id, updated_at, daily_synced, deleted) VALUES (?, ?, ?, ?, '', 0, ?, ?, ?, ?, 0, 0)",
     c.type,
     c.amount,
     c.merchant,
     c.date,
-    c.rawText,
+    Date.now(),
+    fingerprint,
+    Crypto.randomUUID(),
     Date.now(),
   );
 }
@@ -576,24 +707,25 @@ export async function addNotificationCandidate(c: {
 export async function listPendingNotificationCandidates(): Promise<NotificationCandidate[]> {
   const db = await getDb();
   return db.getAllAsync<NotificationCandidate>(
-    'SELECT * FROM notification_candidates WHERE imported = 0 ORDER BY created_at DESC',
+    'SELECT * FROM notification_candidates WHERE imported = 0 AND deleted = 0 ORDER BY created_at DESC',
   );
 }
 
 export async function markNotificationCandidateImported(id: number): Promise<void> {
   const db = await getDb();
-  await db.runAsync('UPDATE notification_candidates SET imported = 1 WHERE id = ?', id);
+  await db.runAsync('UPDATE notification_candidates SET imported = 1, updated_at = ?, daily_synced = 0 WHERE id = ?', Date.now(), id);
 }
 
 export async function dismissNotificationCandidate(id: number): Promise<void> {
   const db = await getDb();
-  await db.runAsync('DELETE FROM notification_candidates WHERE id = ?', id);
+  // Soft delete so the removal reaches the server and other phones.
+  await db.runAsync('UPDATE notification_candidates SET deleted = 1, updated_at = ?, daily_synced = 0 WHERE id = ?', Date.now(), id);
 }
 
 export async function countPendingNotificationCandidates(): Promise<number> {
   const db = await getDb();
   const row = await db.getFirstAsync<{ c: number }>(
-    'SELECT COUNT(*) AS c FROM notification_candidates WHERE imported = 0',
+    'SELECT COUNT(*) AS c FROM notification_candidates WHERE imported = 0 AND deleted = 0',
   );
   return row?.c ?? 0;
 }
@@ -640,7 +772,7 @@ export async function monthSummary(month: string): Promise<MonthSummary> {
 
 // ---------- Backend sync ----------
 
-export type SyncCategoryRow = { id: number; uuid: string; name: string; type: TxType; deleted: number; updated_at: number };
+export type SyncCategoryRow = { id: number; uuid: string; name: string; type: TxType; deleted: number; updated_at: number; icon: string | null };
 export type SyncTransactionRow = {
   id: number;
   uuid: string;
@@ -658,7 +790,7 @@ export type SyncTransactionRow = {
 export async function getDirtyCategories(): Promise<SyncCategoryRow[]> {
   const db = await getDb();
   return db.getAllAsync<SyncCategoryRow>(
-    'SELECT id, uuid, name, type, deleted, updated_at FROM categories WHERE dirty = 1',
+    'SELECT id, uuid, name, type, deleted, updated_at, icon FROM categories WHERE dirty = 1',
   );
 }
 
@@ -706,6 +838,7 @@ export async function upsertCategoryFromServer(c: {
   type: TxType;
   deleted: boolean;
   updatedAt: number;
+  icon?: string | null;
 }): Promise<void> {
   const db = await getDb();
   const existing = await db.getFirstAsync<{ id: number; updated_at: number }>(
@@ -715,11 +848,12 @@ export async function upsertCategoryFromServer(c: {
   if (existing) {
     if (c.updatedAt <= existing.updated_at) return; // local copy is already current or newer
     await db.runAsync(
-      'UPDATE categories SET name = ?, type = ?, deleted = ?, updated_at = ?, dirty = 0 WHERE id = ?',
+      'UPDATE categories SET name = ?, type = ?, deleted = ?, updated_at = ?, icon = ?, dirty = 0 WHERE id = ?',
       c.name,
       c.type,
       c.deleted ? 1 : 0,
       c.updatedAt,
+      c.icon ?? null,
       existing.id,
     );
     return;
@@ -738,22 +872,24 @@ export async function upsertCategoryFromServer(c: {
       await db.runAsync('UPDATE categories SET uuid = ? WHERE id = ?', c.uuid, sameName.id);
     } else {
       await db.runAsync(
-        'UPDATE categories SET uuid = ?, deleted = ?, updated_at = ?, dirty = 0 WHERE id = ?',
+        'UPDATE categories SET uuid = ?, deleted = ?, updated_at = ?, icon = ?, dirty = 0 WHERE id = ?',
         c.uuid,
         c.deleted ? 1 : 0,
         c.updatedAt,
+        c.icon ?? null,
         sameName.id,
       );
     }
     return;
   }
   await db.runAsync(
-    'INSERT INTO categories (name, type, uuid, updated_at, dirty, deleted) VALUES (?, ?, ?, ?, 0, ?)',
+    'INSERT INTO categories (name, type, uuid, updated_at, dirty, deleted, icon) VALUES (?, ?, ?, ?, 0, ?, ?)',
     c.name,
     c.type,
     c.uuid,
     c.updatedAt,
     c.deleted ? 1 : 0,
+    c.icon ?? null,
   );
 }
 
@@ -1075,7 +1211,7 @@ export async function insertCollectionEntry(e: {
 }): Promise<boolean> {
   const db = await getDb();
   const res = await db.runAsync(
-    'INSERT OR IGNORE INTO collection_entries (fingerprint, source, event_type, payer_name, amount, occurred_at, created_at, synced, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)',
+    'INSERT OR IGNORE INTO collection_entries (fingerprint, source, event_type, payer_name, amount, occurred_at, created_at, synced, idempotency_key, client_id, updated_at, daily_synced) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 0)',
     e.fingerprint,
     e.source,
     e.eventType,
@@ -1084,6 +1220,8 @@ export async function insertCollectionEntry(e: {
     e.occurredAt,
     Date.now(),
     e.idempotencyKey ?? e.fingerprint,
+    Crypto.randomUUID(),
+    Date.now(),
   );
   return res.changes > 0;
 }
@@ -1137,16 +1275,17 @@ export async function getCollectionEntry(id: number): Promise<CollectionEntry | 
 /** Hides an entry from the list, the totals and the sync queue. The server keeps its own record. */
 export async function markCollectionReversed(id: number): Promise<void> {
   const db = await getDb();
-  await db.runAsync('UPDATE collection_entries SET reversed = 1 WHERE id = ?', id);
+  await db.runAsync('UPDATE collection_entries SET reversed = 1, updated_at = ?, daily_synced = 0 WHERE id = ?', Date.now(), id);
 }
 
 /** Changes an entry that has not reached the ledger yet. It stays waiting to sync with the new values. */
 export async function updatePendingCollectionEntry(id: number, payerName: string, amount: number): Promise<void> {
   const db = await getDb();
   await db.runAsync(
-    'UPDATE collection_entries SET payer_name = ?, amount = ? WHERE id = ? AND synced = 0',
+    'UPDATE collection_entries SET payer_name = ?, amount = ?, updated_at = ?, daily_synced = 0 WHERE id = ? AND synced = 0',
     payerName,
     amount,
+    Date.now(),
     id,
   );
 }
@@ -1163,7 +1302,7 @@ export async function addSyncedCollectionEntry(e: {
 }): Promise<void> {
   const db = await getDb();
   await db.runAsync(
-    'INSERT OR IGNORE INTO collection_entries (fingerprint, source, event_type, payer_name, amount, occurred_at, created_at, synced, idempotency_key, server_id) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+    'INSERT OR IGNORE INTO collection_entries (fingerprint, source, event_type, payer_name, amount, occurred_at, created_at, synced, idempotency_key, server_id, client_id, updated_at, daily_synced) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, 0)',
     e.fingerprint,
     e.source,
     e.eventType,
@@ -1173,6 +1312,8 @@ export async function addSyncedCollectionEntry(e: {
     Date.now(),
     e.fingerprint,
     e.serverId,
+    Crypto.randomUUID(),
+    Date.now(),
   );
 }
 
@@ -1255,4 +1396,204 @@ export async function countLocalTransactions(): Promise<number> {
   const db = await getDb();
   const row = await db.getFirstAsync<{ c: number }>('SELECT COUNT(*) AS c FROM transactions WHERE deleted = 0');
   return row?.c ?? 0;
+}
+
+// ---------- Cloud sync for Daily collection and captured payments ----------
+
+export type DailyOutboxRow = {
+  id: number;
+  client_id: string;
+  fingerprint: string;
+  source: 'paytm_business' | 'manual';
+  event_type: string;
+  payer_name: string;
+  amount: number;
+  occurred_at: number;
+  reversed: number;
+  updated_at: number;
+};
+
+/** Daily collection rows the server does not have yet (or has an older copy of). */
+export async function listDailyOutbox(limit: number): Promise<DailyOutboxRow[]> {
+  const db = await getDb();
+  return db.getAllAsync<DailyOutboxRow>(
+    'SELECT id, client_id, fingerprint, source, event_type, payer_name, amount, occurred_at, reversed, updated_at FROM collection_entries WHERE daily_synced = 0 AND client_id IS NOT NULL ORDER BY updated_at ASC, id ASC LIMIT ?',
+    limit,
+  );
+}
+
+/** Marks a row uploaded, but only if it did not change while the upload was in flight. */
+export async function markDailyUploaded(id: number, updatedAt: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('UPDATE collection_entries SET daily_synced = 1 WHERE id = ? AND updated_at = ?', id, updatedAt);
+}
+
+export type CaptureOutboxRow = {
+  id: number;
+  client_id: string;
+  fingerprint: string;
+  type: string;
+  amount: number;
+  merchant: string;
+  date: string;
+  imported: number;
+  deleted: number;
+  updated_at: number;
+};
+
+export async function listCaptureOutbox(limit: number): Promise<CaptureOutboxRow[]> {
+  const db = await getDb();
+  return db.getAllAsync<CaptureOutboxRow>(
+    'SELECT id, client_id, fingerprint, type, amount, merchant, date, imported, deleted, updated_at FROM notification_candidates WHERE daily_synced = 0 AND client_id IS NOT NULL ORDER BY updated_at ASC, id ASC LIMIT ?',
+    limit,
+  );
+}
+
+export async function markCaptureUploaded(id: number, updatedAt: number): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    'UPDATE notification_candidates SET daily_synced = 1 WHERE id = ? AND updated_at = ?',
+    id,
+    updatedAt,
+  );
+}
+
+/**
+ * Applies one Daily collection row from the server. Latest updatedAt wins. Rows that came from the
+ * server are marked synced so they are not uploaded again. The shop table is separate from personal
+ * money and no personal total reads it.
+ */
+export async function applyDailyFromServer(r: {
+  clientId: string;
+  fingerprint: string;
+  source: 'paytm_business' | 'manual';
+  eventType: string;
+  payerName: string;
+  amount: number;
+  occurredAt: number;
+  updatedAt: number;
+  deleted: boolean;
+}): Promise<void> {
+  const db = await getDb();
+  const existing = await db.getFirstAsync<{ id: number; updated_at: number }>(
+    'SELECT id, updated_at FROM collection_entries WHERE fingerprint = ?',
+    r.fingerprint,
+  );
+  if (existing) {
+    if (r.updatedAt <= existing.updated_at) return;
+    await db.runAsync(
+      'UPDATE collection_entries SET client_id = ?, source = ?, event_type = ?, payer_name = ?, amount = ?, occurred_at = ?, updated_at = ?, reversed = ?, daily_synced = 1 WHERE id = ?',
+      r.clientId,
+      r.source,
+      r.eventType,
+      r.payerName,
+      r.amount,
+      r.occurredAt,
+      r.updatedAt,
+      r.deleted ? 1 : 0,
+      existing.id,
+    );
+    return;
+  }
+  if (r.deleted) return;
+  await db.runAsync(
+    'INSERT OR IGNORE INTO collection_entries (fingerprint, source, event_type, payer_name, amount, occurred_at, created_at, synced, idempotency_key, client_id, updated_at, daily_synced, reversed) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 1, 0)',
+    r.fingerprint,
+    r.source,
+    r.eventType,
+    r.payerName,
+    r.amount,
+    r.occurredAt,
+    Date.now(),
+    r.fingerprint,
+    r.clientId,
+    r.updatedAt,
+  );
+}
+
+/** Applies one captured payment from the server. Same rule as applyDailyFromServer. */
+export async function applyCaptureFromServer(r: {
+  clientId: string;
+  fingerprint: string;
+  type: TxType;
+  amount: number;
+  merchant: string;
+  date: string;
+  imported: boolean;
+  updatedAt: number;
+  deleted: boolean;
+}): Promise<void> {
+  const db = await getDb();
+  const existing = await db.getFirstAsync<{ id: number; updated_at: number }>(
+    'SELECT id, updated_at FROM notification_candidates WHERE fingerprint = ?',
+    r.fingerprint,
+  );
+  if (existing) {
+    if (r.updatedAt <= existing.updated_at) return;
+    await db.runAsync(
+      'UPDATE notification_candidates SET client_id = ?, imported = ?, deleted = ?, updated_at = ?, daily_synced = 1 WHERE id = ?',
+      r.clientId,
+      r.imported ? 1 : 0,
+      r.deleted ? 1 : 0,
+      r.updatedAt,
+      existing.id,
+    );
+    return;
+  }
+  if (r.deleted) return;
+  await db.runAsync(
+    "INSERT INTO notification_candidates (type, amount, merchant, date, raw_text, imported, created_at, fingerprint, client_id, updated_at, daily_synced, deleted) VALUES (?, ?, ?, ?, '', ?, ?, ?, ?, ?, 1, 0)",
+    r.type,
+    r.amount,
+    r.merchant,
+    r.date,
+    r.imported ? 1 : 0,
+    Date.now(),
+    r.fingerprint,
+    r.clientId,
+    r.updatedAt,
+  );
+}
+
+/** Number of Daily collection and captured payment rows not yet on the server. */
+export async function countCloudPending(): Promise<number> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ c: number }>(
+    'SELECT (SELECT COUNT(*) FROM collection_entries WHERE daily_synced = 0) + (SELECT COUNT(*) FROM notification_candidates WHERE daily_synced = 0) AS c',
+  );
+  return row?.c ?? 0;
+}
+
+/** Personal totals to compare with the server (transactions and categories only). */
+export async function localPersonalTotals(): Promise<{
+  transactions: { count: number; sum: number };
+  categories: { count: number };
+}> {
+  const db = await getDb();
+  const tx = await db.getFirstAsync<{ c: number; s: number }>(
+    'SELECT COUNT(*) AS c, COALESCE(SUM(amount), 0) AS s FROM transactions WHERE deleted = 0',
+  );
+  const cat = await db.getFirstAsync<{ c: number }>('SELECT COUNT(*) AS c FROM categories WHERE deleted = 0');
+  return {
+    transactions: { count: tx?.c ?? 0, sum: tx?.s ?? 0 },
+    categories: { count: cat?.c ?? 0 },
+  };
+}
+
+/** Collection totals to compare with the server (Daily collection and captured payments). */
+export async function localCollectionTotals(): Promise<{
+  dailyCollection: { count: number; sum: number };
+  capturedPayments: { count: number };
+}> {
+  const db = await getDb();
+  const daily = await db.getFirstAsync<{ c: number; s: number }>(
+    'SELECT COUNT(*) AS c, COALESCE(SUM(amount), 0) AS s FROM collection_entries WHERE reversed = 0',
+  );
+  const cap = await db.getFirstAsync<{ c: number }>(
+    'SELECT COUNT(*) AS c FROM notification_candidates WHERE deleted = 0',
+  );
+  return {
+    dailyCollection: { count: daily?.c ?? 0, sum: daily?.s ?? 0 },
+    capturedPayments: { count: cap?.c ?? 0 },
+  };
 }

@@ -14,6 +14,7 @@ import {
   monthSummary,
   type Transaction,
 } from '../../db';
+import { countCloudPending } from '../../db';
 import { fetchMe } from '../../api/client';
 import { fetchBudgetStatus, mostAtRisk, type BudgetStatus } from '../../api/budgets';
 import { currentMonth, formatMoney, monthLabel, shiftMonth, toISODate } from '../../format';
@@ -72,6 +73,7 @@ export default function HomeScreen() {
   const [initials, setInitials] = useState('');
   const [unread, setUnread] = useState(false);
   const [pendingNotifications, setPendingNotifications] = useState(0);
+  const [cloudPending, setCloudPending] = useState(0);
   const [showReminderBanner, setShowReminderBanner] = useState(false);
   const [monthPickerVisible, setMonthPickerVisible] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -93,13 +95,15 @@ export default function HomeScreen() {
     }
     const now = new Date();
     const from = toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13));
-    const [tx, sum, totals, weekRows, pending] = await Promise.all([
+    const [tx, sum, totals, weekRows, pending, cloud] = await Promise.all([
       listTransactions(month, ''),
       monthSummary(month),
       allTimeTotals(),
       listTransactionsBetween(from, toISODate(now)),
       countPendingNotificationCandidates(),
+      countCloudPending(),
     ]);
+    setCloudPending(cloud);
     setRecent(tx.slice(0, RECENT_LIMIT));
     setIncome(sum.income);
     setExpense(sum.expense);
@@ -159,6 +163,9 @@ export default function HomeScreen() {
       <StatusBar style="light" />
       <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.band}>
         <HomeHeader initials={initials} unread={unread} pending={pendingNotifications} onMenu={openSideMenu} />
+        <Text style={styles.cloudStatus} accessibilityLiveRegion="polite">
+          {cloudPending === 0 ? 'Saved to cloud' : `${cloudPending} pending`}
+        </Text>
         <SyncStatusLabel />
         {loading ? (
           <Skeleton height={170} radius={24} style={{ marginTop: 16 }} />
@@ -188,18 +195,6 @@ export default function HomeScreen() {
           />
         ) : null}
 
-        {pendingNotifications > 0 ? (
-          <PressableScale
-            accessibilityRole="button"
-            onPress={() => router.push('/import-notifications')}
-            style={styles.notifBanner}
-          >
-            <Text style={styles.notifBannerText}>
-              {pendingNotifications} payment{pendingNotifications > 1 ? 's' : ''} captured from notifications — tap to review
-            </Text>
-          </PressableScale>
-        ) : null}
-
         {loading ? (
           <>
             <Skeleton height={130} radius={20} style={{ marginTop: 14 }} />
@@ -222,13 +217,6 @@ export default function HomeScreen() {
           <CollectionCard />
         </Stagger>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.links}>
-          <QuickLink icon="pricetags-outline" label="Categories" onPress={() => router.push('/categories')} />
-          <QuickLink icon="chatbox-ellipses-outline" label="Import SMS" onPress={() => router.push('/import-sms')} />
-          <QuickLink icon="flash-outline" label="Captured payments" onPress={() => router.push('/import-notifications')} />
-          <QuickLink icon="scan-outline" label="Scan receipt" onPress={() => router.push('/scan-receipt')} />
-          <QuickLink icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />
-        </ScrollView>
 
         <View style={styles.sectionRow}>
           <Text style={styles.sectionTitle} accessibilityRole="header">Transactions</Text>
@@ -323,6 +311,7 @@ function QuickLink({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyph
 }
 
 const styles = StyleSheet.create({
+  cloudStatus: { fontSize: 12, color: '#6B7280', paddingHorizontal: 16, paddingBottom: 4 },
   screen: { flex: 1, backgroundColor: colors.screenBg },
   content: { paddingBottom: 120 },
   band: { paddingTop: 52, paddingHorizontal: 16, paddingBottom: 0 },

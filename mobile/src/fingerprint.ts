@@ -14,3 +14,17 @@ export async function computeSmsFingerprint(
   const input = `${sender}|${body}|${receivedAtEpochMillis}`;
   return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, input);
 }
+
+/**
+ * Fingerprint of a captured payment from its parsed fields only (type, amount, payee, date). Raw
+ * notification text is never stored, so this is what identifies a candidate and stops re-queuing it.
+ */
+export async function computeCandidateFingerprint(
+  type: string,
+  amount: number,
+  merchant: string,
+  date: string,
+): Promise<string> {
+  const input = `candidate|${type}|${amount.toFixed(2)}|${merchant.trim().toLowerCase()}|${date}`;
+  return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, input);
+}

@@ -8,6 +8,8 @@ const DAILY_REMINDER_IDENTIFIER = 'daily-expense-reminder';
 const REMINDER_ENABLED_KEY = 'reminder_enabled';
 const REMINDER_HOUR_KEY = 'reminder_hour';
 const REMINDER_MINUTE_KEY = 'reminder_minute';
+const REMINDER_UPDATED_AT_KEY = 'reminder_updated_at';
+const REMINDER_DIRTY_KEY = 'reminder_dirty';
 
 export const DEFAULT_REMINDER_HOUR = 18;
 export const DEFAULT_REMINDER_MINUTE = 0;
@@ -28,13 +30,32 @@ export async function getReminderSettings(): Promise<ReminderSettings> {
   };
 }
 
-/** Saves reminder settings to secure storage. */
+/** Saves reminder settings to secure storage and marks them for upload to the server. */
 export async function saveReminderSettings(settings: ReminderSettings): Promise<void> {
+  await writeReminderLocal(settings, Date.now());
+  await SecureStore.setItemAsync(REMINDER_DIRTY_KEY, 'true');
+}
+
+/** Writes settings without marking them dirty (used when applying the server's copy). */
+export async function writeReminderLocal(settings: ReminderSettings, updatedAtMs: number): Promise<void> {
   await Promise.all([
     SecureStore.setItemAsync(REMINDER_ENABLED_KEY, String(settings.enabled)),
     SecureStore.setItemAsync(REMINDER_HOUR_KEY, String(settings.hour)),
     SecureStore.setItemAsync(REMINDER_MINUTE_KEY, String(settings.minute)),
+    SecureStore.setItemAsync(REMINDER_UPDATED_AT_KEY, String(updatedAtMs)),
   ]);
+}
+
+export async function readReminderSyncState(): Promise<{ dirty: boolean; updatedAtMs: number }> {
+  const [dirty, updated] = await Promise.all([
+    SecureStore.getItemAsync(REMINDER_DIRTY_KEY),
+    SecureStore.getItemAsync(REMINDER_UPDATED_AT_KEY),
+  ]);
+  return { dirty: dirty === 'true', updatedAtMs: updated ? Number(updated) : 0 };
+}
+
+export async function clearReminderDirty(): Promise<void> {
+  await SecureStore.setItemAsync(REMINDER_DIRTY_KEY, 'false');
 }
 
 /**

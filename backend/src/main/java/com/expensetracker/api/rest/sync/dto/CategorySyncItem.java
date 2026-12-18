@@ -12,6 +12,7 @@ public record CategorySyncItem(
         String name,
         String type,
         boolean deleted,
-        Instant updatedAt
+        Instant updatedAt,
+        String icon
 ) {
 }

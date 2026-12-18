@@ -29,6 +29,7 @@ import {
   dayCsv,
   dayLabel,
   dayRange,
+  dayStartMs,
   findPossibleDuplicates,
   formatDateIST,
   formatTimeIST,
@@ -160,7 +161,8 @@ export default function DailyCollectionScreen() {
     const key = dayKeyRef.current;
     const month = monthRange(istMonthKey(dayRange(key).start));
     const yesterday = dayRange(shiftDay(key, -1));
-    const from = Math.min(month.start, yesterday.start);
+    const yearStart = dayStartMs(`${key.slice(0, 4)}-01-01`);
+    const from = Math.min(month.start, yesterday.start, yearStart);
     const all = (await listCollectionBetween(from, month.end)) as CollectionRow[];
     // Month/yesterday/day figures are derived from this one query.
     if (seen.current === null) {
@@ -208,10 +210,13 @@ export default function DailyCollectionScreen() {
     const monthRows = rows.filter((r) => r.occurredAt >= mRange.start && r.occurredAt < mRange.end);
     const today = summarizeDay(dayRows);
     const yesterdayTotal = salesTotal(yRows);
+    const yearStart = dayStartMs(`${dayKey.slice(0, 4)}-01-01`);
+    const yearRows = rows.filter((r) => r.occurredAt >= yearStart && r.occurredAt < mRange.end);
     return {
       dayRows,
       today,
       yesterdayTotal,
+      yearTotal: salesTotal(yearRows),
       monthTotal: salesTotal(monthRows),
       best: bestDay(monthRows),
       hours: hourlyTotals(dayRows),
@@ -408,8 +413,8 @@ export default function DailyCollectionScreen() {
                   <Text style={styles.heroStatLabel}>Payments</Text>
                 </View>
                 <View style={styles.heroStat}>
-                  <Text style={styles.heroStatValue}>{formatMoney(Math.round(stats.today.average))}</Text>
-                  <Text style={styles.heroStatLabel}>Average</Text>
+                  <Text style={styles.heroStatValue}>{formatMoney(stats.yearTotal)}</Text>
+                  <Text style={styles.heroStatLabel}>This year</Text>
                 </View>
               </View>
               <Text style={styles.compare}>{compare}</Text>

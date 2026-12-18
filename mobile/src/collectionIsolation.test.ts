@@ -31,15 +31,20 @@ test('collection_entries is only touched by the collection helpers', () => {
   // wipeAllLocalData only deletes rows (account deletion); it never reads the collection.
   assert.deepEqual(users, [
     'addSyncedCollectionEntry',
+    'applyDailyFromServer',
     'bumpCollectionAttempt',
+    'countCloudPending',
     'countCollectionOutbox',
     'getCollectionEntry',
     'insertCollectionEntry',
     'listCollectionBetween',
+    'listDailyOutbox',
     'listPendingCollection',
+    'localCollectionTotals',
     'markCollectionRejected',
     'markCollectionReversed',
     'markCollectionSynced',
+    'markDailyUploaded',
     'updatePendingCollectionEntry',
     'wipeAllLocalData',
   ]);

@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
@@ -8,8 +8,8 @@ import TextField from '../components/TextField';
 import FadeSlideIn from '../components/FadeSlideIn';
 import PasswordField from '../components/PasswordField';
 import PrimaryButton from '../components/PrimaryButton';
-import AuthHeaderBand from '../components/AuthHeaderBand';
 import PressableScale from '../ui/PressableScale';
+import HeaderGradient from '../ui/HeaderGradient';
 import { haptic } from '../ui/motion';
 import { getServerAddress, getToken, login, loginWithGoogle, setServerAddress } from '../api/client';
 import { getGoogleIdToken } from '../googleSignIn';
@@ -28,6 +28,34 @@ export default function LoginScreen() {
 
   const titleFont = useFontFamily('Poppins_700Bold');
   const regularFont = useFontFamily('Poppins_400Regular');
+
+  // Shakes the form when sign-in fails, so the error is noticed.
+  const shake = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!error) return;
+    shake.setValue(0);
+    Animated.sequence([
+      Animated.timing(shake, { toValue: 10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: -10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: 8, duration: 50, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: -8, duration: 50, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: 0, duration: 50, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+    ]).start();
+  }, [error, shake]);
+
+  // A gentle pulse on the fingerprint button, only when a saved session can be unlocked.
+  const pulse = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!hasSavedSession) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1.08, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [hasSavedSession, pulse]);
 
   useFocusEffect(
     useCallback(() => {
@@ -103,9 +131,11 @@ export default function LoginScreen() {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <AuthHeaderBand />
+          <View style={styles.header}>
+            <HeaderGradient height={150} />
+          </View>
 
-          <View style={styles.column}>
+          <Animated.View style={[styles.column, { transform: [{ translateX: shake }] }]}>
             <FadeSlideIn>
               <Text style={[styles.title, { fontFamily: titleFont }]}>Welcome back 👋</Text>
               <Text style={[styles.subtitle, { fontFamily: regularFont }]}>
@@ -146,14 +176,16 @@ export default function LoginScreen() {
                 <View style={styles.signInFlex}>
                   <PrimaryButton label="Sign In" onPress={handleLogin} disabled={!canSubmit} loading={loading} variant="solid" />
                 </View>
-                <PressableScale
-                  onPress={handleFingerprint}
-                  accessibilityRole="button"
-                  accessibilityLabel="Unlock with fingerprint"
-                  style={[styles.bioBtn, !hasSavedSession && styles.bioBtnDim]}
-                >
-                  <Ionicons name="finger-print" size={26} color={colors.primary} />
-                </PressableScale>
+                <Animated.View style={{ transform: [{ scale: hasSavedSession ? pulse : 1 }] }}>
+                  <PressableScale
+                    onPress={handleFingerprint}
+                    accessibilityRole="button"
+                    accessibilityLabel="Unlock with fingerprint"
+                    style={[styles.bioBtn, !hasSavedSession && styles.bioBtnDim]}
+                  >
+                    <Ionicons name="finger-print" size={26} color={colors.primary} />
+                  </PressableScale>
+                </Animated.View>
               </View>
               {bioHint ? <Text style={[styles.hintBio, { fontFamily: regularFont }]}>{bioHint}</Text> : null}
 
@@ -202,7 +234,7 @@ export default function LoginScreen() {
                 </Text>
               </FadeSlideIn>
             ) : null}
-          </View>
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -213,6 +245,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: { flexGrow: 1, alignItems: 'center', paddingBottom: 24 },
+  header: { width: '100%', height: 150 },
   column: { width: '100%', maxWidth: 420, paddingHorizontal: 24, paddingTop: 20 },
   signInRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   signInFlex: { flex: 1 },

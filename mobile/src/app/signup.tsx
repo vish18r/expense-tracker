@@ -6,7 +6,7 @@ import FadeSlideIn from '../components/FadeSlideIn';
 import PasswordField from '../components/PasswordField';
 import PhoneField from '../components/PhoneField';
 import PrimaryButton from '../components/PrimaryButton';
-import AuthHeaderBand from '../components/AuthHeaderBand';
+import HeaderGradient from '../ui/HeaderGradient';
 import { confirmEmailVerificationCode, register, sendEmailVerificationCode } from '../api/client';
 import { colors } from '../theme/colors';
 import { useFontFamily } from '../theme/FontContext';
@@ -181,7 +181,9 @@ export default function SignupScreen() {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
     >
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <AuthHeaderBand />
+      <View style={{ width: '100%', height: 150 }}>
+        <HeaderGradient height={150} />
+      </View>
       <FadeSlideIn style={styles.body}>
         <Text style={[styles.title, { fontFamily: titleFont }]}>Create Account</Text>
       </FadeSlideIn>

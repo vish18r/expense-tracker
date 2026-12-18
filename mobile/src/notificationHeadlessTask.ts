@@ -116,7 +116,6 @@ export default async function notificationHeadlessTask({ notification }: { notif
       amount: parsed.amount,
       merchant: parsed.merchant,
       date: parsed.date,
-      rawText: parsed.rawText,
     });
   } catch (e) {
     // Only the error's type is kept: its message could contain notification text.

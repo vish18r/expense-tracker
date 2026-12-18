@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, FlatList, KeyboardAvoidingView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,6 +23,7 @@ export default function AiChatScreen() {
   const [thinking, setThinking] = useState(false);
   const [animateId, setAnimateId] = useState<string | null>(null);
   const listRef = useRef<FlatList<ChatMessage>>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   // The latest assistant reply decides the bottom chips. A clarify reply shows its chips inline instead.
   const lastReply = [...messages].reverse().find((m) => m.role === 'assistant' && !m.error);
@@ -44,6 +45,8 @@ export default function AiChatScreen() {
       const text = raw.trim();
       if (!text || thinking) return;
       haptic.light();
+      // Tapping the send button takes focus away from the text box; take it back so the keyboard stays open.
+      inputRef.current?.focus();
       setInput('');
       setMessages((m) => [...m, { id: newMessageId(), role: 'user', text }]);
       setThinking(true);
@@ -75,7 +78,7 @@ export default function AiChatScreen() {
   );
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.screen} behavior="padding">
       <HeaderGradient />
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Close chat" onPress={() => router.back()} style={styles.iconBtn}>
@@ -127,6 +130,7 @@ export default function AiChatScreen() {
           <Ionicons name="add" size={22} color={colors.textSecondary} />
         </PressableScale>
         <TextInput
+          ref={inputRef}
           style={styles.input}
           placeholder="Write here..."
           placeholderTextColor={colors.textSecondary}
@@ -134,6 +138,7 @@ export default function AiChatScreen() {
           onChangeText={setInput}
           onSubmitEditing={() => send(input)}
           returnKeyType="send"
+          blurOnSubmit={false}
           multiline={false}
           accessibilityLabel="Message"
         />
