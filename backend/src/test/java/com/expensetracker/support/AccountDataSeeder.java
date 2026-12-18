@@ -5,6 +5,9 @@ import com.expensetracker.domain.entity.ai.AiMessageEntity;
 import com.expensetracker.domain.entity.audit.AuditLogEntity;
 import com.expensetracker.domain.entity.auth.OtpCodeEntity;
 import com.expensetracker.domain.entity.budget.BudgetEntity;
+import com.expensetracker.domain.entity.captured.CapturedPaymentEntity;
+import com.expensetracker.domain.entity.collection.DailyCollectionEntity;
+import com.expensetracker.domain.entity.settings.UserSettingsEntity;
 import com.expensetracker.domain.entity.category.CategoryEntity;
 import com.expensetracker.domain.entity.goal.GoalEntity;
 import com.expensetracker.domain.entity.group.GroupEntity;
@@ -91,6 +94,13 @@ public class AccountDataSeeder {
             em.persist(AuditLogEntity.builder().actorId(id).action("LOGIN_FAILED").detail("x").ipAddress("10.0.0.1").build());
             em.persist(AuditLogEntity.builder().actorId(UUID.randomUUID()).action("PASSWORD_RESET").targetId(id)
                     .detail("reset for a named person").ipAddress("10.0.0.2").build());
+
+            Instant now = Instant.now();
+            em.persist(new DailyCollectionEntity(id, UUID.randomUUID(), "seed-" + UUID.randomUUID(), "PAYTM",
+                    2000L, "ASHA", "PAYMENT_RECEIVED", now, now));
+            em.persist(new CapturedPaymentEntity(id, UUID.randomUUID(), "seed-" + UUID.randomUUID(), "expense",
+                    1000L, "SHOP", now, false, now));
+            em.persist(new UserSettingsEntity(id, true, 20, 0, now));
         });
     }
 }

@@ -50,7 +50,7 @@ class SyncIntegrationTest {
         String token = testUserFactory.createUserAndToken("sync-push@example.com");
 
         SyncPushRequest createRequest = new SyncPushRequest(
-                List.of(new CategorySyncItem(null, "Food", "expense", false, Instant.now())),
+                List.of(new CategorySyncItem(null, "Food", "expense", false, Instant.now(), null)),
                 List.of()
         );
 
@@ -76,7 +76,7 @@ class SyncIntegrationTest {
         // Stale update (same or earlier updatedAt) should be skipped.
         SyncPushRequest staleUpdate = new SyncPushRequest(
                 List.of(new CategorySyncItem(
-                        java.util.UUID.fromString(id), "Stale Name", "expense", false, serverUpdatedAt
+                        java.util.UUID.fromString(id), "Stale Name", "expense", false, serverUpdatedAt, null
                 )),
                 List.of()
         );
@@ -92,7 +92,7 @@ class SyncIntegrationTest {
         SyncPushRequest freshUpdate = new SyncPushRequest(
                 List.of(new CategorySyncItem(
                         java.util.UUID.fromString(id), "Fresh Name", "expense", false,
-                        serverUpdatedAt.plus(1, ChronoUnit.MINUTES)
+                        serverUpdatedAt.plus(1, ChronoUnit.MINUTES), null
                 )),
                 List.of()
         );
@@ -112,7 +112,7 @@ class SyncIntegrationTest {
         String token = testUserFactory.createUserAndToken("sync-backup@example.com");
 
         SyncPushRequest createRequest = new SyncPushRequest(
-                List.of(new CategorySyncItem(null, "Travel", "expense", false, Instant.now())),
+                List.of(new CategorySyncItem(null, "Travel", "expense", false, Instant.now(), null)),
                 List.of()
         );
         mockMvc.perform(post("/api/sync/push")
