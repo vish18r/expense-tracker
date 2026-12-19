@@ -18,24 +18,9 @@ export default function HomeHeader({ unread, pending = 0, onMenu }: Props) {
             onPress={onMenu}
             style={styles.iconBtn}
           >
-            <Ionicons name="menu" size={24} color={colors.inkText} />
+            <Ionicons name="menu" size={24} color={colors.textPrimary} />
           </PressableScale>
         ) : null}
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel={pending > 0 ? `${pending} captured payments to review` : unread ? 'Notifications, unread' : 'Notifications'}
-          onPress={() => router.push(pending > 0 ? '/import-notifications' : '/notifications')}
-          style={styles.iconBtn}
-        >
-          <Ionicons name="notifications-outline" size={22} color={colors.inkText} />
-          {pending > 0 ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{pending > 9 ? '9+' : pending}</Text>
-            </View>
-          ) : unread ? (
-            <View style={styles.dot} />
-          ) : null}
-        </PressableScale>
         <CoinMark size={36} />
         <Text style={styles.name} accessibilityRole="header">Expense Tracker</Text>
       </View>
@@ -46,7 +31,22 @@ export default function HomeHeader({ unread, pending = 0, onMenu }: Props) {
           onPress={() => router.push('/scan-receipt')}
           style={styles.iconBtn}
         >
-          <Ionicons name="scan-outline" size={22} color={colors.inkText} />
+          <Ionicons name="scan-outline" size={22} color={colors.textPrimary} />
+        </PressableScale>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={pending > 0 ? `${pending} captured payments to review` : unread ? 'Notifications, unread' : 'Notifications'}
+          onPress={() => router.push(pending > 0 ? '/import-notifications' : '/notifications')}
+          style={styles.iconBtn}
+        >
+          <Ionicons name="notifications-outline" size={22} color={colors.textPrimary} />
+          {pending > 0 ? (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{pending > 9 ? '9+' : pending}</Text>
+            </View>
+          ) : unread ? (
+            <View style={styles.dot} />
+          ) : null}
         </PressableScale>
       </View>
     </View>
@@ -56,9 +56,9 @@ export default function HomeHeader({ unread, pending = 0, onMenu }: Props) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  name: { color: colors.inkText, fontSize: 18, fontWeight: '700' },
+  name: { color: colors.textPrimary, fontSize: 18, fontWeight: '700' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onDarkFaint, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 11, right: 12, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.expenseRed, borderWidth: 1.5, borderColor: colors.primary },
   badge: { position: 'absolute', top: 4, right: 4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.expenseRed, borderWidth: 1.5, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: colors.white, fontSize: 10, fontWeight: '800' },

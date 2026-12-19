@@ -8,7 +8,7 @@ import { failureText } from '../api/authedRequest';
 import { formatDateTimeIST, shortId } from '../adminQuery';
 import type { AuditEntry } from '../adminTypes';
 import { colors } from '../theme/colors';
-import PressableScale from '../ui/PressableScale';
+import Button from '../components/Button';
 
 const Row = memo(function Row({ item }: { item: AuditEntry }) {
   return (
@@ -68,9 +68,7 @@ export default function AdminAuditScreen() {
         ListEmptyComponent={loading ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.empty}>No audit entries yet.</Text>}
         ListFooterComponent={
           hasNext ? (
-            <PressableScale accessibilityRole="button" onPress={() => load(false, page + 1)} style={styles.more}>
-              <Text style={styles.moreText}>{loading ? 'Loading...' : 'Load more'}</Text>
-            </PressableScale>
+            <Button label={loading ? 'Loading...' : 'Load more'} variant="outline" onPress={() => load(false, page + 1)} style={styles.more} />
           ) : undefined
         }
       />
@@ -87,6 +85,5 @@ const styles = StyleSheet.create({
   detail: { fontSize: 13, color: colors.textPrimary },
   meta: { fontSize: 11, color: colors.textSecondary },
   empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
-  more: { minHeight: 44, borderRadius: 22, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  moreText: { color: colors.primaryDark, fontWeight: '700' },
+  more: { marginTop: 8 },
 });

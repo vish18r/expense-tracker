@@ -3,7 +3,7 @@ import { colors } from '../theme/colors';
 import { LogoHorizontal } from '../ui/Logo';
 import FadeSlideIn from './FadeSlideIn';
 
-/** Dark header band with the horizontal logo, shared by login / signup / verify / forgot. */
+/** White header band with the horizontal logo, shared by login / signup / verify / forgot. */
 export default function AuthHeaderBand({ height = 72 }: { height?: number }) {
   return (
     <View style={styles.band}>
@@ -18,7 +18,7 @@ export default function AuthHeaderBand({ height = 72 }: { height?: number }) {
 const styles = StyleSheet.create({
   band: {
     width: '100%',
-    backgroundColor: colors.ink,
+    backgroundColor: colors.background,
     paddingTop: 28,
     paddingBottom: 20,
     alignItems: 'center',

@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, SectionList, StyleSheet, Text, View } from 'react-native';
+import Chip from '../ui/Chip';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -141,18 +142,7 @@ export default function TransactionsScreen() {
           {FILTERS.map((f) => {
             const active = filter === f.key;
             return (
-              <PressableScale
-                key={f.key}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                onPress={() => {
-                  haptic.light();
-                  setFilter(f.key);
-                }}
-                style={[styles.chip, active && styles.chipActive]}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{f.label}</Text>
-              </PressableScale>
+              <Chip key={f.key} label={f.label} selected={active} onPress={() => { haptic.light(); setFilter(f.key); }} />
             );
           })}
         </View>
@@ -193,18 +183,14 @@ const styles = StyleSheet.create({
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   navTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
-  flowCard: { backgroundColor: colors.ink, borderRadius: 24, padding: 18, marginTop: 14 },
-  flowLabel: { color: colors.inkMuted, fontSize: 12, fontWeight: '600' },
-  flowAmount: { color: colors.inkText, fontSize: 32, fontWeight: '800', marginTop: 4 },
+  flowCard: { backgroundColor: colors.card, borderRadius: 24, padding: 18, marginTop: 14 },
+  flowLabel: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  flowAmount: { color: colors.textPrimary, fontSize: 32, fontWeight: '800', marginTop: 4 },
   flowTiles: { flexDirection: 'row', gap: 8, marginTop: 14 },
-  flowTile: { flex: 1, backgroundColor: colors.inkSoft, borderRadius: 14, padding: 12 },
-  flowTileLabel: { color: colors.inkMuted, fontSize: 11 },
-  flowTileValue: { color: colors.inkText, fontSize: 14, fontWeight: '700', marginTop: 2 },
+  flowTile: { flex: 1, backgroundColor: colors.background, borderRadius: 14, padding: 12 },
+  flowTileLabel: { color: colors.textSecondary, fontSize: 11 },
+  flowTileValue: { color: colors.textPrimary, fontSize: 14, fontWeight: '700', marginTop: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
-  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' },
-  chipActive: { backgroundColor: colors.primaryPale, borderColor: colors.primaryPale },
-  chipText: { fontSize: 13, fontWeight: '600', color: colors.textSecondary },
-  chipTextActive: { color: colors.primaryDark },
   catPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12, marginTop: 4 },
   catPillText: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },
   list: { paddingHorizontal: 16, paddingBottom: 40, paddingTop: 8 },

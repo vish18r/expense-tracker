@@ -5,10 +5,10 @@ import { colors } from '../theme/colors';
 import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
 
-type Props = { onDark?: boolean; style?: StyleProp<ViewStyle> };
+type Props = { style?: StyleProp<ViewStyle> };
 
 /** 44 x 44 menu button that opens the global side drawer. */
-export default function HamburgerButton({ onDark = false, style }: Props) {
+export default function HamburgerButton({ style }: Props) {
   return (
     <PressableScale
       accessibilityRole="button"
@@ -17,15 +17,13 @@ export default function HamburgerButton({ onDark = false, style }: Props) {
         haptic.light();
         openSideMenu();
       }}
-      style={[styles.btn, onDark ? styles.onDark : styles.onLight, style]}
+      style={[styles.btn, style]}
     >
-      <Ionicons name="menu" size={24} color={onDark ? colors.inkText : colors.textPrimary} />
+      <Ionicons name="menu" size={24} color={colors.textPrimary} />
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  btn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  onDark: { backgroundColor: colors.onDarkFaint },
-  onLight: { backgroundColor: colors.card },
+  btn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
 });

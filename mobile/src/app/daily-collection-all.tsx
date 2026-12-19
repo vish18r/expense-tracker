@@ -1,0 +1,103 @@
+import { useCallback, useState } from 'react';
+import { SectionList, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { listCollectionBetween } from '../db';
+import { formatDateIST, formatTimeIST, istDateKey, summarizeDay, type CollectionRow } from '../collectionStats';
+import { formatMoney } from '../format';
+import { colors } from '../theme/colors';
+import PressableScale from '../ui/PressableScale';
+
+type Section = { dayKey: string; title: string; total: number; count: number; data: CollectionRow[] };
+
+/** Every Daily collection payment, newest day first, with each day's total. Reversed entries are not listed. */
+function groupByDay(rows: CollectionRow[]): Section[] {
+  const byDay = new Map<string, CollectionRow[]>();
+  for (const r of rows) {
+    const key = istDateKey(r.occurredAt);
+    byDay.set(key, [...(byDay.get(key) ?? []), r]);
+  }
+  return [...byDay.entries()]
+    .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+    .map(([dayKey, dayRows]) => {
+      const sorted = [...dayRows].sort((a, b) => b.occurredAt - a.occurredAt);
+      const s = summarizeDay(sorted);
+      return { dayKey, title: formatDateIST(sorted[0].occurredAt), total: s.total, count: s.count, data: sorted };
+    });
+}
+
+export default function DailyCollectionAllScreen() {
+  const insets = useSafeAreaInsets();
+  const [sections, setSections] = useState<Section[]>([]);
+  const [loaded, setLoaded] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      listCollectionBetween(0, Number.MAX_SAFE_INTEGER)
+        .then((rows) => {
+          if (active) setSections(groupByDay(rows as CollectionRow[]));
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoaded(true);
+        });
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.navBtn}>
+          <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
+        </PressableScale>
+        <Text style={styles.title} accessibilityRole="header">All payments</Text>
+      </View>
+
+      <SectionList
+        sections={sections}
+        keyExtractor={(item) => String(item.id)}
+        contentContainerStyle={styles.content}
+        stickySectionHeadersEnabled={false}
+        renderSectionHeader={({ section }) => (
+          <View style={styles.dayHeader}>
+            <Text style={styles.dayTitle}>{section.title}</Text>
+            <Text style={styles.dayTotal}>
+              {formatMoney(section.total)} · {section.count} {section.count === 1 ? 'payment' : 'payments'}
+            </Text>
+          </View>
+        )}
+        renderItem={({ item }) => (
+          <View style={styles.row}>
+            <Text style={styles.time}>{formatTimeIST(item.occurredAt)}</Text>
+            <Text style={styles.payer} numberOfLines={1}>{item.payerName}</Text>
+            <Text style={styles.amount}>{formatMoney(item.amount)}</Text>
+          </View>
+        )}
+        ListEmptyComponent={
+          loaded ? <Text style={styles.empty}>No payments yet. Paytm for Business payments and cash sales appear here.</Text> : undefined
+        }
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
+  navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 20, fontWeight: '700', color: colors.textPrimary, flexShrink: 1 },
+  content: { paddingHorizontal: 16, paddingBottom: 40 },
+  dayHeader: { marginTop: 16, marginBottom: 6 },
+  dayTitle: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
+  dayTotal: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 8 },
+  time: { fontSize: 12, color: colors.textSecondary, width: 64 },
+  payer: { flex: 1, fontSize: 14, color: colors.textPrimary },
+  amount: { fontSize: 14, fontWeight: '700', color: colors.income },
+  empty: { color: colors.textSecondary, textAlign: 'center', paddingVertical: 24 },
+});

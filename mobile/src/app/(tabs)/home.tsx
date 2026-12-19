@@ -3,7 +3,6 @@ import { StatusBar } from 'expo-status-bar';
 import { Alert, FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import {
   allTimeTotals,
   countPendingNotificationCandidates,
@@ -160,8 +159,8 @@ export default function HomeScreen() {
 
   const header = (
     <View>
-      <StatusBar style="light" />
-      <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.band}>
+      <StatusBar style="dark" />
+      <View style={styles.band}>
         <HomeHeader initials={initials} unread={unread} pending={pendingNotifications} onMenu={openSideMenu} />
         <Text style={styles.cloudStatus} accessibilityLiveRegion="polite">
           {cloudPending === 0 ? 'Saved to cloud' : `${cloudPending} pending`}
@@ -180,7 +179,7 @@ export default function HomeScreen() {
             />
           </Stagger>
         )}
-      </LinearGradient>
+      </View>
 
       <View style={styles.body}>
         <QuickEntryBar />
@@ -311,8 +310,8 @@ function QuickLink({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyph
 }
 
 const styles = StyleSheet.create({
-  cloudStatus: { fontSize: 12, color: '#6B7280', paddingHorizontal: 16, paddingBottom: 4 },
-  screen: { flex: 1, backgroundColor: colors.screenBg },
+  cloudStatus: { fontSize: 12, color: colors.textPrimary, paddingHorizontal: 16, paddingBottom: 4 },
+  screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 120 },
   band: { paddingTop: 52, paddingHorizontal: 16, paddingBottom: 0 },
   body: { paddingHorizontal: 16, paddingTop: 12 },

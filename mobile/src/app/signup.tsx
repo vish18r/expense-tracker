@@ -5,10 +5,9 @@ import TextField from '../components/TextField';
 import FadeSlideIn from '../components/FadeSlideIn';
 import PasswordField from '../components/PasswordField';
 import PhoneField from '../components/PhoneField';
-import PrimaryButton from '../components/PrimaryButton';
-import HeaderGradient from '../ui/HeaderGradient';
+import Button from '../components/Button';
 import { confirmEmailVerificationCode, register, sendEmailVerificationCode } from '../api/client';
-import { colors } from '../theme/colors';
+import { colors } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
 import {
   validateConfirmPassword,
@@ -182,7 +181,6 @@ export default function SignupScreen() {
     >
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={{ width: '100%', height: 150 }}>
-        <HeaderGradient height={150} />
       </View>
       <FadeSlideIn style={styles.body}>
         <Text style={[styles.title, { fontFamily: titleFont }]}>Create Account</Text>
@@ -250,7 +248,7 @@ export default function SignupScreen() {
 
       <View style={{ height: 20 }} />
 
-      <PrimaryButton
+      <Button
         label="Create Account"
         onPress={handleSubmit}
         loading={submitting}
@@ -294,7 +292,7 @@ export default function SignupScreen() {
 
             {otpError ? <Text style={styles.otpErrorText}>{otpError}</Text> : null}
 
-            <PrimaryButton label="Verify" onPress={handleConfirmOtp} loading={otpVerifying} variant="solid" />
+            <Button label="Verify" onPress={handleConfirmOtp} loading={otpVerifying} variant="solid" />
 
             <View style={styles.resendRow}>
               {otpSecondsLeft > 0 ? (

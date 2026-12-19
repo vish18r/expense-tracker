@@ -4,14 +4,14 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import PasswordField from '../components/PasswordField';
-import PrimaryButton from '../components/PrimaryButton';
+import Button from '../components/Button';
 import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
 import { clearToken, fetchMe, setMustChangePassword } from '../api/client';
 import { authedRequest, failureText } from '../api/authedRequest';
 import { clearWhoAmI, refreshWhoAmI } from '../useRole';
 import { MIN_PASSWORD_LENGTH, validateNewPasswordForm, validatePasswordRules } from '../passwordRules';
-import { colors } from '../theme/colors';
+import { colors } from '../theme';
 
 /** First login of an account created by an admin: a new password is required before anything else. */
 export default function SetPasswordScreen() {
@@ -98,7 +98,7 @@ export default function SetPasswordScreen() {
             </Text>
           ) : null}
 
-          <PrimaryButton label="Save new password" onPress={submit} disabled={!!formError || !rules.ok} loading={busy} />
+          <Button label="Save new password" onPress={submit} disabled={!!formError || !rules.ok} loading={busy} />
 
           <PressableScale accessibilityRole="button" onPress={logOut} style={styles.logout}>
             <Text style={styles.logoutText}>Log out</Text>

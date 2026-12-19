@@ -1,5 +1,6 @@
 import * as Print from 'expo-print';
 import { formatMoney } from './format';
+import { colors } from './theme';
 import { dayLabel, formatDateIST, formatTimeIST, isSale, type CollectionRow } from './collectionStats';
 
 const esc = (s: string) =>
@@ -23,12 +24,12 @@ export function buildPaytmListHtml(dayKey: string, rows: CollectionRow[]): strin
     .join('');
   return `<!DOCTYPE html><html><head><meta charset="utf-8" />
 <style>
-  body { font-family: sans-serif; padding: 16px; color: #111; }
+  body { font-family: sans-serif; padding: 16px; color: ${colors.textPrimary}; }
   h1 { font-size: 18px; margin: 0 0 4px; }
-  .sub { color: #555; font-size: 12px; margin-bottom: 12px; }
+  .sub { color: ${colors.textSecondary}; font-size: 12px; margin-bottom: 12px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { border-bottom: 1px solid #ddd; padding: 6px 4px; text-align: left; }
-  th { background: #f2f2f2; }
+  th, td { border-bottom: 1px solid ${colors.border}; padding: 6px 4px; text-align: left; }
+  th { background: ${colors.card}; }
   .amt { text-align: right; }
   .total { font-weight: bold; text-align: right; margin-top: 12px; font-size: 14px; }
 </style></head><body>

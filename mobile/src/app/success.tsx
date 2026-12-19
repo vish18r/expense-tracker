@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchCategoryBudget, type CategoryBudget } from '../api/insights';
@@ -58,10 +57,10 @@ export default function SuccessScreen() {
 
   return (
     <View style={styles.screen}>
-      <LinearGradient colors={[colors.headerGradientTop, colors.background]} style={styles.hero}>
+      <View style={styles.hero}>
         <View style={[styles.close, { top: insets.top + 8 }]}>
           <PressableScale accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.replace('/home')} style={styles.closeBtn}>
-            <Ionicons name="close" size={20} color={colors.onPrimary} />
+            <Ionicons name="close" size={20} color={colors.textPrimary} />
           </PressableScale>
         </View>
         <View style={styles.circleWrap}>
@@ -70,7 +69,7 @@ export default function SuccessScreen() {
             <Ionicons name="checkmark" size={48} color={colors.onPrimary} />
           </Animated.View>
         </View>
-      </LinearGradient>
+      </View>
 
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
         <Stagger index={0}>
@@ -126,7 +125,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   hero: { height: 260, alignItems: 'center', justifyContent: 'center' },
   close: { position: 'absolute', left: 16 },
-  closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onDarkFaint, alignItems: 'center', justifyContent: 'center' },
+  closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   circleWrap: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center' },
   circle: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.primary, borderWidth: 4, borderColor: colors.onPrimaryMuted, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 20, gap: 20, marginTop: -8 },

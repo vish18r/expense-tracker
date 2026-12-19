@@ -7,14 +7,13 @@ import { Ionicons } from '@expo/vector-icons';
 import TextField from '../components/TextField';
 import FadeSlideIn from '../components/FadeSlideIn';
 import PasswordField from '../components/PasswordField';
-import PrimaryButton from '../components/PrimaryButton';
+import Button from '../components/Button';
 import PressableScale from '../ui/PressableScale';
-import HeaderGradient from '../ui/HeaderGradient';
 import { haptic } from '../ui/motion';
 import { getServerAddress, getToken, login, loginWithGoogle, setServerAddress } from '../api/client';
 import { getGoogleIdToken } from '../googleSignIn';
 import { nextRouteAfterLogin } from '../afterLogin';
-import { colors } from '../theme/colors';
+import { colors } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
 
 export default function LoginScreen() {
@@ -132,7 +131,6 @@ export default function LoginScreen() {
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <HeaderGradient height={150} />
           </View>
 
           <Animated.View style={[styles.column, { transform: [{ translateX: shake }] }]}>
@@ -174,7 +172,7 @@ export default function LoginScreen() {
 
               <View style={styles.signInRow}>
                 <View style={styles.signInFlex}>
-                  <PrimaryButton label="Sign In" onPress={handleLogin} disabled={!canSubmit} loading={loading} variant="solid" />
+                  <Button label="Sign In" onPress={handleLogin} disabled={!canSubmit} loading={loading} variant="solid" />
                 </View>
                 <Animated.View style={{ transform: [{ scale: hasSavedSession ? pulse : 1 }] }}>
                   <PressableScale

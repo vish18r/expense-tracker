@@ -9,7 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { requestSmsPermission } from '../sms';
 import { getNotificationPermissionStatus, requestNotificationPermission } from '../notifications';
 import { markPermissionsPrompted } from '../permissionsSetup';
-import { colors } from '../theme/colors';
+import { colors } from '../theme';
+import Button from '../components/Button';
 import { CoinMark } from '../ui/Logo';
 import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
@@ -79,14 +80,14 @@ export default function PermissionsScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.content}>
         <CoinMark size={56} />
         <Text style={styles.title} accessibilityRole="header">Allow permissions</Text>
         <Text style={styles.sub}>Turn these on once so reminders, SMS import, payment capture and receipt scanning work.</Text>
         {rows.map((r) => (
           <View key={r.title} style={styles.card}>
-            <Ionicons name={r.icon} size={22} color={colors.primaryLight} />
+            <Ionicons name={r.icon} size={22} color={colors.primary} />
             <View style={{ flex: 1 }}>
               <Text style={styles.cardTitle}>{r.title}</Text>
               <Text style={styles.cardWhy}>{r.why}</Text>
@@ -101,28 +102,20 @@ export default function PermissionsScreen() {
           </View>
         ))}
       </ScrollView>
-      <PressableScale accessibilityRole="button" onPress={allowAll} style={styles.primary}>
-        <Text style={styles.primaryText}>Allow all</Text>
-      </PressableScale>
-      <PressableScale accessibilityRole="button" onPress={finish} style={styles.later}>
-        <Text style={styles.laterText}>Done</Text>
-      </PressableScale>
+      <Button label="Allow all" onPress={allowAll} variant="solid" />
+      <Button label="Done" onPress={finish} variant="ghost" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.ink, paddingHorizontal: 20 },
+  screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 20 },
   content: { alignItems: 'center', paddingBottom: 16, gap: 12 },
-  title: { color: colors.white, fontSize: 22, fontWeight: '700', marginTop: 8 },
-  sub: { color: colors.inkMuted, fontSize: 13, textAlign: 'center', marginBottom: 8 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.inkSoft, borderRadius: 16, padding: 14, alignSelf: 'stretch' },
-  cardTitle: { color: colors.white, fontWeight: '600', fontSize: 14 },
-  cardWhy: { color: colors.inkMuted, fontSize: 12, marginTop: 2 },
+  title: { color: colors.textPrimary, fontSize: 22, fontWeight: '700', marginTop: 8 },
+  sub: { color: colors.textSecondary, fontSize: 13, textAlign: 'center', marginBottom: 8 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 16, padding: 14, alignSelf: 'stretch' },
+  cardTitle: { color: colors.textPrimary, fontWeight: '600', fontSize: 14 },
+  cardWhy: { color: colors.textSecondary, fontSize: 12, marginTop: 2 },
   allowBtn: { minHeight: 44, minWidth: 64, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
   allowText: { color: colors.white, fontWeight: '700' },
-  primary: { minHeight: 52, borderRadius: 26, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { color: colors.white, fontWeight: '700', fontSize: 16 },
-  later: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  laterText: { color: colors.inkMuted, fontSize: 14 },
 });

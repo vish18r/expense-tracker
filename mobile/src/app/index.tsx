@@ -72,6 +72,6 @@ export default function LaunchGate() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.ink, justifyContent: 'center', alignItems: 'center' },
-  name: { color: colors.inkText, fontSize: 26, marginTop: 20, letterSpacing: 0.5 },
+  screen: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
+  name: { color: colors.textPrimary, fontSize: 26, marginTop: 20, letterSpacing: 0.5 },
 });

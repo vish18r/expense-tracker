@@ -14,6 +14,7 @@ import { validatePasswordRules } from '../passwordRules';
 import { roleLabel } from '../menuItems';
 import type { AdminUser } from '../adminTypes';
 import { colors } from '../theme/colors';
+import Button from '../components/Button';
 
 type Dialog = { kind: 'add' } | { kind: 'reset'; user: AdminUser } | { kind: 'delete'; user: AdminUser } | null;
 
@@ -89,17 +90,7 @@ function FormModal({ title, onClose, children }: { title: string; onClose: () =>
 }
 
 function SubmitButton({ label, onPress, disabled, busy, danger }: { label: string; onPress: () => void; disabled: boolean; busy: boolean; danger?: boolean }) {
-  const off = disabled || busy;
-  return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityState={{ disabled: off }}
-      onPress={off ? undefined : onPress}
-      style={[styles.submit, danger ? styles.submitDanger : styles.submitPrimary, off && styles.submitOff]}
-    >
-      {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.submitText}>{label}</Text>}
-    </PressableScale>
-  );
+  return <Button label={label} onPress={onPress} disabled={disabled} loading={busy} style={danger ? styles.submitDanger : undefined} />;
 }
 
 export default function AdminUsersScreen() {
@@ -177,9 +168,7 @@ export default function AdminUsersScreen() {
         ListEmptyComponent={loading ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.empty}>No users.</Text>}
         ListFooterComponent={
           hasNext ? (
-            <PressableScale accessibilityRole="button" onPress={() => load(false, page + 1)} style={styles.more}>
-              <Text style={styles.moreText}>{loading ? 'Loading...' : 'Load more'}</Text>
-            </PressableScale>
+            <Button label={loading ? 'Loading...' : 'Load more'} variant="outline" onPress={() => load(false, page + 1)} style={styles.more} />
           ) : undefined
         }
       />
@@ -312,18 +301,13 @@ const styles = StyleSheet.create({
   actionText: { fontSize: 13, fontWeight: '700', color: colors.primaryDark },
   addBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
   empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
-  more: { minHeight: 44, borderRadius: 22, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  moreText: { color: colors.primaryDark, fontWeight: '700' },
+  more: { marginTop: 8 },
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 20 },
-  sheet: { backgroundColor: colors.card, borderRadius: 20, padding: 16, maxHeight: '90%' },
+  sheet: { backgroundColor: colors.background, borderRadius: 20, padding: 16, maxHeight: '90%' },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 },
   sheetTitle: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.textPrimary },
   closeBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  submit: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  submitPrimary: { backgroundColor: colors.primaryButton },
   submitDanger: { backgroundColor: colors.expense },
-  submitOff: { opacity: 0.45 },
-  submitText: { color: colors.white, fontWeight: '700', fontSize: 15 },
   hint: { fontSize: 12, color: colors.textSecondary },
   error: { fontSize: 13, color: colors.expense },
   warn: { fontSize: 13, color: colors.textPrimary, backgroundColor: colors.expensePale, padding: 10, borderRadius: 10 },

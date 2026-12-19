@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react';
 import { Alert, Image, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import {
   deleteTransaction,
   findDuplicateGroup,
@@ -107,7 +106,7 @@ export default function TransactionDetailsScreen() {
 
   return (
     <View style={styles.screen}>
-      <LinearGradient colors={[colors.headerGradientTop, colors.headerGradientBottom]} style={styles.heroBand}>
+      <View style={styles.heroBand}>
         <View style={styles.topRow}>
           <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.iconBtn}>
             <Ionicons name="arrow-back" size={20} color={colors.textPrimary} />
@@ -139,7 +138,7 @@ export default function TransactionDetailsScreen() {
             <Text style={styles.statusText}>Completed</Text>
           </View>
         </Stagger>
-      </LinearGradient>
+      </View>
 
       <ScrollView contentContainerStyle={styles.content}>
         <Stagger index={1}>
@@ -209,15 +208,15 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   heroBand: { paddingTop: 52, paddingBottom: 26, paddingHorizontal: 20, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   heroTitle: { color: colors.textPrimary, fontSize: 16, fontWeight: '700' },
   heroCenter: { alignItems: 'center', marginTop: 8 },
-  avatarWrap: { width: 68, height: 68, borderRadius: 20, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  avatarWrap: { width: 68, height: 68, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   avatarIcon: { fontSize: 32 },
   category: { color: colors.textPrimary, fontSize: 18, fontWeight: '700', maxWidth: '90%' },
   merchant: { color: colors.textSecondary, fontSize: 13, marginTop: 2 },
   amount: { color: colors.textPrimary, fontSize: 34, fontWeight: '800', marginTop: 12 },
-  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.white, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, marginTop: 10 },
+  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.incomePale, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, marginTop: 10 },
   statusText: { fontSize: 12, fontWeight: '700', color: colors.incomeGreen },
   content: { padding: 16, paddingBottom: 40 },
   card: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 16, marginBottom: 14 },
@@ -227,8 +226,8 @@ const styles = StyleSheet.create({
   detailValue: { fontSize: 13, color: colors.textPrimary, fontWeight: '600', maxWidth: '60%', textAlign: 'right' },
   receiptLabel: { fontSize: 13, color: colors.textSecondary, marginBottom: 8, fontWeight: '600' },
   receiptImage: { width: '100%', height: 200, borderRadius: 12, backgroundColor: colors.trackBg },
-  tipCard: { flexDirection: 'row', gap: 12, backgroundColor: colors.ink, borderRadius: 20, padding: 16, marginBottom: 14, alignItems: 'center' },
-  tipText: { flex: 1, color: colors.inkText, fontSize: 13, lineHeight: 19 },
+  tipCard: { flexDirection: 'row', gap: 12, backgroundColor: colors.primaryPale, borderRadius: 20, padding: 16, marginBottom: 14, alignItems: 'center' },
+  tipText: { flex: 1, color: colors.textPrimary, fontSize: 13, lineHeight: 19 },
   mergeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.primary, marginBottom: 12 },
   mergeText: { color: colors.primary, fontWeight: '700' },
   actionsRow: { flexDirection: 'row', gap: 12, alignItems: 'center', marginTop: 6 },

@@ -5,7 +5,6 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import * as LocalAuthentication from 'expo-local-authentication';
 import Constants from 'expo-constants';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,7 +19,8 @@ import {
 } from '../../api/profile';
 import { allTimeTotals, monthSummary } from '../../db';
 import { currentMonth, formatMoney } from '../../format';
-import { colors } from '../../theme/colors';
+import { colors } from '../../theme';
+import Button from '../../components/Button';
 import { CoinMark, LogoHorizontal } from '../../ui/Logo';
 import PressableScale from '../../ui/PressableScale';
 import Stagger from '../../ui/Stagger';
@@ -217,8 +217,8 @@ export default function ProfileScreen() {
     <View style={styles.screen}>
       <OfflineBanner />
       <ScrollView contentContainerStyle={{ paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
-        <LinearGradient colors={[colors.headerGradientTop, colors.headerGradientBottom]} style={[styles.hero, { paddingTop: insets.top + 12 }]}>
-          <HamburgerButton onDark style={{ position: 'absolute', left: 16, top: insets.top + 8 }} />
+        <View style={[styles.hero, { paddingTop: insets.top + 12 }]}>
+          <HamburgerButton style={{ position: 'absolute', left: 16, top: insets.top + 8 }} />
           <CoinMark size={40} />
           <View style={styles.avatarWrap}>
             <View style={styles.avatar}>
@@ -253,7 +253,7 @@ export default function ProfileScreen() {
               <Text style={styles.retryText}>Couldn't refresh your profile. Tap to retry</Text>
             </PressableScale>
           ) : null}
-        </LinearGradient>
+        </View>
 
         <Stagger index={0} style={styles.statsRow}>
           <View style={styles.stat}>
@@ -295,10 +295,7 @@ export default function ProfileScreen() {
           <Text style={styles.aboutText}>Version {version}</Text>
         </View>
 
-        <PressableScale accessibilityRole="button" onPress={logout} style={styles.logout}>
-          <Ionicons name="log-out-outline" size={18} color={colors.primaryButton} />
-          <Text style={styles.logoutText}>Log out</Text>
-        </PressableScale>
+        <Button label="Log out" onPress={logout} variant="outline" style={styles.logout} />
       </ScrollView>
 
       <Modal visible={editOpen} transparent animationType="fade" onRequestClose={() => setEditOpen(false)}>
@@ -318,9 +315,7 @@ export default function ProfileScreen() {
               <PressableScale onPress={() => setEditOpen(false)} style={styles.modalCancel} accessibilityRole="button">
                 <Text style={styles.modalCancelText}>Cancel</Text>
               </PressableScale>
-              <PressableScale onPress={saveName} disabled={saving} style={styles.modalSave} accessibilityRole="button">
-                <Text style={styles.modalSaveText}>{saving ? 'Saving...' : 'Save'}</Text>
-              </PressableScale>
+              <Button label={saving ? 'Saving...' : 'Save'} onPress={saveName} disabled={saving} style={styles.modalSave} />
             </View>
           </View>
         </View>
@@ -333,18 +328,18 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   hero: { alignItems: 'center', paddingBottom: 56, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   avatarWrap: { width: 84, height: 84, marginTop: 12 },
-  editBadge: { position: 'absolute', right: -6, bottom: -6, width: 44, height: 44, borderRadius: 22, backgroundColor: colors.ink, borderWidth: 2, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  avatar: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.ink, borderWidth: 3, borderColor: colors.white, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  editBadge: { position: 'absolute', right: -6, bottom: -6, width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.primaryPale, borderWidth: 3, borderColor: colors.white, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImg: { width: 84, height: 84 },
-  avatarText: { color: colors.white, fontSize: 28, fontWeight: '700' },
+  avatarText: { color: colors.primaryDark, fontSize: 28, fontWeight: '700' },
   name: { color: colors.textPrimary, fontSize: 20, fontWeight: '700', marginTop: 10 },
   retry: { marginTop: 8, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   retryText: { color: colors.primaryDark, fontSize: 12 },
   email: { color: colors.textSecondary, fontSize: 13, marginTop: 2 },
   statsRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 16, marginTop: -34 },
-  stat: { flex: 1, backgroundColor: colors.ink, borderRadius: 18, padding: 14 },
-  statLabel: { color: colors.inkMuted, fontSize: 12 },
-  statValue: { color: colors.white, fontSize: 18, fontWeight: '700', marginTop: 4 },
+  stat: { flex: 1, backgroundColor: colors.card, borderRadius: 18, padding: 14 },
+  statLabel: { color: colors.textSecondary, fontSize: 12 },
+  statValue: { color: colors.textPrimary, fontSize: 18, fontWeight: '700', marginTop: 4 },
   list: { margin: 16, backgroundColor: colors.white, borderRadius: 20, paddingVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 14, gap: 12 },
   rowIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.screenBg, alignItems: 'center', justifyContent: 'center' },
@@ -352,8 +347,7 @@ const styles = StyleSheet.create({
   rowDetail: { fontSize: 12, color: colors.textSecondary },
   about: { alignItems: 'center', marginTop: 4, marginBottom: 8 },
   aboutText: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  logout: { marginHorizontal: 16, marginTop: 8, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.primaryButton, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.white },
-  logoutText: { color: colors.primaryButton, fontWeight: '700' },
+  logout: { marginHorizontal: 16, marginTop: 8, width: undefined },
   backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
   modal: { width: '100%', backgroundColor: colors.white, borderRadius: 20, padding: 20 },
   modalTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: 12 },
@@ -361,6 +355,5 @@ const styles = StyleSheet.create({
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 16 },
   modalCancel: { minHeight: 44, paddingHorizontal: 18, justifyContent: 'center' },
   modalCancelText: { color: colors.textSecondary, fontWeight: '600' },
-  modalSave: { minHeight: 44, paddingHorizontal: 22, borderRadius: 22, backgroundColor: colors.primary, justifyContent: 'center' },
-  modalSaveText: { color: colors.white, fontWeight: '700' },
+  modalSave: { flex: 1 },
 });

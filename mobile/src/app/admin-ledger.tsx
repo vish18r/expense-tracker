@@ -13,6 +13,8 @@ import { istDateKey, shiftDay } from '../collectionStats';
 import { formatMoney } from '../format';
 import type { AdminUser, LedgerEntry } from '../adminTypes';
 import { colors } from '../theme/colors';
+import Button from '../components/Button';
+import Chip from '../ui/Chip';
 
 type Applied = { from: string; to: string; user: string | null; eventType: string | null };
 
@@ -132,25 +134,23 @@ export default function AdminLedgerScreen() {
                   <Text style={styles.label}>To</Text>
                   <TextInput value={to} onChangeText={setTo} placeholder="YYYY-MM-DD" maxLength={10} style={[styles.dateInput, !isDateKey(to) && styles.dateBad]} accessibilityLabel="To date" />
                 </View>
-                <PressableScale accessibilityRole="button" onPress={() => apply({})} style={[styles.applyBtn, !datesOk && styles.applyOff]}>
-                  <Text style={styles.applyText}>Apply</Text>
-                </PressableScale>
+                <Button label="Apply" onPress={() => apply({})} style={[styles.applyBtn, !datesOk && styles.applyOff]} />
               </View>
               <View style={styles.chipRow}>
-                <Chip label="Today" active={applied.from === today && applied.to === today} onPress={() => { setFrom(today); setTo(today); apply({ from: today, to: today }); }} />
-                <Chip label="Last 7 days" onPress={() => { const f = shiftDay(today, -6); setFrom(f); setTo(today); apply({ from: f, to: today }); }} />
-                <Chip label="This month" onPress={() => { const f = `${today.slice(0, 7)}-01`; setFrom(f); setTo(today); apply({ from: f, to: today }); }} />
+                <Chip label="Today" selected={applied.from === today && applied.to === today} onPress={() => { setFrom(today); setTo(today); apply({ from: today, to: today }); }} />
+                <Chip label="Last 7 days" selected={false} onPress={() => { const f = shiftDay(today, -6); setFrom(f); setTo(today); apply({ from: f, to: today }); }} />
+                <Chip label="This month" selected={false} onPress={() => { const f = `${today.slice(0, 7)}-01`; setFrom(f); setTo(today); apply({ from: f, to: today }); }} />
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-                <Chip label="All types" active={eventType === null} onPress={() => { setEventType(null); apply({ eventType: null }); }} />
+                <Chip label="All types" selected={eventType === null} onPress={() => { setEventType(null); apply({ eventType: null }); }} />
                 {LEDGER_EVENT_TYPES.map((t) => (
-                  <Chip key={t} label={eventLabel(t)} active={eventType === t} onPress={() => { setEventType(t); apply({ eventType: t }); }} />
+                  <Chip key={t} label={eventLabel(t)} selected={eventType === t} onPress={() => { setEventType(t); apply({ eventType: t }); }} />
                 ))}
               </ScrollView>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-                <Chip label="All staff" active={user === null} onPress={() => { setUser(null); apply({ user: null }); }} />
+                <Chip label="All staff" selected={user === null} onPress={() => { setUser(null); apply({ user: null }); }} />
                 {staff.map((u) => (
-                  <Chip key={u.id} label={u.name || u.email} active={user === u.id} onPress={() => { setUser(u.id); apply({ user: u.id }); }} />
+                  <Chip key={u.id} label={u.name || u.email} selected={user === u.id} onPress={() => { setUser(u.id); apply({ user: u.id }); }} />
                 ))}
               </ScrollView>
             </View>
@@ -170,9 +170,7 @@ export default function AdminLedgerScreen() {
         ListEmptyComponent={loading ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.empty}>No entries for these filters.</Text>}
         ListFooterComponent={
           hasNext ? (
-            <PressableScale accessibilityRole="button" onPress={() => load(false, page + 1)} style={styles.more}>
-              <Text style={styles.moreText}>{loading ? 'Loading...' : 'Load more'}</Text>
-            </PressableScale>
+            <Button label={loading ? 'Loading...' : 'Load more'} variant="outline" onPress={() => load(false, page + 1)} style={styles.more} />
           ) : undefined
         }
       />
@@ -236,14 +234,6 @@ function ReverseDialog({ entry, onClose, onDone }: { entry: LedgerEntry; onClose
   );
 }
 
-function Chip({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) {
-  return (
-    <PressableScale accessibilityRole="button" accessibilityState={{ selected: !!active }} onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
-      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
-    </PressableScale>
-  );
-}
-
 function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
     <View style={styles.stat}>
@@ -263,18 +253,13 @@ const styles = StyleSheet.create({
   label: { fontSize: 12, color: colors.textSecondary },
   dateInput: { minHeight: 44, borderRadius: 10, backgroundColor: colors.inputBackground, paddingHorizontal: 10, color: colors.textPrimary },
   dateBad: { borderWidth: 1, borderColor: colors.expense },
-  applyBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
+  applyBtn: { width: 'auto', height: 44, paddingHorizontal: 16 },
   applyOff: { opacity: 0.45 },
-  applyText: { color: colors.white, fontWeight: '700' },
   chipRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  chipActive: { backgroundColor: colors.primaryPale, borderColor: colors.primary },
-  chipText: { fontSize: 13, color: colors.textSecondary },
-  chipTextActive: { color: colors.primaryDark, fontWeight: '700' },
   totals: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, backgroundColor: colors.cardDark, borderRadius: 14, padding: 10 },
-  statLabel: { fontSize: 11, color: colors.textOnDarkMuted },
-  statValue: { fontSize: 15, fontWeight: '700', color: colors.textOnDark, marginTop: 2 },
+  stat: { flex: 1, backgroundColor: colors.card, borderRadius: 14, padding: 10 },
+  statLabel: { fontSize: 11, color: colors.textSecondary },
+  statValue: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, marginTop: 2 },
   note: { fontSize: 11, color: colors.textSecondary },
   row: { backgroundColor: colors.card, borderRadius: 14, padding: 12, gap: 6 },
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -289,10 +274,9 @@ const styles = StyleSheet.create({
   reverseBtn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.expensePale, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   reverseText: { color: colors.expense, fontWeight: '700' },
   empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
-  more: { minHeight: 44, borderRadius: 22, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
-  moreText: { color: colors.primaryDark, fontWeight: '700' },
+  more: { marginTop: 8 },
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 20 },
-  sheet: { backgroundColor: colors.card, borderRadius: 20, padding: 16, gap: 10 },
+  sheet: { backgroundColor: colors.background, borderRadius: 20, padding: 16, gap: 10 },
   sheetTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
   sheetText: { fontSize: 13, color: colors.textSecondary },
   reasonInput: { minHeight: 80, borderRadius: 12, backgroundColor: colors.inputBackground, padding: 12, color: colors.textPrimary, textAlignVertical: 'top' },

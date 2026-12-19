@@ -18,7 +18,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { insertCollectionEntry, listCollectionBetween } from '../db';
+import { insertCollectionEntry, listCollectionBetween, setSyncMeta } from '../db';
 import { prepareManualEntry, singleFlight } from '../collectionEntry';
 import { ChangeError, changeBlockReason, deleteCollectionEntry, editCollectionEntry } from '../collectionChanges';
 import { ledgerSyncNow, refreshLedgerCounts } from '../ledgerSync';
@@ -46,9 +46,9 @@ import {
 import { notifyCollectionChanged, subscribeCollectionChanged } from '../collectionEvents';
 import { printPaytmList } from '../printPaytmList';
 import { colors } from '../theme/colors';
-import HeaderGradient from '../ui/HeaderGradient';
 import HamburgerButton from '../components/HamburgerButton';
 import PressableScale from '../ui/PressableScale';
+import Button from '../components/Button';
 import { haptic } from '../ui/motion';
 
 const BADGES: Record<string, { label: string; fg: string; bg: string }> = {
@@ -182,6 +182,8 @@ export default function DailyCollectionScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      // Opening this screen marks everything so far as seen; the side-menu badge goes back to zero.
+      void setSyncMeta('collection_seen_at', String(Date.now())).catch(() => {});
       load().catch(() => {});
       const unsub = subscribeCollectionChanged(() => load().catch(() => {}));
       const timer = setInterval(() => load().catch(() => {}), 3000);
@@ -368,7 +370,6 @@ export default function DailyCollectionScreen() {
 
   return (
     <View style={styles.screen}>
-      <HeaderGradient height={220} />
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <HamburgerButton />
         <Text style={styles.title} accessibilityRole="header">Daily collection</Text>
@@ -449,13 +450,13 @@ export default function DailyCollectionScreen() {
             </View>
 
             <LedgerLabel />
-            <PressableScale accessibilityRole="button" onPress={openAdd} style={styles.addBtn}>
-              <Ionicons name="add" size={20} color={colors.white} />
-              <Text style={styles.addText}>Add cash sale</Text>
-            </PressableScale>
+            <Button label="Add cash sale" onPress={openAdd} />
 
             <View style={styles.sectionRow}>
               <Text style={styles.sectionTitle}>Payments</Text>
+              <PressableScale accessibilityRole="link" accessibilityLabel="See all payments" onPress={() => router.push('/daily-collection-all')} style={styles.printBtn}>
+                <Text style={styles.printText}>See all</Text>
+              </PressableScale>
               <PressableScale accessibilityRole="button" accessibilityLabel="Print Paytm for Business payments for this day" onPress={() => void printDay()} style={styles.printBtn}>
                 <Ionicons name="print-outline" size={18} color={colors.primaryDark} />
                 <Text style={styles.printText}>Print Paytm list</Text>
@@ -497,9 +498,7 @@ export default function DailyCollectionScreen() {
               <PressableScale accessibilityRole="button" onPress={closeAdd} style={styles.cancel}>
                 <Text style={styles.cancelText}>Cancel</Text>
               </PressableScale>
-              <PressableScale accessibilityRole="button" onPress={() => void saveCash()} disabled={saving} style={[styles.save, saving && styles.saveDisabled]}>
-                <Text style={styles.saveText}>{saving ? 'Saving...' : 'Save'}</Text>
-              </PressableScale>
+              <Button label={saving ? 'Saving...' : 'Save'} onPress={() => void saveCash()} disabled={saving} style={styles.half} />
             </View>
           </View>
         </KeyboardAvoidingView>
@@ -571,9 +570,7 @@ export default function DailyCollectionScreen() {
               <PressableScale accessibilityRole="button" onPress={() => setEditing(null)} style={styles.cancel}>
                 <Text style={styles.cancelText}>Cancel</Text>
               </PressableScale>
-              <PressableScale accessibilityRole="button" onPress={() => void saveEdit()} disabled={editBusy} style={[styles.save, editBusy && styles.saveDisabled]}>
-                <Text style={styles.saveText}>{editBusy ? 'Saving...' : 'Save'}</Text>
-              </PressableScale>
+              <Button label={editBusy ? 'Saving...' : 'Save'} onPress={() => void saveEdit()} disabled={editBusy} style={styles.half} />
             </View>
           </View>
         </KeyboardAvoidingView>
@@ -591,14 +588,14 @@ const styles = StyleSheet.create({
   dateLabel: { flex: 1, textAlign: 'center', fontSize: 15, fontWeight: '700', color: colors.textPrimary },
   todayChip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   todayChipText: { color: colors.primaryDark, fontWeight: '700' },
-  hero: { backgroundColor: colors.cardDark, borderRadius: 22, padding: 18 },
-  heroLabel: { color: colors.textOnDarkMuted, fontSize: 13 },
-  heroAmount: { color: colors.textOnDark, fontSize: 38, fontWeight: '800', marginTop: 4 },
+  hero: { backgroundColor: colors.card, borderRadius: 22, padding: 18 },
+  heroLabel: { color: colors.textSecondary, fontSize: 13 },
+  heroAmount: { color: colors.textPrimary, fontSize: 38, fontWeight: '800', marginTop: 4 },
   heroRow: { flexDirection: 'row', gap: 24, marginTop: 12 },
   heroStat: {},
-  heroStatValue: { color: colors.textOnDark, fontSize: 17, fontWeight: '700' },
-  heroStatLabel: { color: colors.textOnDarkMuted, fontSize: 12 },
-  compare: { color: colors.textOnDarkMuted, fontSize: 12, marginTop: 12 },
+  heroStatValue: { color: colors.textPrimary, fontSize: 17, fontWeight: '700' },
+  heroStatLabel: { color: colors.textSecondary, fontSize: 12 },
+  compare: { color: colors.textSecondary, fontSize: 12, marginTop: 12 },
   twoCol: { flexDirection: 'row', gap: 12 },
   smallCard: { flex: 1, backgroundColor: colors.card, borderRadius: 18, padding: 14 },
   smallLabel: { color: colors.textSecondary, fontSize: 12 },
@@ -609,10 +606,9 @@ const styles = StyleSheet.create({
   bars: { flexDirection: 'row', alignItems: 'flex-end', height: 74, marginTop: 10, gap: 2 },
   barCol: { flex: 1, justifyContent: 'flex-end' },
   bar: { backgroundColor: colors.primary, borderRadius: 2 },
+  half: { flex: 1, width: undefined },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   axisText: { fontSize: 10, color: colors.textSecondary },
-  addBtn: { minHeight: 52, borderRadius: 12, backgroundColor: colors.primaryButton, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  addText: { color: colors.white, fontWeight: '700', fontSize: 15 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, backgroundColor: colors.card, borderRadius: 16, overflow: 'hidden' },
   flash: { ...StyleSheet.absoluteFill, backgroundColor: colors.primaryPale },
   rowTimeBox: { width: 84 },
@@ -630,9 +626,6 @@ const styles = StyleSheet.create({
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 6 },
   cancel: { minHeight: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   cancelText: { color: colors.textSecondary, fontWeight: '600' },
-  save: { minHeight: 44, paddingHorizontal: 22, borderRadius: 22, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
-  saveText: { color: colors.white, fontWeight: '700' },
-  saveDisabled: { opacity: 0.6 },
   waitDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.warning, marginRight: 6 },
   ledgerLabel: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
   ledgerDot: { width: 8, height: 8, borderRadius: 4 },

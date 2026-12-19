@@ -15,6 +15,7 @@ import {
   type NotificationPermissionStatus,
 } from '../notifications';
 import { colors } from '../theme/colors';
+import Button from '../components/Button';
 
 export default function ImportNotificationsScreen() {
   const [candidates, setCandidates] = useState<NotificationCandidate[]>([]);
@@ -75,9 +76,7 @@ export default function ImportNotificationsScreen() {
               <Text style={styles.headerText}>
                 Payments can only be captured after you allow notification access for Expense Tracker. Turn it on, then make a payment.
               </Text>
-              <Pressable onPress={requestNotificationPermission} style={styles.primaryBtn}>
-                <Text style={styles.primaryText}>Enable notification access</Text>
-              </Pressable>
+              <Button label="Enable notification access" onPress={requestNotificationPermission} style={styles.ctaSpacing} />
             </View>
           ) : null}
           <Text style={styles.headerText}>
@@ -106,9 +105,7 @@ export default function ImportNotificationsScreen() {
       )}
       ListFooterComponent={
         candidates.length > 0 ? (
-          <Pressable onPress={importAll} style={styles.primaryBtn}>
-            <Text style={styles.primaryText}>Add all {candidates.length}</Text>
-          </Pressable>
+          <Button label={`Add all ${candidates.length}`} onPress={importAll} style={styles.ctaSpacing} />
         ) : undefined
       }
     />
@@ -138,12 +135,5 @@ const styles = StyleSheet.create({
   smallBtn: { paddingHorizontal: 6, paddingVertical: 4 },
   smallBtnText: { color: colors.primaryButton, fontWeight: '600', fontSize: 13 },
   dismissText: { color: colors.expense, fontWeight: '600', fontSize: 13 },
-  primaryBtn: {
-    backgroundColor: colors.primaryButton,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 12,
-  },
-  primaryText: { color: colors.white, fontWeight: '700', fontSize: 16 },
+  ctaSpacing: { marginTop: 12 },
 });

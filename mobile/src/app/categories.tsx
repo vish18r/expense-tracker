@@ -28,16 +28,20 @@ import {
 } from '../db';
 import { CATEGORY_ICON_CHOICES, categoryGlyphName, isGlyphName, suggestCategoryIcon, type GlyphName } from '../categoryIcons';
 import CategoryGlyph from '../ui/CategoryGlyph';
-import { colors } from '../theme/colors';
+import Button from '../components/Button';
+import Chip from '../ui/Chip';
+import { categoryStyle } from '../categoryStyle';
+import { colors } from '../theme';
 
 type Section = { title: string; type: TxType; data: Category[] };
 
 /** Horizontal strip of icons. `selected` is the icon in use; the suggestion is shown until the user picks one. */
-function IconPicker({ selected, onPick }: { selected: GlyphName; onPick: (g: GlyphName) => void }) {
+function IconPicker({ name, selected, onPick }: { name: string; selected: GlyphName; onPick: (g: GlyphName) => void }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.picker}>
       {CATEGORY_ICON_CHOICES.map((c) => {
         const active = c.glyph === selected;
+        const style = categoryStyle(name, c.glyph);
         return (
           <Pressable
             key={c.glyph}
@@ -45,9 +49,9 @@ function IconPicker({ selected, onPick }: { selected: GlyphName; onPick: (g: Gly
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
             accessibilityLabel={`Icon: ${c.label}`}
-            style={[styles.pickerItem, active && styles.pickerItemActive]}
+            style={[styles.pickerItem, active && { backgroundColor: style.color, borderColor: style.color }]}
           >
-            <Ionicons name={c.glyph} size={22} color={active ? colors.onPrimary : colors.primary} />
+            <Ionicons name={c.glyph} size={22} color={active ? style.onColor : style.color} />
           </Pressable>
         );
       })}
@@ -147,20 +151,15 @@ function CategoriesScreenInner() {
             style={styles.input}
             accessibilityLabel="New category name"
           />
-          <Pressable
+          <Chip
+            label={newType === 'expense' ? 'Expense' : 'Income'}
+            selected
             onPress={() => setNewType(newType === 'expense' ? 'income' : 'expense')}
-            style={styles.typeBtn}
-            accessibilityRole="button"
-            accessibilityLabel={`Category type: ${newType}. Tap to switch`}
-          >
-            <Text style={styles.typeText}>{newType === 'expense' ? 'Expense' : 'Income'}</Text>
-          </Pressable>
-          <Pressable onPress={add} style={styles.addBtn} accessibilityRole="button" accessibilityLabel="Add category">
-            <Text style={styles.addText}>Add</Text>
-          </Pressable>
+          />
+          <Button label="Add" onPress={add} variant="solid" accessibilityLabel="Add category" style={styles.addBtn} />
         </View>
         <Text style={styles.pickerLabel}>Icon (suggested from the name until you pick one)</Text>
-        <IconPicker selected={categoryGlyphName(name, newIcon)} onPick={setNewIcon} />
+        <IconPicker name={name} selected={categoryGlyphName(name, newIcon)} onPick={setNewIcon} />
       </View>
 
       <SectionList
@@ -182,7 +181,7 @@ function CategoriesScreenInner() {
                 accessibilityRole="button"
                 accessibilityLabel={`Rename ${item.name}`}
               >
-                <Ionicons name="create-outline" size={20} color={colors.primaryButton} />
+                <Ionicons name="create-outline" size={20} color={colors.primary} />
               </Pressable>
               <Pressable
                 onPress={() => remove(item)}
@@ -190,7 +189,7 @@ function CategoriesScreenInner() {
                 accessibilityRole="button"
                 accessibilityLabel={`Delete ${item.name}`}
               >
-                <Ionicons name="trash-outline" size={20} color={colors.expenseRed} />
+                <Ionicons name="trash-outline" size={20} color={colors.expense} />
               </Pressable>
             </View>
           </View>
@@ -215,15 +214,11 @@ function CategoriesScreenInner() {
             />
             {editError ? <Text style={styles.error}>{editError}</Text> : null}
             <Text style={styles.pickerLabel}>Icon</Text>
-            <IconPicker selected={categoryGlyphName(editName, editPick)} onPick={setEditPick} />
+            <IconPicker name={editName} selected={categoryGlyphName(editName, editPick)} onPick={setEditPick} />
             <Text style={styles.modalHint}>Entries that use this category are renamed too.</Text>
             <View style={styles.modalActions}>
-              <Pressable onPress={() => setEditing(null)} style={styles.modalBtn} accessibilityRole="button">
-                <Text style={styles.modalCancel}>Cancel</Text>
-              </Pressable>
-              <Pressable onPress={saveEdit} style={[styles.modalBtn, styles.modalSave]} accessibilityRole="button">
-                <Text style={styles.addText}>Save</Text>
-              </Pressable>
+              <Button label="Save" onPress={saveEdit} variant="solid" />
+              <Button label="Cancel" onPress={() => setEditing(null)} variant="ghost" />
             </View>
           </View>
         </View>
@@ -249,7 +244,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  pickerItemActive: { backgroundColor: colors.primaryButton, borderColor: colors.primaryButton },
   input: {
     flex: 1,
     backgroundColor: colors.white,
@@ -262,10 +256,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   modalInput: { backgroundColor: colors.white, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, minHeight: 48, fontSize: 15, color: colors.textPrimary },
-  typeBtn: { minHeight: 44, justifyContent: 'center', backgroundColor: colors.white, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 10 },
-  typeText: { color: colors.primaryButton, fontWeight: '600' },
-  addBtn: { minHeight: 44, justifyContent: 'center', backgroundColor: colors.primaryButton, borderRadius: 10, paddingHorizontal: 14 },
-  addText: { color: colors.white, fontWeight: '700' },
+  addBtn: { width: undefined, height: 44, paddingHorizontal: 14 },
   sectionTitle: { fontWeight: '700', color: colors.textSecondary, marginTop: 16, marginBottom: 8 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.white, borderRadius: 10, paddingLeft: 12, paddingRight: 4, minHeight: 52, marginBottom: 6 },
   rowText: { flex: 1, fontSize: 15, color: colors.textPrimary },
@@ -275,11 +266,8 @@ const styles = StyleSheet.create({
   modal: { width: '100%', backgroundColor: colors.white, borderRadius: 20, padding: 20 },
   modalTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: 12 },
   modalHint: { fontSize: 12, color: colors.textSecondary, marginTop: 8 },
-  error: { color: colors.expenseRed, fontSize: 13, marginTop: 6 },
-  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 16 },
-  modalBtn: { minHeight: 44, minWidth: 80, borderRadius: 22, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
-  modalSave: { backgroundColor: colors.primaryButton },
-  modalCancel: { color: colors.textSecondary, fontWeight: '600' },
+  error: { color: colors.expense, fontSize: 13, marginTop: 6 },
+  modalActions: { gap: 10, marginTop: 16 },
 });
 
 export default function CategoriesScreen() {

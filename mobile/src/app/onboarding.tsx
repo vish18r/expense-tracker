@@ -4,8 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { colors } from '../theme/colors';
+import { colors } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
+import Button from '../components/Button';
 import { markOnboardingSeen } from '../onboarding';
 import { LogoHorizontal } from '../ui/Logo';
 import PressableScale from '../ui/PressableScale';
@@ -118,15 +119,8 @@ export default function OnboardingScreen() {
       </View>
 
       <View style={styles.actions}>
-        <PressableScale onPress={next} style={styles.primaryBtn} accessibilityRole="button">
-          <Text style={[styles.primaryText, { fontFamily: semiFont }]}>
-            {page === SLIDES.length - 1 ? 'Get Started' : 'Next'}
-          </Text>
-          <Ionicons name="arrow-forward" size={18} color={colors.white} />
-        </PressableScale>
-        <PressableScale onPress={() => goTo('/login')} style={styles.secondaryBtn} accessibilityRole="button">
-          <Text style={[styles.secondaryText, { fontFamily: semiFont }]}>I already have an account</Text>
-        </PressableScale>
+        <Button label={page === SLIDES.length - 1 ? 'Get Started' : 'Next'} onPress={next} variant="solid" />
+        <Button label="I already have an account" onPress={() => goTo('/login')} variant="ghost" />
       </View>
     </SafeAreaView>
   );
@@ -135,36 +129,24 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   deletedBanner: { marginHorizontal: 16, marginTop: 8, minHeight: 44, borderRadius: 12, backgroundColor: colors.incomePale, paddingHorizontal: 14, justifyContent: 'center' },
   deletedBannerText: { color: colors.textPrimary, fontSize: 14, fontWeight: '600' },
-  screen: { flex: 1, backgroundColor: colors.ink },
+  screen: { flex: 1, backgroundColor: colors.background },
   skip: { position: 'absolute', top: 48, right: 12, zIndex: 2, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
-  skipText: { color: colors.inkMuted, fontSize: 14 },
+  skipText: { color: colors.textSecondary, fontSize: 14 },
   slide: { flex: 1, alignItems: 'center', paddingHorizontal: 28, paddingTop: 24 },
   logoSlot: { height: 120, justifyContent: 'center', marginTop: 16 },
   iconCircle: {
     width: 150,
     height: 150,
     borderRadius: 75,
-    backgroundColor: colors.inkSoft,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 24,
     alignSelf: 'center',
   },
-  title: { fontSize: 26, color: colors.inkText, textAlign: 'center', marginTop: 32 },
-  text: { fontSize: 15, color: colors.inkMuted, textAlign: 'center', marginTop: 12, lineHeight: 22 },
+  title: { fontSize: 26, color: colors.textPrimary, textAlign: 'center', marginTop: 32 },
+  text: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginTop: 12, lineHeight: 22 },
   dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginVertical: 18 },
   dot: { height: 8, borderRadius: 4 },
   actions: { paddingHorizontal: 24, paddingBottom: 12 },
-  primaryBtn: {
-    backgroundColor: colors.primary,
-    borderRadius: 16,
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  primaryText: { color: colors.white, fontSize: 16 },
-  secondaryBtn: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  secondaryText: { color: colors.primaryLight, fontSize: 14 },
 });

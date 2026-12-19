@@ -1,5 +1,6 @@
 import { ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Chip from '../ui/Chip';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +9,6 @@ import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
 import Bubble from '../components/chat/Bubble';
 import ThinkingDots from '../components/chat/ThinkingDots';
-import HeaderGradient from '../ui/HeaderGradient';
 import { fetchHistory, newMessageId, sendChat, type ChatMessage } from '../api/ai';
 import { AuthError } from '../api/client';
 
@@ -79,7 +79,6 @@ export default function AiChatScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding">
-      <HeaderGradient />
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Close chat" onPress={() => router.back()} style={styles.iconBtn}>
           <Ionicons name="close" size={22} color={colors.textPrimary} />
@@ -114,9 +113,7 @@ export default function AiChatScreen() {
 
       <View style={styles.chipRow}>
         {bottomChips.map((s) => (
-          <PressableScale key={s} accessibilityRole="button" onPress={() => send(s)} style={styles.chip}>
-            <Text style={styles.chipText}>{s}</Text>
-          </PressableScale>
+          <Chip key={s} label={s} selected={false} onPress={() => send(s)} />
         ))}
       </View>
 
@@ -166,8 +163,6 @@ const styles = StyleSheet.create({
   dividerTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 1.5, color: colors.textPrimary },
   dividerSub: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
-  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.white, justifyContent: 'center', borderWidth: 1, borderColor: colors.primaryStrongTint },
-  chipText: { fontSize: 13, color: colors.primaryDark, fontWeight: '600' },
   inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 8, backgroundColor: colors.white },
   plusBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.screenBg, alignItems: 'center', justifyContent: 'center' },
   input: { flex: 1, minHeight: 44, borderRadius: 22, backgroundColor: colors.screenBg, paddingHorizontal: 16, color: colors.textPrimary, fontSize: 14 },

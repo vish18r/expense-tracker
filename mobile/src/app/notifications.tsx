@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
+import Chip from '../ui/Chip';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +9,6 @@ import PressableScale from '../ui/PressableScale';
 import Stagger from '../ui/Stagger';
 import { haptic } from '../ui/motion';
 import OfflineBanner from '../components/OfflineBanner';
-import HeaderGradient from '../ui/HeaderGradient';
 import {
   fetchNotifications,
   loadCachedNotifications,
@@ -97,7 +97,6 @@ export default function NotificationsScreen() {
 
   return (
     <View style={styles.screen}>
-      <HeaderGradient />
       <OfflineBanner />
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.iconBtn}>
@@ -113,18 +112,7 @@ export default function NotificationsScreen() {
         {FILTERS.map((f) => {
           const active = f.key === filter;
           return (
-            <PressableScale
-              key={f.key}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              onPress={() => {
-                haptic.light();
-                setFilter(f.key);
-              }}
-              style={[styles.chip, active && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{f.label}</Text>
-            </PressableScale>
+            <Chip key={f.key} label={f.label} selected={active} onPress={() => { haptic.light(); setFilter(f.key); }} />
           );
         })}
       </View>
@@ -160,16 +148,16 @@ function Card({ n, index, onRead }: { n: AppNotification; index: number; onRead:
         onPress={() => onRead(n)}
         style={[styles.card, dark && styles.cardDark]}
       >
-        <View style={[styles.iconWrap, { backgroundColor: dark ? colors.inkSoft : s.bg }]}>
+        <View style={[styles.iconWrap, { backgroundColor: dark ? colors.card : s.bg }]}>
           <Ionicons name={s.icon as keyof typeof Ionicons.glyphMap} size={20} color={dark ? colors.primaryLight : s.fg} />
         </View>
         <View style={{ flex: 1 }}>
           <View style={styles.cardTop}>
-            <Text style={[styles.cardTitle, dark && { color: colors.white }]} numberOfLines={1}>{dark ? 'Expense Tracker AI Insight' : n.title}</Text>
-            <Text style={[styles.time, dark && { color: colors.textOnDarkMuted }]}>{timeLabel(n.createdAt)}</Text>
+            <Text style={[styles.cardTitle, dark && { color: colors.textPrimary }]} numberOfLines={1}>{dark ? 'Expense Tracker AI Insight' : n.title}</Text>
+            <Text style={[styles.time, dark && { color: colors.textSecondary }]}>{timeLabel(n.createdAt)}</Text>
             {!n.isRead ? <View style={styles.dot} accessibilityLabel="Unread" /> : null}
           </View>
-          <Text style={[styles.cardBody, dark && { color: colors.textOnDarkMuted }]}>{dark && n.title ? `${n.title}. ${n.body}` : n.body}</Text>
+          <Text style={[styles.cardBody, dark && { color: colors.textSecondary }]}>{dark && n.title ? `${n.title}. ${n.body}` : n.body}</Text>
           {dark ? (
             <View style={styles.actions}>
               <PressableScale onPress={() => { onRead(n); router.push('/ai-chat'); }} style={styles.showBtn} accessibilityRole="button">
@@ -192,15 +180,11 @@ const styles = StyleSheet.create({
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
-  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' },
-  chipActive: { backgroundColor: colors.primaryPale, borderColor: colors.primaryPale },
-  chipText: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
-  chipTextActive: { color: colors.primaryDark },
   offlineNote: { fontSize: 12, color: colors.textSecondary, paddingHorizontal: 16, paddingBottom: 4 },
   sectionHeader: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: colors.textSecondary, marginTop: 12, marginBottom: 8 },
   empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 48 },
   card: { flexDirection: 'row', gap: 12, backgroundColor: colors.white, borderRadius: 18, padding: 14, marginBottom: 10 },
-  cardDark: { backgroundColor: colors.ink },
+  cardDark: { backgroundColor: colors.card },
   iconWrap: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   cardTitle: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.textPrimary },
@@ -210,6 +194,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 8, marginTop: 10 },
   showBtn: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.primary, justifyContent: 'center' },
   showText: { color: colors.white, fontWeight: '700', fontSize: 13 },
-  laterBtn: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.inkSoft, justifyContent: 'center' },
-  laterText: { color: colors.white, fontWeight: '600', fontSize: 13 },
+  laterBtn: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.card, justifyContent: 'center' },
+  laterText: { color: colors.textPrimary, fontWeight: '600', fontSize: 13 },
 });

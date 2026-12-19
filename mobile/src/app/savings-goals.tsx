@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { contributeToGoal, createGoal, deleteGoal, fetchGoals, goalEmoji, GOAL_ICONS, updateGoal, type Goal, type GoalsResponse } from '../api/goals';
 import { formatMoney } from '../format';
 import { colors } from '../theme/colors';
+import Button from '../components/Button';
 import PressableScale from '../ui/PressableScale';
 import Skeleton from '../ui/Skeleton';
 import Stagger from '../ui/Stagger';
@@ -181,9 +182,7 @@ export default function SavingsGoalsScreen() {
           <View style={styles.message}>
             <Ionicons name="cloud-offline-outline" size={32} color={colors.textSecondary} />
             <Text style={styles.messageText}>{error}</Text>
-            <PressableScale accessibilityRole="button" onPress={() => { setLoading(true); load(); }} style={styles.primaryBtnSmall}>
-              <Text style={styles.primaryBtnText}>Try again</Text>
-            </PressableScale>
+            <Button label="Try again" onPress={() => { setLoading(true); load(); }} style={styles.retryBtn} />
           </View>
         ) : (
           <>
@@ -252,9 +251,7 @@ export default function SavingsGoalsScreen() {
               })
             )}
 
-            <PressableScale accessibilityRole="button" onPress={() => openForm(null)} style={styles.createBtn}>
-              <Text style={styles.primaryBtnText}>Create New Goal</Text>
-            </PressableScale>
+            <Button label="Create New Goal" onPress={() => openForm(null)} style={styles.createBtn} />
           </>
         )}
       </ScrollView>
@@ -264,12 +261,8 @@ export default function SavingsGoalsScreen() {
           {sheet?.kind === 'actions' ? (
             <View style={styles.sheet}>
               <Text style={styles.sheetTitle}>{goalEmoji(sheet.goal.icon)} {sheet.goal.name}</Text>
-              <PressableScale accessibilityRole="button" onPress={() => openContribute(sheet.goal)} style={[styles.sheetBtn, styles.sheetSave, styles.gap]}>
-                <Text style={styles.primaryBtnText}>Add money</Text>
-              </PressableScale>
-              <PressableScale accessibilityRole="button" onPress={() => openForm(sheet.goal)} style={[styles.sheetBtn, styles.sheetCancel, styles.gap]}>
-                <Text style={styles.sheetCancelText}>Edit</Text>
-              </PressableScale>
+              <Button label="Add money" onPress={() => openContribute(sheet.goal)} style={styles.gap} />
+              <Button label="Edit" variant="outline" onPress={() => openForm(sheet.goal)} style={styles.gap} />
               <PressableScale accessibilityRole="button" onPress={() => confirmDelete(sheet.goal)} style={[styles.sheetBtn, styles.sheetCancel, styles.gap]}>
                 <Text style={[styles.sheetCancelText, { color: colors.expenseRed }]}>Delete</Text>
               </PressableScale>
@@ -284,12 +277,8 @@ export default function SavingsGoalsScreen() {
               <TextInput style={styles.input} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.helperGrey} autoFocus />
               {formError ? <Text style={styles.formError}>{formError}</Text> : null}
               <View style={styles.sheetActions}>
-                <PressableScale accessibilityRole="button" onPress={() => setSheet(null)} style={[styles.sheetBtn, styles.sheetCancel, { flex: 1 }]}>
-                  <Text style={styles.sheetCancelText}>Cancel</Text>
-                </PressableScale>
-                <PressableScale accessibilityRole="button" disabled={busy} onPress={() => submitContribution(sheet.goal)} style={[styles.sheetBtn, styles.sheetSave, { flex: 1 }]}>
-                  {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.primaryBtnText}>Add</Text>}
-                </PressableScale>
+                <Button label="Cancel" variant="outline" onPress={() => setSheet(null)} style={styles.half} />
+                <Button label="Add" disabled={busy} loading={busy} onPress={() => submitContribution(sheet.goal)} style={styles.half} />
               </View>
             </View>
           ) : sheet?.kind === 'form' ? (
@@ -318,12 +307,8 @@ export default function SavingsGoalsScreen() {
               </View>
               {formError ? <Text style={styles.formError}>{formError}</Text> : null}
               <View style={styles.sheetActions}>
-                <PressableScale accessibilityRole="button" onPress={() => setSheet(null)} style={[styles.sheetBtn, styles.sheetCancel, { flex: 1 }]}>
-                  <Text style={styles.sheetCancelText}>Cancel</Text>
-                </PressableScale>
-                <PressableScale accessibilityRole="button" disabled={busy} onPress={() => submitForm(sheet.goal)} style={[styles.sheetBtn, styles.sheetSave, { flex: 1 }]}>
-                  {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.primaryBtnText}>Save</Text>}
-                </PressableScale>
+                <Button label="Cancel" variant="outline" onPress={() => setSheet(null)} style={styles.half} />
+                <Button label="Save" disabled={busy} loading={busy} onPress={() => submitForm(sheet.goal)} style={styles.half} />
               </View>
             </View>
           ) : null}
@@ -360,9 +345,9 @@ const styles = StyleSheet.create({
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
   cardBottom: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
   saved: { fontSize: 12, fontWeight: '700', color: colors.incomeGreen },
-  createBtn: { backgroundColor: colors.primary, borderRadius: 16, height: 52, alignItems: 'center', justifyContent: 'center', marginTop: 20 },
-  primaryBtnText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
-  primaryBtnSmall: { backgroundColor: colors.primary, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 10 },
+  createBtn: { marginTop: 20 },
+  retryBtn: { width: undefined, paddingHorizontal: 20 },
+  half: { flex: 1, width: undefined },
   message: { alignItems: 'center', gap: 10, padding: 24 },
   messageText: { fontSize: 14, color: colors.textSecondary, textAlign: 'center' },
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 20 },
@@ -380,5 +365,4 @@ const styles = StyleSheet.create({
   sheetCancel: { backgroundColor: colors.trackBg },
   sheetCancelText: { color: colors.primaryDark, fontWeight: '700' },
   cancelPlain: { color: colors.textSecondary, fontWeight: '600' },
-  sheetSave: { backgroundColor: colors.primary },
 });

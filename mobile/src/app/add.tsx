@@ -20,8 +20,10 @@ import { colors } from '../theme/colors';
 import { parseQuickEntry } from '../quickEntry';
 import SegmentedControl from '../components/insights/SegmentedControl';
 import PressableScale from '../ui/PressableScale';
+import Button from '../components/Button';
+import Chip from '../ui/Chip';
+import { categoryStyle } from '../categoryStyle';
 import Stagger from '../ui/Stagger';
-import HeaderGradient from '../ui/HeaderGradient';
 import { haptic } from '../ui/motion';
 
 const GRID_COLUMNS = 4;
@@ -196,7 +198,6 @@ export default function AddScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <HeaderGradient />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }]}
         keyboardShouldPersistTaps="handled"
@@ -275,9 +276,9 @@ export default function AddScreen() {
                     haptic.light();
                     setCategory(c.name);
                   }}
-                  style={[styles.categoryTile, { width: tileWidth }, active && styles.categoryTileActive]}
+                  style={[styles.categoryTile, { width: tileWidth }, active && { backgroundColor: colors.trackBg, borderColor: categoryStyle(c.name).color }]}
                 >
-                  <CategoryGlyph name={c.name} size={24} color={active ? colors.onPrimary : colors.primary} />
+                  <CategoryGlyph name={c.name} size={24} />
                   <Text
                     style={[styles.categoryTileText, active && styles.categoryTileTextActive]}
                     numberOfLines={1}
@@ -308,15 +309,7 @@ export default function AddScreen() {
             <Ionicons name="card-outline" size={18} color={colors.textSecondary} />
             <View style={styles.chips}>
               {PAYMENT_METHODS.map((p) => (
-                <Pressable
-                  key={p}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: payment === p }}
-                  onPress={() => setPayment(p)}
-                  style={[styles.chip, payment === p && styles.chipActive]}
-                >
-                  <Text style={[styles.chipText, payment === p && styles.chipTextActive]}>{p}</Text>
-                </Pressable>
+                <Chip key={p} label={p} selected={payment === p} onPress={() => setPayment(p)} />
               ))}
             </View>
           </View>
@@ -363,12 +356,10 @@ export default function AddScreen() {
 
         {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
 
-        <PressableScale accessibilityRole="button" onPress={save} style={styles.saveBtn}>
-          <Text style={styles.saveText}>
-            {editingId ? 'Update Transaction' : 'Save Transaction'}
-            {amount && !Number.isNaN(Number(amount)) ? ` • ${formatMoney(Number(amount))}` : ''}
-          </Text>
-        </PressableScale>
+        <Button
+          label={`${editingId ? 'Update Transaction' : 'Save Transaction'}${amount && !Number.isNaN(Number(amount)) ? ` • ${formatMoney(Number(amount))}` : ''}`}
+          onPress={save}
+        />
 
         {editingId ? (
           <Pressable onPress={remove} style={styles.deleteBtn}>
@@ -416,7 +407,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: 'transparent',
   },
-  categoryTileActive: { backgroundColor: colors.trackBg, borderColor: colors.primary },
   categoryTileIcon: { fontSize: 22 },
   categoryTileText: { fontSize: 11, color: colors.textSecondary, fontWeight: '600' },
   categoryTileTextActive: { color: colors.primary },
@@ -432,10 +422,6 @@ const styles = StyleSheet.create({
   },
   rowInput: { flex: 1, fontSize: 15, color: colors.textPrimary, minHeight: 44, padding: 0 },
   chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 6 },
-  chip: { minHeight: 36, justifyContent: 'center', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: 18, paddingHorizontal: 14 },
-  chipActive: { backgroundColor: colors.primaryPale, borderColor: colors.primaryPale },
-  chipText: { color: colors.textPrimary, fontSize: 13 },
-  chipTextActive: { color: colors.primaryDark, fontWeight: '600' },
   error: { color: colors.expenseRed },
   receiptButtonsRow: { flexDirection: 'row', gap: 10 },
   receiptBtn: { flex: 1, minHeight: 48, backgroundColor: colors.cardBg, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
@@ -447,19 +433,6 @@ const styles = StyleSheet.create({
   receiptRemoveBtn: { minHeight: 44, justifyContent: 'center' },
   receiptRemoveText: { color: colors.expenseRed, fontWeight: '600' },
   receiptScanningText: { color: colors.textSecondary, fontSize: 12, marginTop: 6 },
-  saveBtn: {
-    minHeight: 52,
-    backgroundColor: colors.primary,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: colors.primary,
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
-  },
-  saveText: { color: colors.onPrimary, fontWeight: '700', fontSize: 16 },
   deleteBtn: { alignItems: 'center', minHeight: 44, justifyContent: 'center' },
   deleteText: { color: colors.expenseRed, fontWeight: '600' },
 });

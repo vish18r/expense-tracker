@@ -6,7 +6,7 @@ import { formatMoney } from '../../format';
 import CategoryGlyph from '../../ui/CategoryGlyph';
 import { colors } from '../../theme/colors';
 import PressableScale from '../../ui/PressableScale';
-import { categoryColor } from './categoryColor';
+import { categoryStyle } from '../../categoryStyle';
 import { formatDayLabel } from '../../utils/groupByDay';
 import { openRename, usePayeeNames } from '../../payeeStore';
 import { displayNameFor } from '../../utils/payee';
@@ -18,6 +18,7 @@ function TxRow({ transaction: t, showDate = true, onLongPress }: Props) {
   const names = usePayeeNames();
   const title = t.note ? displayNameFor(t.note, names) : t.category;
   const subtitle = showDate ? `${t.payment} · ${formatDayLabel(t.date)}` : t.payment;
+  const catStyle = categoryStyle(t.category);
   return (
     <PressableScale
       accessibilityRole="button"
@@ -26,8 +27,8 @@ function TxRow({ transaction: t, showDate = true, onLongPress }: Props) {
       onLongPress={onLongPress ? () => onLongPress(t) : undefined}
       style={styles.row}
     >
-      <View style={[styles.circle, { backgroundColor: categoryColor(t.category) }]}>
-        <CategoryGlyph name={t.category} size={20} />
+      <View style={[styles.circle, { backgroundColor: catStyle.color }]}>
+        <CategoryGlyph name={t.category} size={20} color={catStyle.onColor} />
       </View>
       <View style={styles.mid}>
         <Text

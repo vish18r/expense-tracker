@@ -3,10 +3,11 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Share, S
 import * as FileSystem from 'expo-file-system/legacy';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import Button from '../components/Button';
 import PasswordField from '../components/PasswordField';
 import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
-import { colors } from '../theme/colors';
+import { colors } from '../theme';
 import { canDeleteAccount, runAccountDeletion } from '../accountDeletion';
 import { realDeleteFlowDeps } from '../accountWipe';
 import { fetchBackupJson } from '../api/account';
@@ -84,22 +85,14 @@ export default function DeleteAccountScreen() {
           <Text style={styles.warningStrong}>This cannot be undone.</Text>
         </View>
 
-        <PressableScale
-          accessibilityRole="button"
+        <Button
+          label="Download my data first"
           accessibilityLabel="Download my data first"
           onPress={downloadData}
           disabled={backingUp || busy}
-          style={styles.secondaryBtn}
-        >
-          {backingUp ? (
-            <ActivityIndicator color={colors.primaryButton} />
-          ) : (
-            <>
-              <Ionicons name="download-outline" size={20} color={colors.primaryButton} />
-              <Text style={styles.secondaryText}>Download my data first</Text>
-            </>
-          )}
-        </PressableScale>
+          loading={backingUp}
+          variant="outline"
+        />
 
         <PasswordField
           label="Your password"
@@ -145,18 +138,6 @@ const styles = StyleSheet.create({
   bullet: { fontSize: 14, color: colors.textPrimary },
   bulletText: { flex: 1, fontSize: 14, color: colors.textPrimary },
   warningStrong: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, marginTop: 4 },
-  secondaryBtn: {
-    minHeight: 48,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  secondaryText: { color: colors.primaryButton, fontWeight: '700' },
   errorBox: { backgroundColor: colors.expensePale, borderRadius: 12, padding: 12, gap: 8 },
   errorText: { color: colors.textPrimary, fontSize: 14 },
   retryBtn: {

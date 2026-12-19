@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, StyleSheet, Text, View } from 'react-native';
 import { usePathname } from 'expo-router';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { getBiometricLock } from '../api/profile';
 import { isLoggedIn } from '../api/client';
 import { colors } from '../theme/colors';
+import Button from './Button';
 
 const GRACE_MS = 30_000;
 const PUBLIC_PATHS = ['/onboarding', '/login', '/signup', '/verify', '/forgot'];
@@ -77,9 +78,7 @@ export default function AppLockGate() {
   return (
     <View style={styles.cover}>
       <Text style={styles.title}>App locked</Text>
-      <Pressable style={styles.button} onPress={unlock}>
-        <Text style={styles.buttonText}>Unlock</Text>
-      </Pressable>
+      <Button label="Unlock" onPress={unlock} style={styles.button} />
     </View>
   );
 }
@@ -94,6 +93,5 @@ const styles = StyleSheet.create({
     elevation: 1000,
   },
   title: { fontSize: 20, fontWeight: '600', color: colors.textPrimary, marginBottom: 24 },
-  button: { backgroundColor: colors.primaryButton, paddingHorizontal: 32, paddingVertical: 12, borderRadius: 10 },
-  buttonText: { color: colors.white, fontSize: 16, fontWeight: '600' },
+  button: { maxWidth: 280 },
 });

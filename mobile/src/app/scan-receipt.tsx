@@ -93,7 +93,7 @@ export default function ScanReceiptScreen() {
     return (
       <View style={[styles.screen, styles.center, { paddingTop: insets.top }]}>
         <StatusBar style="light" />
-        <Ionicons name="camera-outline" size={48} color={colors.inkMuted} />
+        <Ionicons name="camera-outline" size={48} color={colors.cameraMuted} />
         <Text style={styles.permTitle}>Camera access needed</Text>
         <Text style={styles.permBody}>Allow the camera to scan receipts. Photos are read on your phone and never stored.</Text>
         <PressableScale
@@ -107,7 +107,7 @@ export default function ScanReceiptScreen() {
           <Text style={styles.linkText}>Enter manually</Text>
         </PressableScale>
         <PressableScale accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} style={[styles.roundBtn, { position: 'absolute', top: insets.top + 8, left: 16 }]}>
-          <Ionicons name="close" size={22} color={colors.inkText} />
+          <Ionicons name="close" size={22} color={colors.cameraText} />
         </PressableScale>
       </View>
     );
@@ -121,7 +121,7 @@ export default function ScanReceiptScreen() {
 
       <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} style={styles.roundBtn}>
-          <Ionicons name="close" size={22} color={colors.inkText} />
+          <Ionicons name="close" size={22} color={colors.cameraText} />
         </PressableScale>
         <Text style={styles.title} accessibilityRole="header">Scan Receipt</Text>
         <PressableScale
@@ -131,7 +131,7 @@ export default function ScanReceiptScreen() {
           onPress={() => setTorch((t) => !t)}
           style={[styles.roundBtn, torch && { backgroundColor: colors.primary }]}
         >
-          <Ionicons name={torch ? 'flash' : 'flash-outline'} size={20} color={colors.inkText} />
+          <Ionicons name={torch ? 'flash' : 'flash-outline'} size={20} color={colors.cameraText} />
         </PressableScale>
       </View>
 
@@ -159,26 +159,26 @@ export default function ScanReceiptScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.ink },
+  screen: { flex: 1, backgroundColor: colors.cameraBackground },
   center: { ...(StyleSheet.absoluteFill as object), alignItems: 'center', justifyContent: 'center', padding: 24 },
   dim: { ...(StyleSheet.absoluteFill as object), backgroundColor: colors.overlay },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   roundBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onDarkFaint, alignItems: 'center', justifyContent: 'center' },
-  title: { color: colors.inkText, fontSize: 17, fontWeight: '600' },
+  title: { color: colors.cameraText, fontSize: 17, fontWeight: '600' },
   frame: { width: FRAME, height: FRAME * 1.25 },
-  corner: { position: 'absolute', width: CORNER, height: CORNER, borderColor: colors.inkText, borderWidth: 3 },
+  corner: { position: 'absolute', width: CORNER, height: CORNER, borderColor: colors.cameraText, borderWidth: 3 },
   tl: { top: 0, left: 0, borderRightWidth: 0, borderBottomWidth: 0, borderTopLeftRadius: 14 },
   tr: { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0, borderTopRightRadius: 14 },
   bl: { bottom: 0, left: 0, borderRightWidth: 0, borderTopWidth: 0, borderBottomLeftRadius: 14 },
   br: { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0, borderBottomRightRadius: 14 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 16, paddingHorizontal: 24 },
-  hint: { color: colors.inkText, fontSize: 13, opacity: 0.85 },
-  messageBox: { backgroundColor: colors.cardDark, borderRadius: 16, padding: 14, alignItems: 'center', gap: 4 },
-  messageText: { color: colors.inkText, fontSize: 13, textAlign: 'center' },
-  captureOuter: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.inkText, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: colors.onPrimaryMuted },
+  hint: { color: colors.cameraText, fontSize: 13, opacity: 0.85 },
+  messageBox: { backgroundColor: colors.cameraPanel, borderRadius: 16, padding: 14, alignItems: 'center', gap: 4 },
+  messageText: { color: colors.cameraText, fontSize: 13, textAlign: 'center' },
+  captureOuter: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.cameraText, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: colors.onPrimaryMuted },
   captureInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.primary },
-  permTitle: { color: colors.inkText, fontSize: 18, fontWeight: '700', marginTop: 12 },
-  permBody: { color: colors.inkMuted, fontSize: 14, textAlign: 'center', marginTop: 6 },
+  permTitle: { color: colors.cameraText, fontSize: 18, fontWeight: '700', marginTop: 12 },
+  permBody: { color: colors.cameraMuted, fontSize: 14, textAlign: 'center', marginTop: 6 },
   permBtn: { minHeight: 48, paddingHorizontal: 28, borderRadius: 24, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 20 },
   permBtnText: { color: colors.onPrimary, fontWeight: '700' },
   linkBtn: { minHeight: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },

@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Chip from '../ui/Chip';
+import Button from '../components/Button';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { createBudget, fetchBudgetStatus, updateBudget, type BudgetStatus } from '../api/budgets';
@@ -218,9 +220,7 @@ export default function BudgetPlannerScreen() {
             {!editing && suggestions.length > 0 ? (
               <View style={styles.chips}>
                 {suggestions.map((s) => (
-                  <PressableScale key={s} accessibilityRole="button" onPress={() => setCategory(s)} style={[styles.chip, category === s && styles.chipActive]}>
-                    <Text style={[styles.chipText, category === s && { color: colors.primaryDark }]}>{s}</Text>
-                  </PressableScale>
+                  <Chip key={s} label={s} selected={category === s} onPress={() => setCategory(s)} />
                 ))}
               </View>
             ) : null}
@@ -235,12 +235,8 @@ export default function BudgetPlannerScreen() {
             />
             {formError ? <Text style={styles.formError}>{formError}</Text> : null}
             <View style={styles.sheetActions}>
-              <PressableScale accessibilityRole="button" onPress={() => setFormOpen(false)} style={[styles.sheetBtn, styles.sheetCancel]}>
-                <Text style={styles.sheetCancelText}>Cancel</Text>
-              </PressableScale>
-              <PressableScale accessibilityRole="button" onPress={save} disabled={saving} style={[styles.sheetBtn, styles.sheetSave]}>
-                {saving ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.sheetSaveText}>Save</Text>}
-              </PressableScale>
+              <Button label="Cancel" variant="outline" onPress={() => setFormOpen(false)} style={styles.half} />
+              <Button label="Save" onPress={save} disabled={saving} loading={saving} style={styles.half} />
             </View>
           </View>
         </KeyboardAvoidingView>
@@ -255,16 +251,16 @@ const styles = StyleSheet.create({
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' },
   navTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
   content: { padding: 16, paddingBottom: 40 },
-  hero: { backgroundColor: colors.ink, borderRadius: 24, padding: 18 },
+  hero: { backgroundColor: colors.card, borderRadius: 24, padding: 18 },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  heroLabel: { color: colors.inkMuted, fontSize: 12, fontWeight: '600' },
+  heroLabel: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
   pill: { backgroundColor: colors.incomeGreen, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
   pillText: { color: colors.white, fontSize: 12, fontWeight: '700' },
-  heroAmount: { color: colors.inkText, fontSize: 32, fontWeight: '800', marginTop: 4 },
+  heroAmount: { color: colors.textPrimary, fontSize: 32, fontWeight: '800', marginTop: 4 },
   tiles: { flexDirection: 'row', gap: 8, marginTop: 14 },
-  tile: { flex: 1, backgroundColor: colors.inkSoft, borderRadius: 14, padding: 12 },
-  tileLabel: { color: colors.inkMuted, fontSize: 11, fontWeight: '600' },
-  tileValue: { color: colors.inkText, fontSize: 15, fontWeight: '700', marginTop: 2 },
+  tile: { flex: 1, backgroundColor: colors.background, borderRadius: 14, padding: 12 },
+  tileLabel: { color: colors.textSecondary, fontSize: 11, fontWeight: '600' },
+  tileValue: { color: colors.textPrimary, fontSize: 15, fontWeight: '700', marginTop: 2 },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 22, marginBottom: 4 },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
   link: { fontSize: 14, fontWeight: '600', color: colors.primary },
@@ -286,15 +282,9 @@ const styles = StyleSheet.create({
   sheetTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
   fieldLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, marginTop: 14, marginBottom: 6 },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: colors.textPrimary },
+  half: { flex: 1, width: undefined },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  chip: { backgroundColor: colors.trackBg, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 },
-  chipActive: { backgroundColor: colors.primaryPale },
-  chipText: { fontSize: 12, fontWeight: '600', color: colors.primaryDark },
   formError: { color: colors.expenseRed, fontSize: 12, marginTop: 10 },
   sheetActions: { flexDirection: 'row', gap: 10, marginTop: 18 },
   sheetBtn: { flex: 1, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  sheetCancel: { backgroundColor: colors.trackBg },
-  sheetCancelText: { color: colors.primaryDark, fontWeight: '700' },
-  sheetSave: { backgroundColor: colors.primary },
-  sheetSaveText: { color: colors.onPrimary, fontWeight: '700' },
 });

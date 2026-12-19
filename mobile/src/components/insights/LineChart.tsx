@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import Animated, { useAnimatedProps, useReducedMotion, useSharedValue, withTiming, Easing } from 'react-native-reanimated';
 import { colors } from '../../theme/colors';
 import type { SeriesPoint } from '../../utils/chartBuckets';
@@ -57,13 +57,7 @@ export default function LineChart({ points, color = colors.primary }: Props) {
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.wrap}>
       {width > 0 && line ? (
         <Svg width={width} height={HEIGHT}>
-          <Defs>
-            <LinearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={color} stopOpacity={0.28} />
-              <Stop offset="1" stopColor={color} stopOpacity={0} />
-            </LinearGradient>
-          </Defs>
-          <AnimatedPath d={area} fill="url(#fill)" animatedProps={areaProps} />
+          <AnimatedPath d={area} fill={color} fillOpacity={0.14} animatedProps={areaProps} />
           <AnimatedPath
             d={line}
             fill="none"

@@ -54,6 +54,6 @@ export default function OfflineBanner() {
 }
 
 const styles = StyleSheet.create({
-  banner: { backgroundColor: colors.cardDarkSoft, paddingBottom: 6, paddingHorizontal: 12, alignItems: 'center', minHeight: 44, justifyContent: 'center' },
-  text: { color: colors.white, fontSize: 12, fontWeight: '600' },
+  banner: { backgroundColor: colors.card, paddingBottom: 6, paddingHorizontal: 12, alignItems: 'center', minHeight: 44, justifyContent: 'center' },
+  text: { color: colors.textPrimary, fontSize: 12, fontWeight: '600' },
 });

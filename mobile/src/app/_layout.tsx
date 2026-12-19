@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
-import { router, Stack } from 'expo-router';
+import { router, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as NavigationBar from 'expo-navigation-bar';
+import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Notifications from 'expo-notifications';
 import { useFonts } from '@expo-google-fonts/poppins/useFonts';
@@ -15,7 +17,7 @@ import { DAILY_REMINDER_IDENTIFIER } from '../reminders';
 import AppLockGate from '../components/AppLockGate';
 import SideMenuHost from '../components/SideMenuHost';
 import HamburgerButton from '../components/HamburgerButton';
-import { colors } from '../theme/colors';
+import { colors, navigationTheme } from '../theme';
 
 export default function RootLayout() {
   // Falls back to the system font automatically if Poppins fails to load (fontsLoaded stays false).
@@ -25,6 +27,12 @@ export default function RootLayout() {
     Poppins_600SemiBold,
     Poppins_700Bold,
   });
+
+  // Android navigation bar: dark icons. Edge-to-edge draws it over the white root view, so it stays white.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    NavigationBar.setStyle('dark');
+  }, []);
 
   // Tapping the daily reminder notification opens the add-entry screen.
   useEffect(() => {
@@ -37,13 +45,15 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
+    <ThemeProvider value={navigationTheme}>
     <FontLoadedContext.Provider value={fontsLoaded}>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
           headerTintColor: colors.primaryButton,
           headerTitleStyle: { color: colors.textPrimary },
+          contentStyle: { backgroundColor: colors.background },
           animation: 'slide_from_right',
           animationDuration: 250,
         }}
@@ -57,6 +67,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="add" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="success" options={{ headerShown: false, animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="daily-collection-all" options={{ headerShown: false, animation: 'slide_from_right' }} />
         <Stack.Screen name="transactions" options={{ headerShown: false }} />
         <Stack.Screen name="scan-receipt" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="notifications" options={{ headerShown: false }} />
@@ -78,12 +89,13 @@ export default function RootLayout() {
         <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
         <Stack.Screen name="capture-health" options={{ headerShown: false }} />
         <Stack.Screen name="capture-debug" options={{ headerShown: false }} />
-        <Stack.Screen name="import-sms" options={{ title: 'Import from SMS', headerLeft: () => <HamburgerButton /> }} />
+        <Stack.Screen name="import-sms" options={{ title: 'Import from message', headerLeft: () => <HamburgerButton /> }} />
         <Stack.Screen name="import-notifications" options={{ title: 'Captured payments' }} />
       </Stack>
       <SideMenuHost />
       <AppLockGate />
     </FontLoadedContext.Provider>
+    </ThemeProvider>
     </GestureHandlerRootView>
   );
 }

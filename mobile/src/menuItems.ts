@@ -18,7 +18,7 @@ export const MENU_ITEMS: MenuItem[] = [
   { key: 'home', label: 'Home', icon: 'home-outline', href: '/home' },
   { key: 'dashboard', label: 'Dashboard', icon: 'stats-chart-outline', href: '/dashboard' },
   { key: 'categories', label: 'Categories', icon: 'pricetags-outline', href: '/categories' },
-  { key: 'import-sms', label: 'Import from SMS', icon: 'chatbubble-ellipses-outline', href: '/import-sms' },
+  { key: 'import-sms', label: 'Import from message', icon: 'chatbubble-ellipses-outline', href: '/import-sms' },
   { key: 'profile', label: 'Profile', icon: 'person-outline', href: '/profile' },
   { key: 'settings', label: 'Settings', icon: 'settings-outline', href: '/settings' },
   { key: 'admin', label: 'Admin', icon: 'shield-checkmark-outline', href: '/admin' },

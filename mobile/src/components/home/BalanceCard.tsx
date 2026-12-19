@@ -17,7 +17,7 @@ export default function BalanceCard({ balance, income, expense, monthTitle, onPr
           <Text style={styles.label}>Available Balance</Text>
           <PressableScale accessibilityRole="button" accessibilityLabel={`Month, ${monthTitle}. Change month`} onPress={onPressMonth} style={styles.monthPill}>
             <Text style={styles.monthText}>{monthTitle}</Text>
-            <Ionicons name="chevron-down" size={14} color={colors.inkMuted} />
+            <Ionicons name="chevron-down" size={14} color={colors.textSecondary} />
           </PressableScale>
         </View>
         <View style={styles.amountRow}>
@@ -32,7 +32,7 @@ export default function BalanceCard({ balance, income, expense, monthTitle, onPr
             onPress={() => setHidden((h) => !h)}
             style={styles.eye}
           >
-            <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.inkMuted} />
+            <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.textSecondary} />
           </PressableScale>
         </View>
       </View>
@@ -59,15 +59,15 @@ function Tile({ icon, tint, pale, label, value }: { icon: 'arrow-down' | 'arrow-
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.ink, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, marginTop: 16 },
+  card: { backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, marginTop: 16 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: { color: colors.inkMuted, fontSize: 13, fontWeight: '600' },
+  label: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
   monthPill: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 8 },
-  monthText: { color: colors.inkMuted, fontSize: 12, fontWeight: '600' },
+  monthText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
   amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  amount: { color: colors.inkText, fontSize: 36, fontWeight: '800', flex: 1 },
+  amount: { color: colors.textPrimary, fontSize: 36, fontWeight: '800', flex: 1 },
   eye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  tiles: { flexDirection: 'row', gap: 8, backgroundColor: colors.ink, paddingHorizontal: 8, paddingBottom: 8, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
+  tiles: { flexDirection: 'row', gap: 8, backgroundColor: colors.background, paddingHorizontal: 8, paddingBottom: 8, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
   tile: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: 14, padding: 14 },
   tileCircle: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   tileLabel: { color: colors.textSecondary, fontSize: 11 },

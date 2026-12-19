@@ -14,7 +14,7 @@ const DRAWER_ITEMS: { label: string; icon: keyof typeof Ionicons.glyphMap; path:
   { label: 'Home', icon: 'home-outline', path: '/home' },
   { label: 'Dashboard', icon: 'grid-outline', path: '/dashboard' },
   { label: 'Categories', icon: 'pricetags-outline', path: '/categories' },
-  { label: 'Import from SMS', icon: 'chatbox-ellipses-outline', path: '/import-sms' },
+  { label: 'Import from message', icon: 'chatbox-ellipses-outline', path: '/import-sms' },
 ];
 
 export function AppHeaderTitle() {

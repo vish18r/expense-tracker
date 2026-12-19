@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import RoleGuard from '../components/RoleGuard';
+import Button from '../components/Button';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { filterAlreadyImportedSmsIds, listImportedRefIds, markSmsImported, saveTransaction } from '../db';
@@ -103,16 +104,14 @@ function ImportSmsScreenInner() {
             "Scan SMS inbox" covers the last 90 days and lets you pick which to import. "Scan
             today" reads only today's messages and saves new ones automatically.
           </Text>
-          <Pressable onPress={scan} style={styles.primaryBtn} disabled={loading}>
-            <Text style={styles.primaryText}>{loading ? 'Scanning…' : 'Scan SMS inbox'}</Text>
-          </Pressable>
-          <Pressable
+          <Button label={loading ? 'Scanning…' : 'Scan SMS inbox'} onPress={scan} disabled={loading} style={styles.ctaSpacing} />
+          <Button
+            label={scanningToday ? 'Scanning…' : 'Scan today'}
+            variant="outline"
             onPress={scanToday}
-            style={[styles.primaryBtn, styles.secondaryBtn]}
             disabled={scanningToday}
-          >
-            <Text style={styles.primaryText}>{scanningToday ? 'Scanning…' : 'Scan today'}</Text>
-          </Pressable>
+            style={styles.ctaSpacing}
+          />
         </View>
       ) : (
         <FlatList
@@ -145,11 +144,12 @@ function ImportSmsScreenInner() {
           }}
           ListFooterComponent={
             candidates.length > 0 ? (
-              <Pressable onPress={importSelected} style={styles.primaryBtn} disabled={loading || selected.size === 0}>
-                <Text style={styles.primaryText}>
-                  {loading ? 'Importing…' : `Import ${selected.size} selected`}
-                </Text>
-              </Pressable>
+              <Button
+                label={loading ? 'Importing…' : `Import ${selected.size} selected`}
+                onPress={importSelected}
+                disabled={loading || selected.size === 0}
+                style={styles.ctaSpacing}
+              />
             ) : undefined
           }
         />
@@ -178,15 +178,7 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
   rowMeta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   rowAmount: { fontSize: 15, fontWeight: '700', marginLeft: 8 },
-  primaryBtn: {
-    backgroundColor: colors.primaryButton,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 12,
-  },
-  primaryText: { color: colors.white, fontWeight: '700', fontSize: 16 },
-  secondaryBtn: { backgroundColor: colors.textSecondary },
+  ctaSpacing: { marginTop: 12 },
 });
 
 export default function ImportSmsScreen() {

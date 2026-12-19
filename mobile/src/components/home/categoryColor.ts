@@ -1,6 +1,6 @@
-import { colors } from '../../theme/colors';
+import { categoryStyle } from '../../categoryStyle';
 
-/** All category circles use the same soft blue tint (one-color theme). */
-export function categoryColor(_name: string): string {
-  return colors.tint;
+/** Category fill colour. Kept for callers; the rules live in categoryStyle.ts. */
+export function categoryColor(name: string): string {
+  return categoryStyle(name).color;
 }

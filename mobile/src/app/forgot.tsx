@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import TextField from '../components/TextField';
-import PrimaryButton from '../components/PrimaryButton';
+import Button from '../components/Button';
 import AuthHeaderBand from '../components/AuthHeaderBand';
 import { forgotPassword } from '../api/client';
-import { colors } from '../theme/colors';
+import { colors } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
 
 export default function ForgotPasswordScreen() {
@@ -55,7 +55,7 @@ export default function ForgotPasswordScreen() {
         autoCorrect={false}
       />
 
-      <PrimaryButton label="Send reset link" onPress={handleSubmit} loading={submitting} variant="solid" />
+      <Button label="Send reset link" onPress={handleSubmit} loading={submitting} variant="solid" />
 
       {sent ? (
         <Text style={[styles.sentText, { fontFamily: regularFont }]}>

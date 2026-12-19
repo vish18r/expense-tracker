@@ -37,7 +37,7 @@ export default function ReminderBanner({ onAddNow, onDismiss }: Props) {
 
 const styles = StyleSheet.create({
   banner: {
-    backgroundColor: colors.cardDarkSoft,
+    backgroundColor: colors.card,
     borderLeftWidth: 4,
     borderLeftColor: colors.primaryButton,
     borderRadius: 12,
@@ -45,11 +45,11 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   closeButton: { position: 'absolute', top: 8, right: 10 },
-  closeText: { color: colors.textOnDarkMuted, fontSize: 18, fontWeight: '600' },
-  title: { color: colors.white, fontSize: 16, fontWeight: '700', marginBottom: 4, paddingRight: 20 },
-  body: { color: colors.textOnDarkMuted, fontSize: 14, lineHeight: 19 },
+  closeText: { color: colors.textSecondary, fontSize: 18, fontWeight: '600' },
+  title: { color: colors.textPrimary, fontSize: 16, fontWeight: '700', marginBottom: 4, paddingRight: 20 },
+  body: { color: colors.textSecondary, fontSize: 14, lineHeight: 19 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12 },
   primaryButton: { backgroundColor: colors.primaryButton, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 16 },
   primaryButtonText: { color: colors.white, fontWeight: '700', fontSize: 13 },
-  laterText: { color: colors.textOnDarkMuted, fontSize: 13, fontWeight: '600' },
+  laterText: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
 });

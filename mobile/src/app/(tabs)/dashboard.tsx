@@ -4,23 +4,38 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isLoggedIn } from '../../api/client';
-import { fetchInsights, localInsights, type InsightsData, type InsightType } from '../../api/insights';
+import { categoryComparison, dailyBreakdown, fetchInsights, localInsights, type DayBreakdown, type InsightsData, type InsightType } from '../../api/insights';
+import GroupedBarChart, { type GroupedRow } from '../../components/insights/GroupedBarChart';
 import { syncNow } from '../../sync';
 import { getSyncSnapshot } from '../../syncStatus';
 import LineChart from '../../components/insights/LineChart';
 import SegmentedControl from '../../components/insights/SegmentedControl';
 import RangeChips from '../../components/insights/RangeChips';
 import CategoryBar from '../../components/insights/CategoryBar';
-import { formatMoney } from '../../format';
+import { formatMoney, todayISO } from '../../format';
 import { colors } from '../../theme/colors';
 import AnimatedNumber from '../../ui/AnimatedNumber';
 import PressableScale from '../../ui/PressableScale';
 import Skeleton from '../../ui/Skeleton';
 import Stagger from '../../ui/Stagger';
-import HeaderGradient from '../../ui/HeaderGradient';
 import HamburgerButton from '../../components/HamburgerButton';
 import RoleGuard from '../../components/RoleGuard';
 import type { InsightRange } from '../../utils/chartBuckets';
+
+const DAY_LIMIT = 60;
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "Tue 16 Dec" (or "Today" / "Yesterday") from a YYYY-MM-DD string. */
+function dayLabel(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (iso === todayISO()) return 'Today';
+  if (date.getTime() === yesterday.getTime()) return 'Yesterday';
+  return `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
+}
 
 const RANGE_TITLE: Record<InsightRange, string> = {
   '7D': 'Last 7 days',
@@ -52,6 +67,8 @@ function InsightsScreenInner() {
   const [type, setType] = useState<InsightType>('EXPENSE');
   const [range, setRange] = useState<InsightRange>('3M');
   const [data, setData] = useState<InsightsData | null>(null);
+  const [days, setDays] = useState<DayBreakdown[]>([]);
+  const [compare, setCompare] = useState<GroupedRow[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const requestId = useRef(0);
 
@@ -60,6 +77,10 @@ function InsightsScreenInner() {
     // Show on-device numbers immediately, then upgrade to the server's once it answers.
     const local = await localInsights(t, r).catch(() => null);
     if (id === requestId.current && local) setData(local);
+    const perDay = await dailyBreakdown(t, r).catch(() => [] as DayBreakdown[]);
+    if (id === requestId.current) setDays(perDay.slice(0, DAY_LIMIT));
+    const cmp = await categoryComparison(t, r).catch(() => [] as GroupedRow[]);
+    if (id === requestId.current) setCompare(cmp);
     const fresh = await fetchFresh(t, r);
     if (id === requestId.current && fresh) setData(fresh);
   }, []);
@@ -82,7 +103,6 @@ function InsightsScreenInner() {
 
   return (
     <View style={styles.screen}>
-      <HeaderGradient />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.titleRow}>
           <HamburgerButton />
@@ -159,6 +179,39 @@ function InsightsScreenInner() {
         ) : (
           [0, 1, 2].map((i) => <Skeleton key={i} height={64} radius={16} style={{ marginBottom: 10 }} />)
         )}
+
+        {compare.length > 0 ? (
+          <Stagger index={5} style={styles.chartCard}>
+            <Text style={styles.sectionTitle}>This period vs before</Text>
+            <View style={{ height: 10 }} />
+            <GroupedBarChart rows={compare} currentLabel="This period" previousLabel="Previous period" />
+          </Stagger>
+        ) : null}
+
+        <Stagger index={6}>
+          <Text style={styles.sectionTitle}>Day by day</Text>
+        </Stagger>
+
+        {days.length === 0 ? (
+          data ? <Text style={styles.empty}>No {type === 'EXPENSE' ? 'spending' : 'income'} on any day in this range.</Text> : null
+        ) : (
+          days.map((day) => (
+            <View key={day.date} style={styles.dayCard}>
+              <View style={styles.dayHeader}>
+                <Text style={styles.dayDate}>{dayLabel(day.date)}</Text>
+                <Text style={styles.dayTotal}>{formatMoney(day.total)}</Text>
+              </View>
+              <View style={styles.dayChips}>
+                {day.categories.map((c) => (
+                  <Text key={c.category} style={styles.dayChip}>
+                    {c.category} {formatMoney(c.amount)}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          ))
+        )}
+        {days.length >= DAY_LIMIT ? <Text style={styles.offline}>Showing the latest {DAY_LIMIT} days.</Text> : null}
       </ScrollView>
     </View>
   );
@@ -178,6 +231,12 @@ const styles = StyleSheet.create({
   chartCard: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 14, overflow: 'hidden' },
   sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginTop: 4 },
   empty: { color: colors.textSecondary, textAlign: 'center', paddingVertical: 24 },
+  dayCard: { backgroundColor: colors.cardBg, borderRadius: 16, padding: 14, gap: 10 },
+  dayHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  dayDate: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
+  dayTotal: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
+  dayChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  dayChip: { fontSize: 12, color: colors.textSecondary, backgroundColor: colors.screenBg, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, overflow: 'hidden' },
 });
 
 export default function InsightsScreen() {

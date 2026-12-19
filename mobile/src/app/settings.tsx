@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import RoleGuard from '../components/RoleGuard';
+import Button from '../components/Button';
 import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View, Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -184,12 +185,7 @@ function SettingsScreenInner() {
       </View>
 
       <Text style={styles.sectionTitle}>Cloud backup</Text>
-      <Pressable
-        onPress={() => void verifyCloudAndShow()}
-        style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-      >
-        <Text style={styles.secondaryBtnText}>Verify cloud backup</Text>
-      </Pressable>
+      <Button label="Verify cloud backup" variant="outline" onPress={() => void verifyCloudAndShow()} style={styles.ctaSpacing} />
       <Text style={styles.sectionTitle}>Auto-capture PhonePe/UPI payments</Text>
       <Text style={styles.statusText}>
         {notifStatus === 'authorized'
@@ -197,33 +193,17 @@ function SettingsScreenInner() {
           : 'Notification access is off. Enable it so the app can read PhonePe payment notifications and suggest entries for credited/debited amounts.'}
       </Text>
       {notifStatus !== 'authorized' ? (
-        <Pressable
+        <Button
+          label="Enable notification access"
           onPress={() => {
             requestNotificationPermission();
           }}
-          style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
-        >
-          <Text style={styles.primaryText}>Enable notification access</Text>
-        </Pressable>
+          style={styles.ctaSpacing}
+        />
       ) : null}
-      <Pressable
-        onPress={() => router.push('/import-notifications')}
-        style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-      >
-        <Text style={styles.secondaryBtnText}>View captured payments</Text>
-      </Pressable>
-      <Pressable
-        onPress={() => router.push('/capture-debug')}
-        style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-      >
-        <Text style={styles.secondaryBtnText}>Capture debug (Paytm for Business)</Text>
-      </Pressable>
-      <Pressable
-        onPress={() => router.push('/capture-health')}
-        style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-      >
-        <Text style={styles.secondaryBtnText}>Capture health</Text>
-      </Pressable>
+      <Button label="View captured payments" variant="outline" onPress={() => router.push('/import-notifications')} style={styles.ctaSpacing} />
+      <Button label="Capture debug (Paytm for Business)" variant="outline" onPress={() => router.push('/capture-debug')} style={styles.ctaSpacing} />
+      <Button label="Capture health" variant="outline" onPress={() => router.push('/capture-health')} style={styles.ctaSpacing} />
 
       <Text style={styles.sectionTitle}>Reminders</Text>
       <View style={styles.reminderRow}>
@@ -231,14 +211,12 @@ function SettingsScreenInner() {
         <Switch value={reminderEnabled} onValueChange={toggleReminder} />
       </View>
       {reminderEnabled ? (
-        <Pressable
+        <Button
+          label={`Reminder time: ${String(reminderHour).padStart(2, '0')}:${String(reminderMinute).padStart(2, '0')}`}
+          variant="outline"
           onPress={() => setShowTimePicker(true)}
-          style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-        >
-          <Text style={styles.secondaryBtnText}>
-            Reminder time: {String(reminderHour).padStart(2, '0')}:{String(reminderMinute).padStart(2, '0')}
-          </Text>
-        </Pressable>
+          style={styles.ctaSpacing}
+        />
       ) : null}
       {showTimePicker ? (
         <DateTimePicker
@@ -256,8 +234,9 @@ function SettingsScreenInner() {
       {unsyncedCount > 0 ? (
         <Text style={styles.label}>{unsyncedCount} changes not yet saved to the server</Text>
       ) : null}
-      <Pressable
-        accessibilityRole="button"
+      <Button
+        label={syncing ? 'Syncing...' : 'Sync now'}
+        variant="outline"
         disabled={syncing}
         onPress={async () => {
           setSyncing(true);
@@ -265,10 +244,8 @@ function SettingsScreenInner() {
           await refreshSyncInfo();
           setSyncing(false);
         }}
-        style={styles.secondaryBtn}
-      >
-        <Text style={styles.secondaryBtnText}>{syncing ? 'Syncing...' : 'Sync now'}</Text>
-      </Pressable>
+        style={styles.ctaSpacing}
+      />
 
       <Text style={styles.sectionTitle}>Server</Text>
       {__DEV__ ? (
@@ -300,9 +277,7 @@ function SettingsScreenInner() {
       ) : (
         <View>
           <Text style={styles.statusText}>You are not logged in.</Text>
-          <Pressable onPress={() => router.push('/login')} style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}>
-            <Text style={styles.primaryText}>Go to login</Text>
-          </Pressable>
+          <Button label="Go to login" onPress={() => router.push('/login')} style={styles.ctaSpacing} />
         </View>
       )}
       <Text style={styles.sectionTitle}>About</Text>
@@ -347,13 +322,6 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     marginBottom: 8,
   },
-  primaryBtn: {
-    backgroundColor: colors.primaryButton,
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  primaryText: { color: colors.white, fontWeight: '700' },
   dangerBtn: {
     backgroundColor: colors.white,
     borderRadius: 10,
@@ -383,16 +351,7 @@ const styles = StyleSheet.create({
   },
   smallBtnText: { color: colors.primaryButton, fontWeight: '600', fontSize: 13 },
   removeText: { color: colors.expense, fontWeight: '600', fontSize: 13 },
-  secondaryBtn: {
-    backgroundColor: colors.white,
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginTop: 8,
-  },
-  secondaryBtnText: { color: colors.primaryButton, fontWeight: '700' },
+  ctaSpacing: { marginTop: 8 },
 });
 
 /** Compares this phone's totals with the server's and shows Matches or the difference per table. */

@@ -5,7 +5,7 @@ import { badgeText, canOpenRoute, isActiveItem, normalizePath, visibleMenuItems 
 const labels = (role: unknown, opts?: { adminAvailable?: boolean }) => visibleMenuItems(role, opts).map((i) => i.label);
 
 test('menu order is fixed and Daily collection is always last', () => {
-  const all = ['Home', 'Dashboard', 'Categories', 'Import from SMS', 'Profile', 'Settings', 'Daily collection'];
+  const all = ['Home', 'Dashboard', 'Categories', 'Import from message', 'Profile', 'Settings', 'Daily collection'];
   assert.deepEqual(labels('USER'), all);
   assert.equal(labels('USER').at(-1), 'Daily collection');
   assert.equal(visibleMenuItems('USER').at(-1)?.separatorAbove, true);
@@ -25,7 +25,7 @@ test('STAFF sees only Home, Profile and Daily collection (last)', () => {
 test('Admin appears only for SUPER_ADMIN, between Settings and Daily collection, and only once the route exists', () => {
   assert.deepEqual(labels('SUPER_ADMIN', { adminAvailable: false }), labels('USER'));
   assert.deepEqual(labels('SUPER_ADMIN', { adminAvailable: true }), [
-    'Home', 'Dashboard', 'Categories', 'Import from SMS', 'Profile', 'Settings', 'Admin', 'Daily collection',
+    'Home', 'Dashboard', 'Categories', 'Import from message', 'Profile', 'Settings', 'Admin', 'Daily collection',
   ]);
   assert.ok(!labels('USER', { adminAvailable: true }).includes('Admin'));
   assert.ok(!labels('STAFF', { adminAvailable: true }).includes('Admin'));

@@ -12,6 +12,7 @@ import { dayLabel, istDateKey, shiftDay } from '../collectionStats';
 import { formatMoney, monthLabel, shiftMonth } from '../format';
 import type { LedgerTotals } from '../adminTypes';
 import { colors } from '../theme/colors';
+import Chip from '../ui/Chip';
 
 type Mode = 'day' | 'month';
 type Bar = { label: string; value: number };
@@ -79,11 +80,9 @@ export default function AdminSummaryScreen() {
   return (
     <AdminScreen title="Summary">
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.toggle}>
+        <View style={styles.chipRow}>
           {(['day', 'month'] as Mode[]).map((m) => (
-            <PressableScale key={m} accessibilityRole="button" accessibilityState={{ selected: mode === m }} onPress={() => setMode(m)} style={[styles.toggleBtn, mode === m && styles.toggleOn]}>
-              <Text style={[styles.toggleText, mode === m && styles.toggleTextOn]}>{m === 'day' ? 'Daily' : 'Monthly'}</Text>
-            </PressableScale>
+            <Chip key={m} label={m === 'day' ? 'Daily' : 'Monthly'} selected={mode === m} onPress={() => setMode(m)} />
           ))}
         </View>
 
@@ -177,21 +176,17 @@ function Mini({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12, paddingBottom: 40 },
-  toggle: { flexDirection: 'row', backgroundColor: colors.primaryPale, borderRadius: 24, padding: 4 },
-  toggleBtn: { flex: 1, minHeight: 44, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  toggleOn: { backgroundColor: colors.primaryButton },
-  toggleText: { color: colors.primaryDark, fontWeight: '600' },
-  toggleTextOn: { color: colors.white },
+  chipRow: { flexDirection: 'row', gap: 8 },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   navTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
-  hero: { backgroundColor: colors.cardDark, borderRadius: 20, padding: 16, gap: 8 },
-  heroLabel: { fontSize: 12, color: colors.textOnDarkMuted },
-  heroValue: { fontSize: 32, fontWeight: '800', color: colors.textOnDark },
+  hero: { backgroundColor: colors.card, borderRadius: 20, padding: 16, gap: 8 },
+  heroLabel: { fontSize: 12, color: colors.textSecondary },
+  heroValue: { fontSize: 32, fontWeight: '800', color: colors.textPrimary },
   heroRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  mini: { flex: 1, backgroundColor: colors.cardDarkSoft, borderRadius: 12, padding: 8 },
-  miniLabel: { fontSize: 10, color: colors.textOnDarkMuted },
-  miniValue: { fontSize: 13, fontWeight: '700', color: colors.textOnDark, marginTop: 2 },
+  mini: { flex: 1, backgroundColor: colors.background, borderRadius: 12, padding: 8 },
+  miniLabel: { fontSize: 10, color: colors.textSecondary },
+  miniValue: { fontSize: 13, fontWeight: '700', color: colors.textPrimary, marginTop: 2 },
   card: { backgroundColor: colors.card, borderRadius: 16, padding: 14, gap: 8 },
   cardTitle: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 130 },

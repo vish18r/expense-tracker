@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import CategoryGlyph from '../../ui/CategoryGlyph';
+import { categoryStyle } from '../../categoryStyle';
 import { formatMoney } from '../../format';
 import { colors } from '../../theme/colors';
 import PressableScale from '../../ui/PressableScale';
@@ -15,6 +16,7 @@ export default function CategoryBar({ category, amount, percent, index, onPress 
     w.value = withDelay(reduce ? 0 : index * 60, withTiming(amount > 0 ? Math.min(Math.max(percent, 2), 100) : 0, { duration: reduce ? 0 : 600 }));
   }, [percent, amount, index, reduce, w]);
   const fill = useAnimatedStyle(() => ({ width: `${w.value}%` }));
+  const catStyle = categoryStyle(category);
 
   return (
     <PressableScale
@@ -23,8 +25,8 @@ export default function CategoryBar({ category, amount, percent, index, onPress 
       accessibilityLabel={`${category}, ${formatMoney(amount)}, ${Math.round(percent)} percent. Show transactions`}
       style={styles.card}
     >
-      <View style={styles.iconWrap}>
-        <CategoryGlyph name={category} size={22} />
+      <View style={[styles.iconWrap, { backgroundColor: catStyle.color }]}>
+        <CategoryGlyph name={category} size={22} color={catStyle.onColor} />
       </View>
       <View style={styles.body}>
         <View style={styles.top}>
@@ -32,7 +34,7 @@ export default function CategoryBar({ category, amount, percent, index, onPress 
           <Text style={styles.amount}>{formatMoney(amount)}</Text>
         </View>
         <View style={styles.track}>
-          <Animated.View style={[styles.fill, fill]} />
+          <Animated.View style={[styles.fill, fill, { backgroundColor: catStyle.color }]} />
         </View>
         <Text style={styles.percent}>{Math.round(percent)}%</Text>
       </View>

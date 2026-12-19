@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import Button from '../components/Button';
 import { countLocalTransactions, getLastSyncedAt } from '../db';
 import { syncNow } from '../sync';
 import { getSyncSnapshot } from '../syncStatus';
-import { colors } from '../theme/colors';
+import { colors } from '../theme';
 
 export default function RestoreScreen() {
   const [count, setCount] = useState(0);
@@ -45,12 +46,8 @@ export default function RestoreScreen() {
       {error ? (
         <View style={styles.box}>
           <Text style={styles.error}>{error}</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.replace('/restore')} style={styles.button}>
-            <Text style={styles.buttonText}>Try again</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => router.replace('/home')} style={styles.later}>
-            <Text style={styles.laterText}>Continue without restoring</Text>
-          </Pressable>
+          <Button label="Try again" onPress={() => router.replace('/restore')} variant="solid" />
+          <Button label="Continue without restoring" onPress={() => router.replace('/home')} variant="ghost" />
         </View>
       ) : null}
     </View>
@@ -63,8 +60,4 @@ const styles = StyleSheet.create({
   count: { fontSize: 14, color: colors.textSecondary },
   box: { alignSelf: 'stretch', gap: 10, marginTop: 16 },
   error: { color: colors.expenseRed, textAlign: 'center', fontSize: 14 },
-  button: { minHeight: 48, borderRadius: 24, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { color: colors.white, fontWeight: '700' },
-  later: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  laterText: { color: colors.textSecondary },
 });

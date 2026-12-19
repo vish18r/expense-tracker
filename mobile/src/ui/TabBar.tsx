@@ -55,7 +55,7 @@ export default function TabBar({ state }: BottomTabBarProps) {
                 }}
               >
                 <View style={styles.addBtn}>
-                  <Ionicons name="add" size={26} color={colors.inkText} />
+                  <Ionicons name="add" size={26} color={colors.white} />
                 </View>
               </PressableScale>
             );
@@ -74,7 +74,7 @@ export default function TabBar({ state }: BottomTabBarProps) {
                 if (!focused) router.navigate(('/' + slot) as '/home');
               }}
             >
-              <Ionicons name={focused ? meta.on : meta.off} size={22} color={focused ? colors.inkText : colors.inkMuted} />
+              <Ionicons name={focused ? meta.on : meta.off} size={22} color={focused ? colors.primary : colors.textSecondary} />
             </Pressable>
           );
         })}
@@ -107,7 +107,9 @@ const styles = StyleSheet.create({
     width: SLOT * 4,
     height: BAR_H,
     borderRadius: BAR_H / 2,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
     elevation: 10,
@@ -124,16 +126,18 @@ const styles = StyleSheet.create({
     width: CIRCLE,
     height: CIRCLE,
     borderRadius: CIRCLE / 2,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryPale,
   },
-  addBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.inkMuted },
+  addBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
   fab: {
     position: 'absolute',
     right: 12,
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 12,

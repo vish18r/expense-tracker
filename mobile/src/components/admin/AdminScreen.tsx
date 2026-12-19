@@ -5,7 +5,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWhoAmI } from '../../useRole';
 import { colors } from '../../theme/colors';
-import HeaderGradient from '../../ui/HeaderGradient';
 import PressableScale from '../../ui/PressableScale';
 import { clearToken } from '../../api/client';
 
@@ -23,7 +22,6 @@ export default function AdminScreen({ title, children, right, backTo = '/admin' 
 
   return (
     <View style={styles.screen}>
-      <HeaderGradient height={200} />
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <PressableScale
           accessibilityRole="button"

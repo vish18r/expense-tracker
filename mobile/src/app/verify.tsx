@@ -1,10 +1,10 @@
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import PrimaryButton from '../components/PrimaryButton';
+import Button from '../components/Button';
 import AuthHeaderBand from '../components/AuthHeaderBand';
 import { verifyEmail } from '../api/client';
-import { colors } from '../theme/colors';
+import { colors } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
 
 const CODE_LENGTH = 6;
@@ -110,7 +110,7 @@ export default function VerifyScreen() {
         ))}
       </View>
 
-      <PrimaryButton label="Verify" onPress={handleVerify} loading={verifying} variant="solid" />
+      <Button label="Verify" onPress={handleVerify} loading={verifying} variant="solid" />
 
       <View style={styles.resendRow}>
         {secondsLeft > 0 ? (

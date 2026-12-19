@@ -15,7 +15,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clearToken } from '../api/client';
 import { dayRange, istDateKey, summarizeDay } from '../collectionStats';
-import { listCollectionBetween } from '../db';
+import { getSyncMeta, listCollectionBetween, setSyncMeta } from '../db';
 import { badgeText, isActiveItem, roleLabel, visibleMenuItems, type MenuItem } from '../menuItems';
 import { colors } from '../theme/colors';
 import { clearWhoAmI, refreshWhoAmI, useWhoAmI } from '../useRole';
@@ -48,6 +48,7 @@ export default function SideMenu({ visible, onClose }: Props) {
   const panelWidth = Math.round(width * 0.8);
   const progress = useSharedValue(0);
   const [mounted, setMounted] = useState(visible);
+  // Payments that arrived since Daily collection was last opened. Reset to zero when it is opened.
   const [todayCount, setTodayCount] = useState(0);
   const items = useMemo(() => visibleMenuItems(who.role), [who.role]);
   const version = Constants.expoConfig?.version ?? '1.0.0';
@@ -59,10 +60,16 @@ export default function SideMenu({ visible, onClose }: Props) {
       setMounted(true);
       progress.value = withTiming(1, { duration: reduce ? 0 : DURATION.screen });
       refreshWhoAmI();
-      const { start, end } = dayRange(istDateKey(Date.now()));
-      listCollectionBetween(start, end)
-        .then((rows) => setTodayCount(summarizeDay(rows).count))
-        .catch(() => setTodayCount(0));
+      void (async () => {
+        let seenAt = Number(await getSyncMeta('collection_seen_at'));
+        if (!Number.isFinite(seenAt) || seenAt <= 0) {
+          // First run on this phone: nothing is new yet.
+          seenAt = Date.now();
+          await setSyncMeta('collection_seen_at', String(seenAt));
+        }
+        const rows = await listCollectionBetween(seenAt, Date.now() + 1);
+        setTodayCount(summarizeDay(rows).count);
+      })().catch(() => setTodayCount(0));
     } else if (mounted) {
       if (reduce) {
         progress.value = 0;
@@ -151,7 +158,7 @@ export default function SideMenu({ visible, onClose }: Props) {
                   {item.separatorAbove ? <View style={styles.separator} /> : null}
                   <PressableScale
                     accessibilityRole="menuitem"
-                    accessibilityLabel={badge ? `${item.label}, ${badge} payments today` : item.label}
+                    accessibilityLabel={badge ? `${item.label}, ${badge} new payments` : item.label}
                     accessibilityState={{ selected: active }}
                     onPress={() => go(item)}
                     style={[styles.item, active && styles.itemActive]}

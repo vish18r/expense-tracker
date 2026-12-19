@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { categoryGlyphName } from '../categoryIcons';
+import { categoryStyle } from '../categoryStyle';
 import { getPickedCategoryIcon } from '../categoryIconStore';
-import { colors } from '../theme/colors';
 
-/** Monochrome category icon, blue by default. Uses the user's pick when there is one, else a suggestion from the name. */
-export default function CategoryGlyph({ name, size = 20, color = colors.primary }: { name: string; size?: number; color?: string }) {
-  return <Ionicons name={categoryGlyphName(name, getPickedCategoryIcon(name))} size={size} color={color} accessible={false} />;
+/** Category icon in the category's own colour. Uses the user's pick when there is one, else a suggestion from the name. */
+export default function CategoryGlyph({ name, size = 20, color }: { name: string; size?: number; color?: string }) {
+  const style = categoryStyle(name, getPickedCategoryIcon(name));
+  return <Ionicons name={style.icon} size={size} color={color ?? style.color} accessible={false} />;
 }

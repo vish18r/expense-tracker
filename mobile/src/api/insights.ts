@@ -53,6 +53,80 @@ export async function localInsights(type: InsightType, range: InsightRange): Pro
   return { series, total, categories, source: 'local' };
 }
 
+export type DayBreakdown = {
+  /** YYYY-MM-DD */
+  date: string;
+  total: number;
+  /** Largest first. */
+  categories: { category: string; amount: number }[];
+};
+
+/** Days in the range that have activity, newest first, each with its category split. From the phone's own data. */
+export async function dailyBreakdown(type: InsightType, range: InsightRange): Promise<DayBreakdown[]> {
+  const txType = type === 'EXPENSE' ? 'expense' : 'income';
+  const rows = await transactionsBetween(rangeStartISO(range) ?? '1900-01-01', todayISO(), txType);
+  const byDay = new Map<string, Map<string, number>>();
+  for (const r of rows) {
+    const cats = byDay.get(r.date) ?? new Map<string, number>();
+    cats.set(r.category, (cats.get(r.category) ?? 0) + r.amount);
+    byDay.set(r.date, cats);
+  }
+  return [...byDay.entries()]
+    .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+    .map(([date, cats]) => {
+      const categories = [...cats.entries()]
+        .map(([category, amount]) => ({ category, amount }))
+        .sort((a, b) => b.amount - a.amount);
+      return { date, total: categories.reduce((s, c) => s + c.amount, 0), categories };
+    });
+}
+
+/** Days from a YYYY-MM-DD to another, inclusive of both ends' difference (to - from). */
+function dayDiff(fromISO: string, toISO: string): number {
+  const [fy, fm, fd] = fromISO.split('-').map(Number);
+  const [ty, tm, td] = toISO.split('-').map(Number);
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86400000);
+}
+
+function shiftISO(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + days));
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Category totals for this period next to the previous period of the same length, from the phone's data.
+ * Top 5 categories by the larger of the two, the rest as "Other". Empty for ALL (no fixed start).
+ */
+export async function categoryComparison(
+  type: InsightType,
+  range: InsightRange,
+): Promise<{ label: string; current: number; previous: number }[]> {
+  const start = rangeStartISO(range);
+  if (!start) return [];
+  const today = todayISO();
+  const days = dayDiff(start, today) + 1;
+  const prevStart = shiftISO(start, -days);
+  const prevEnd = shiftISO(start, -1);
+  const txType = type === 'EXPENSE' ? 'expense' : 'income';
+  const [now, before] = await Promise.all([
+    transactionsBetween(start, today, txType),
+    transactionsBetween(prevStart, prevEnd, txType),
+  ]);
+  const cur = new Map<string, number>();
+  const prev = new Map<string, number>();
+  for (const r of now) cur.set(r.category, (cur.get(r.category) ?? 0) + r.amount);
+  for (const r of before) prev.set(r.category, (prev.get(r.category) ?? 0) + r.amount);
+  const names = new Set([...cur.keys(), ...prev.keys()]);
+  const rows = [...names]
+    .map((label) => ({ label, current: cur.get(label) ?? 0, previous: prev.get(label) ?? 0 }))
+    .sort((a, b) => Math.max(b.current, b.previous) - Math.max(a.current, a.previous));
+  const top = rows.slice(0, 5);
+  const rest = rows.slice(5).reduce((acc, r) => ({ current: acc.current + r.current, previous: acc.previous + r.previous }), { current: 0, previous: 0 });
+  if (rest.current > 0 || rest.previous > 0) top.push({ label: 'Other', ...rest });
+  return top;
+}
+
 export type CategoryBudget = { spent: number; remaining: number; monthlyLimit: number; percentUsed: number };
 
 /** Budget status for one category this month, or null when there is no budget / the request fails. */
