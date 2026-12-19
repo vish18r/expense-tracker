@@ -1,11 +1,13 @@
+import { AI_NAME } from '../brand';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 type BottomTabBarProps = { state: { index: number; routes: { name: string }[] } };
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../theme/colors';
 import { CoinMark } from './Logo';
 import PressableScale from './PressableScale';
 import { DURATION, haptic } from './motion';
@@ -25,6 +27,8 @@ const ICONS: Record<string, { on: keyof typeof Ionicons.glyphMap; off: keyof typ
 export const TAB_BAR_HEIGHT = BAR_H;
 
 export default function TabBar({ state }: BottomTabBarProps) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
   const activeName = state.routes[state.index]?.name;
@@ -55,7 +59,7 @@ export default function TabBar({ state }: BottomTabBarProps) {
                 }}
               >
                 <View style={styles.addBtn}>
-                  <Ionicons name="add" size={26} color={colors.white} />
+                  <Ionicons name="add" size={26} color={colors.onPrimary} />
                 </View>
               </PressableScale>
             );
@@ -85,11 +89,12 @@ export default function TabBar({ state }: BottomTabBarProps) {
 
 /** Floating AI button, sits bottom-right above the tab bar. */
 export function AiFab() {
+  const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel="Open AI assistant"
+      accessibilityLabel={`Open ${AI_NAME}`}
       onPress={() => {
         haptic.light();
         router.push('/ai-chat');
@@ -101,7 +106,7 @@ export function AiFab() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
   bar: {
     width: SLOT * 4,

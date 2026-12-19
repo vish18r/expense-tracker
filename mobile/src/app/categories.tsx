@@ -31,12 +31,14 @@ import CategoryGlyph from '../ui/CategoryGlyph';
 import Button from '../components/Button';
 import Chip from '../ui/Chip';
 import { categoryStyle } from '../categoryStyle';
-import { colors } from '../theme';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 
 type Section = { title: string; type: TxType; data: Category[] };
 
 /** Horizontal strip of icons. `selected` is the icon in use; the suggestion is shown until the user picks one. */
 function IconPicker({ name, selected, onPick }: { name: string; selected: GlyphName; onPick: (g: GlyphName) => void }) {
+  const styles = useStyles(makeStyles);
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.picker}>
       {CATEGORY_ICON_CHOICES.map((c) => {
@@ -60,6 +62,8 @@ function IconPicker({ name, selected, onPick }: { name: string; selected: GlyphN
 }
 
 function CategoriesScreenInner() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [sections, setSections] = useState<Section[]>([]);
   const [name, setName] = useState('');
   const [newType, setNewType] = useState<TxType>('expense');
@@ -227,7 +231,7 @@ function CategoriesScreenInner() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   addBox: { gap: 8, padding: 16 },
   addRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
@@ -240,13 +244,13 @@ const styles = StyleSheet.create({
     marginRight: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
   },
   input: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
@@ -255,15 +259,15 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.textPrimary,
   },
-  modalInput: { backgroundColor: colors.white, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, minHeight: 48, fontSize: 15, color: colors.textPrimary },
+  modalInput: { backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, minHeight: 48, fontSize: 15, color: colors.textPrimary },
   addBtn: { width: undefined, height: 44, paddingHorizontal: 14 },
   sectionTitle: { fontWeight: '700', color: colors.textSecondary, marginTop: 16, marginBottom: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.white, borderRadius: 10, paddingLeft: 12, paddingRight: 4, minHeight: 52, marginBottom: 6 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.card, borderRadius: 10, paddingLeft: 12, paddingRight: 4, minHeight: 52, marginBottom: 6 },
   rowText: { flex: 1, fontSize: 15, color: colors.textPrimary },
   rowActions: { flexDirection: 'row' },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  modal: { width: '100%', backgroundColor: colors.white, borderRadius: 20, padding: 20 },
+  modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, padding: 20 },
   modalTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: 12 },
   modalHint: { fontSize: 12, color: colors.textSecondary, marginTop: 8 },
   error: { color: colors.expense, fontSize: 13, marginTop: 6 },

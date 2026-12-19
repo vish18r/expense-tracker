@@ -12,13 +12,16 @@ import { canReverse, entryTotals, eventLabel, formatDateTimeIST, isDateKey, LEDG
 import { istDateKey, shiftDay } from '../collectionStats';
 import { formatMoney } from '../format';
 import type { AdminUser, LedgerEntry } from '../adminTypes';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import Button from '../components/Button';
 import Chip from '../ui/Chip';
 
 type Applied = { from: string; to: string; user: string | null; eventType: string | null };
 
 const Row = memo(function Row({ item, onReverse }: { item: LedgerEntry; onReverse: (e: LedgerEntry) => void }) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const isReversal = item.eventType === 'REVERSAL';
   return (
     <View style={styles.row}>
@@ -56,6 +59,8 @@ const Row = memo(function Row({ item, onReverse }: { item: LedgerEntry; onRevers
 });
 
 export default function AdminLedgerScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const today = istDateKey(Date.now());
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
@@ -189,6 +194,8 @@ export default function AdminLedgerScreen() {
 }
 
 function ReverseDialog({ entry, onClose, onDone }: { entry: LedgerEntry; onClose: () => void; onDone: () => void }) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -225,7 +232,7 @@ function ReverseDialog({ entry, onClose, onDone }: { entry: LedgerEntry; onClose
               <Text style={styles.cancelText}>Cancel</Text>
             </PressableScale>
             <PressableScale accessibilityRole="button" accessibilityState={{ disabled: !ok || busy }} onPress={ok && !busy ? submit : undefined} style={[styles.confirmBtn, (!ok || busy) && styles.applyOff]}>
-              {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.confirmText}>Reverse</Text>}
+              {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.confirmText}>Reverse</Text>}
             </PressableScale>
           </View>
         </View>
@@ -235,6 +242,7 @@ function ReverseDialog({ entry, onClose, onDone }: { entry: LedgerEntry; onClose
 }
 
 function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.stat}>
       <Text style={styles.statLabel}>{label}</Text>
@@ -245,7 +253,7 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   list: { padding: 16, gap: 10, paddingBottom: 40 },
   card: { backgroundColor: colors.card, borderRadius: 16, padding: 12, gap: 10 },
   dateRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
@@ -284,6 +292,6 @@ const styles = StyleSheet.create({
   cancelBtn: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   cancelText: { color: colors.textSecondary, fontWeight: '600' },
   confirmBtn: { minHeight: 44, paddingHorizontal: 22, borderRadius: 22, backgroundColor: colors.expense, alignItems: 'center', justifyContent: 'center' },
-  confirmText: { color: colors.white, fontWeight: '700' },
+  confirmText: { color: colors.onPrimary, fontWeight: '700' },
   error: { fontSize: 13, color: colors.expense },
 });

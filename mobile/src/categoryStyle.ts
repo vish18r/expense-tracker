@@ -1,6 +1,6 @@
 // Category colours and icons. Hex values are allowed only here and in src/theme.ts.
 import { categoryGlyphName, type GlyphName } from './categoryIcons';
-import { colors } from './theme';
+import { lightPalette as colors } from './theme';
 
 export type CategoryStyle = {
   icon: GlyphName;

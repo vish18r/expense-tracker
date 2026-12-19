@@ -4,7 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import Button from '../components/Button';
 import AuthHeaderBand from '../components/AuthHeaderBand';
 import { verifyEmail } from '../api/client';
-import { colors } from '../theme';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
 
 const CODE_LENGTH = 6;
@@ -12,6 +13,7 @@ const RESEND_SECONDS = 60;
 
 /** Reached only as a fallback when the signup form is submitted without using the Verify popup first. */
 export default function VerifyScreen() {
+  const styles = useStyles(makeStyles);
   const { email } = useLocalSearchParams<{ email: string }>();
   const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(''));
   const [verifying, setVerifying] = useState(false);
@@ -128,7 +130,7 @@ export default function VerifyScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   body: { padding: 20, paddingTop: 28 },
   title: { fontSize: 24, color: colors.navy, textAlign: 'center', marginBottom: 8 },

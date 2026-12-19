@@ -7,7 +7,8 @@ import Button from '../components/Button';
 import PasswordField from '../components/PasswordField';
 import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
-import { colors } from '../theme';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import { canDeleteAccount, runAccountDeletion } from '../accountDeletion';
 import { realDeleteFlowDeps } from '../accountWipe';
 import { fetchBackupJson } from '../api/account';
@@ -23,6 +24,8 @@ const WILL_BE_DELETED = [
 const BACKUP_FILE = () => `${FileSystem.cacheDirectory}expense-tracker-backup.json`;
 
 export default function DeleteAccountScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [backingUp, setBackingUp] = useState(false);
@@ -120,14 +123,14 @@ export default function DeleteAccountScreen() {
           disabled={!enabled}
           style={[styles.deleteBtn, !enabled && styles.deleteBtnDisabled]}
         >
-          {busy ? <ActivityIndicator color={colors.white} /> : <Text style={styles.deleteText}>Delete my account permanently</Text>}
+          {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.deleteText}>Delete my account permanently</Text>}
         </PressableScale>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16, gap: 12, paddingBottom: 40 },
   warning: { backgroundColor: colors.expensePale, borderRadius: 14, padding: 14, gap: 6 },
@@ -154,5 +157,5 @@ const styles = StyleSheet.create({
   retryText: { color: colors.expense, fontWeight: '700' },
   deleteBtn: { minHeight: 52, borderRadius: 12, backgroundColor: colors.expense, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   deleteBtnDisabled: { opacity: 0.4 },
-  deleteText: { color: colors.white, fontWeight: '700', fontSize: 16 },
+  deleteText: { color: colors.onPrimary, fontWeight: '700', fontSize: 16 },
 });

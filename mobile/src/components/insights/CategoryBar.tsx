@@ -4,13 +4,15 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
 import CategoryGlyph from '../../ui/CategoryGlyph';
 import { categoryStyle } from '../../categoryStyle';
 import { formatMoney } from '../../format';
-import { colors } from '../../theme/colors';
+import { useStyles } from '../../themeMode';
+import type { Palette } from '../../theme';
 import PressableScale from '../../ui/PressableScale';
 
 type Props = { category: string; amount: number; percent: number; index: number; onPress: () => void };
 
 export default function CategoryBar({ category, amount, percent, index, onPress }: Props) {
   const reduce = useReducedMotion();
+  const styles = useStyles(makeStyles);
   const w = useSharedValue(0);
   useEffect(() => {
     w.value = withDelay(reduce ? 0 : index * 60, withTiming(amount > 0 ? Math.min(Math.max(percent, 2), 100) : 0, { duration: reduce ? 0 : 600 }));
@@ -42,7 +44,7 @@ export default function CategoryBar({ category, amount, percent, index, onPress 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.cardBg, borderRadius: 16, padding: 12, marginBottom: 10, minHeight: 64 },
   iconWrap: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.trackBg, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   icon: { fontSize: 20 },

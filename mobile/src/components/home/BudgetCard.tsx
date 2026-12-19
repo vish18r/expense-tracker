@@ -2,14 +2,17 @@ import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import PressableScale from '../../ui/PressableScale';
 import { formatMoney } from '../../format';
-import { colors } from '../../theme/colors';
+import { useStyles, useTheme } from '../../themeMode';
+import type { Palette } from '../../theme';
 import type { BudgetStatus } from '../../api/budgets';
 
 
 export default function BudgetCard({ budget }: { budget: BudgetStatus }) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const pct = Math.min(100, Math.max(0, budget.percentUsed));
   const bad = budget.atRisk || budget.percentUsed >= 100;
-  const tint = bad ? colors.expenseRed : colors.primary;
+  const tint = bad ? colors.expense : colors.primary;
   return (
     <PressableScale accessibilityRole="button" onPress={() => router.push('/budget-planner')} style={styles.card} accessibilityLabel={`${budget.category} budget ${Math.round(budget.percentUsed)} percent used. Open budget planner`}>
       <View style={styles.top}>
@@ -27,7 +30,7 @@ export default function BudgetCard({ budget }: { budget: BudgetStatus }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   card: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 16, marginTop: 14 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },

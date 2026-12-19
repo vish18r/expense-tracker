@@ -5,9 +5,12 @@ import Button from '../components/Button';
 import { countLocalTransactions, getLastSyncedAt } from '../db';
 import { syncNow } from '../sync';
 import { getSyncSnapshot } from '../syncStatus';
-import { colors } from '../theme';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 
 export default function RestoreScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [count, setCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,7 +57,7 @@ export default function RestoreScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
   title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary, marginTop: 16 },
   count: { fontSize: 14, color: colors.textSecondary },

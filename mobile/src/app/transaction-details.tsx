@@ -17,7 +17,8 @@ import { openRename, usePayeeNames } from '../payeeStore';
 import { displayNameFor } from '../utils/payee';
 import { formatMoney, monthLabel } from '../format';
 import CategoryGlyph from '../ui/CategoryGlyph';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import { formatDayLabel } from '../utils/groupByDay';
 import PressableScale from '../ui/PressableScale';
 import Stagger from '../ui/Stagger';
@@ -26,6 +27,8 @@ import { haptic } from '../ui/motion';
 const reference = (id: number) => `#TX-${String(id).padStart(6, '0')}`;
 
 export default function TransactionDetailsScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id: string }>();
   const transactionId = Number(id);
   const [transaction, setTransaction] = useState<Transaction | null>(null);
@@ -196,6 +199,7 @@ export default function TransactionDetailsScreen() {
 }
 
 function DetailRow({ label, value, last }: { label: string; value: string; last?: boolean }) {
+  const styles = useStyles(makeStyles);
   return (
     <View style={[styles.detailRow, last && styles.detailRowLast]}>
       <Text style={styles.detailLabel}>{label}</Text>
@@ -204,7 +208,7 @@ function DetailRow({ label, value, last }: { label: string; value: string; last?
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   heroBand: { paddingTop: 52, paddingBottom: 26, paddingHorizontal: 20, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

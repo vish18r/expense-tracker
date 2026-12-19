@@ -6,11 +6,14 @@ import { listCollectionBetween } from '../../db';
 import { formatMoney } from '../../format';
 import { dayRange, istDateKey, summarizeDay } from '../../collectionStats';
 import { subscribeCollectionChanged } from '../../collectionEvents';
-import { colors } from '../../theme/colors';
+import { useStyles, useTheme } from '../../themeMode';
+import type { Palette } from '../../theme';
 import PressableScale from '../../ui/PressableScale';
 
 /** Home card: today's shop collection (from Paytm for Business and cash sales), separate from personal money. */
 export default function CollectionCard() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [today, setToday] = useState({ total: 0, count: 0 });
 
   const load = useCallback(() => {
@@ -50,7 +53,7 @@ export default function CollectionCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',

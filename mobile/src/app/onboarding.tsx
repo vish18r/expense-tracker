@@ -4,7 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { colors } from '../theme';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
 import Button from '../components/Button';
 import { markOnboardingSeen } from '../onboarding';
@@ -16,12 +17,14 @@ import { haptic } from '../ui/motion';
 type Slide = { key: string; icon: keyof typeof Ionicons.glyphMap; title: string; text: string };
 
 const SLIDES: Slide[] = [
-  { key: 'track', icon: 'receipt-outline', title: 'Track spending', text: 'Add an expense in seconds, import from SMS, and see where every rupee goes.' },
+  { key: 'track', icon: 'receipt-outline', title: 'Track spending', text: 'Add an expense in seconds, import from messages, and see where every rupee goes.' },
   { key: 'plan', icon: 'wallet-outline', title: 'Plan budgets', text: 'Set a monthly limit for each category and get a heads-up before you overspend.' },
   { key: 'goals', icon: 'trending-up-outline', title: 'Reach savings goals', text: 'Watch your savings grow with clear insights and friendly nudges along the way.' },
 ];
 
 function Dot({ index, scrollX, width }: { index: number; scrollX: { value: number }; width: number }) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const reduce = useReducedMotion();
   const style = useAnimatedStyle(() => {
     const active = Math.abs(scrollX.value / width - index) < 0.5;
@@ -34,6 +37,8 @@ function Dot({ index, scrollX, width }: { index: number; scrollX: { value: numbe
 }
 
 export default function OnboardingScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const { width } = useWindowDimensions();
   const { deleted } = useLocalSearchParams<{ deleted?: string }>();
   const [bannerVisible, setBannerVisible] = useState(deleted === '1');
@@ -126,7 +131,7 @@ export default function OnboardingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   deletedBanner: { marginHorizontal: 16, marginTop: 8, minHeight: 44, borderRadius: 12, backgroundColor: colors.incomePale, paddingHorizontal: 14, justifyContent: 'center' },
   deletedBannerText: { color: colors.textPrimary, fontSize: 14, fontWeight: '600' },
   screen: { flex: 1, backgroundColor: colors.background },

@@ -5,9 +5,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { isLoggedIn, quickParseOnServer } from '../api/client';
 import { parseQuickEntry } from '../quickEntry';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 
 export default function QuickEntryBar() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -94,17 +97,17 @@ export default function QuickEntryBar() {
         disabled={!text.trim() || submitting}
         style={[styles.addButton, (!text.trim() || submitting) && styles.addButtonDisabled]}
       >
-        {submitting ? <ActivityIndicator size="small" color={colors.white} /> : <Text style={styles.addButtonText}>Add</Text>}
+        {submitting ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <Text style={styles.addButtonText}>Add</Text>}
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
@@ -121,5 +124,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   addButtonDisabled: { backgroundColor: colors.disabled },
-  addButtonText: { color: colors.white, fontWeight: '700', fontSize: 13 },
+  addButtonText: { color: colors.onPrimary, fontWeight: '700', fontSize: 13 },
 });

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { closeRename, refreshPayeeNames, savePayeeRename, usePayeeNames, useRenameTarget } from '../payeeStore';
-import { colors } from '../theme/colors';
 import { displayNameFor } from '../utils/payee';
+import { useStyles } from '../themeMode';
+import type { Palette } from '../theme';
 
 /** Mounted once (tabs layout). Opened by long-pressing a payee name in any list. */
 export default function RenamePayeeHost() {
+  const styles = useStyles(makeStyles);
   const raw = useRenameTarget();
   const names = usePayeeNames();
   const [value, setValue] = useState('');
@@ -55,9 +57,9 @@ export default function RenamePayeeHost() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 24 },
-  card: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 20 },
+  card: { backgroundColor: colors.card, borderRadius: 20, padding: 20 },
   title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
   sub: { fontSize: 12, color: colors.textSecondary, marginTop: 4, marginBottom: 12 },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 14, minHeight: 48, fontSize: 16, color: colors.textPrimary },
@@ -65,5 +67,5 @@ const styles = StyleSheet.create({
   btn: { minHeight: 44, minWidth: 80, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   cancel: { color: colors.textSecondary, fontWeight: '600' },
   save: { backgroundColor: colors.primary },
-  saveText: { color: colors.white, fontWeight: '700' },
+  saveText: { color: colors.onPrimary, fontWeight: '700' },
 });

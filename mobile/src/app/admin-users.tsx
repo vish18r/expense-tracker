@@ -13,7 +13,8 @@ import { failureText } from '../api/authedRequest';
 import { validatePasswordRules } from '../passwordRules';
 import { roleLabel } from '../menuItems';
 import type { AdminUser } from '../adminTypes';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import Button from '../components/Button';
 
 type Dialog = { kind: 'add' } | { kind: 'reset'; user: AdminUser } | { kind: 'delete'; user: AdminUser } | null;
@@ -29,6 +30,7 @@ const UserRow = memo(function UserRow({
   onReset: (u: AdminUser) => void;
   onDelete: (u: AdminUser) => void;
 }) {
+  const styles = useStyles(makeStyles);
   const isAdmin = user.role === 'SUPER_ADMIN';
   const locked = user.lockedUntil && Date.parse(user.lockedUntil) > Date.now();
   return (
@@ -62,6 +64,8 @@ const UserRow = memo(function UserRow({
 });
 
 function ActionButton({ label, onPress, danger }: { label: string; onPress: () => void; danger?: boolean }) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   return (
     <PressableScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.action, danger && styles.actionDanger]}>
       <Text style={[styles.actionText, danger && { color: colors.expense }]}>{label}</Text>
@@ -70,6 +74,8 @@ function ActionButton({ label, onPress, danger }: { label: string; onPress: () =
 }
 
 function FormModal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -90,10 +96,13 @@ function FormModal({ title, onClose, children }: { title: string; onClose: () =>
 }
 
 function SubmitButton({ label, onPress, disabled, busy, danger }: { label: string; onPress: () => void; disabled: boolean; busy: boolean; danger?: boolean }) {
+  const styles = useStyles(makeStyles);
   return <Button label={label} onPress={onPress} disabled={disabled} loading={busy} style={danger ? styles.submitDanger : undefined} />;
 }
 
 export default function AdminUsersScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [page, setPage] = useState(0);
   const [hasNext, setHasNext] = useState(false);
@@ -151,7 +160,7 @@ export default function AdminUsersScreen() {
       title="Users"
       right={
         <PressableScale accessibilityRole="button" accessibilityLabel="Add staff user" onPress={() => setDialog({ kind: 'add' })} style={styles.addBtn}>
-          <Ionicons name="person-add-outline" size={20} color={colors.white} />
+          <Ionicons name="person-add-outline" size={20} color={colors.onPrimary} />
         </PressableScale>
       }
     >
@@ -181,6 +190,7 @@ export default function AdminUsersScreen() {
 }
 
 function AddStaffDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const styles = useStyles(makeStyles);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -219,6 +229,7 @@ function AddStaffDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
 }
 
 function ResetDialog({ user, onClose }: { user: AdminUser; onClose: () => void }) {
+  const styles = useStyles(makeStyles);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -250,6 +261,7 @@ function ResetDialog({ user, onClose }: { user: AdminUser; onClose: () => void }
 }
 
 function DeleteDialog({ user, onClose, onDone }: { user: AdminUser; onClose: () => void; onDone: () => void }) {
+  const styles = useStyles(makeStyles);
   const [reason, setReason] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -283,7 +295,7 @@ function DeleteDialog({ user, onClose, onDone }: { user: AdminUser; onClose: () 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   list: { padding: 16, gap: 10, paddingBottom: 40 },
   row: { backgroundColor: colors.card, borderRadius: 14, padding: 12, gap: 6 },
   rowDisabled: { opacity: 0.7 },

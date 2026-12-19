@@ -7,7 +7,8 @@ import PasswordField from '../components/PasswordField';
 import PhoneField from '../components/PhoneField';
 import Button from '../components/Button';
 import { confirmEmailVerificationCode, register, sendEmailVerificationCode } from '../api/client';
-import { colors } from '../theme';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
 import {
   validateConfirmPassword,
@@ -21,6 +22,7 @@ const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
 
 export default function SignupScreen() {
+  const styles = useStyles(makeStyles);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
@@ -317,7 +319,7 @@ export default function SignupScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 20 },
   body: { padding: 20 },
@@ -338,7 +340,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 24,
   },
-  modalCard: { backgroundColor: colors.white, borderRadius: 12, padding: 20, width: '100%' },
+  modalCard: { backgroundColor: colors.background, borderRadius: 12, padding: 20, width: '100%' },
   modalTitle: { fontSize: 20, color: colors.navy, textAlign: 'center', marginBottom: 8 },
   modalSubtitle: { fontSize: 13, color: colors.helperGrey, textAlign: 'center', marginBottom: 20 },
   modalCancel: { fontSize: 13, color: colors.helperGrey, textAlign: 'center', marginTop: 16 },

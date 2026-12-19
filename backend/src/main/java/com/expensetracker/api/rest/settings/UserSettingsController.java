@@ -1,5 +1,6 @@
 package com.expensetracker.api.rest.settings;
 
+import com.expensetracker.api.rest.settings.dto.AppearanceDto;
 import com.expensetracker.api.rest.settings.dto.UserSettingsDto;
 import com.expensetracker.core.service.auth.CurrentUserResolver;
 import com.expensetracker.core.service.settings.UserSettingsService;
@@ -36,5 +37,19 @@ public class UserSettingsController {
                                                 Authentication authentication) {
         UUID userId = currentUserResolver.resolve(authentication).getId();
         return ResponseEntity.ok(service.save(userId, request));
+    }
+
+    @GetMapping(path = "/api/me/appearance", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<AppearanceDto> getAppearance(Authentication authentication) {
+        UUID userId = currentUserResolver.resolve(authentication).getId();
+        return ResponseEntity.ok(service.getAppearance(userId));
+    }
+
+    @PutMapping(path = "/api/me/appearance", consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<AppearanceDto> saveAppearance(@Valid @RequestBody AppearanceDto request,
+                                                        Authentication authentication) {
+        UUID userId = currentUserResolver.resolve(authentication).getId();
+        return ResponseEntity.ok(service.saveAppearance(userId, request));
     }
 }

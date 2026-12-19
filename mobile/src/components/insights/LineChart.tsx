@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { useAnimatedProps, useReducedMotion, useSharedValue, withTiming, Easing } from 'react-native-reanimated';
-import { colors } from '../../theme/colors';
+import { useStyles, useTheme } from '../../themeMode';
+import type { Palette } from '../../theme';
 import type { SeriesPoint } from '../../utils/chartBuckets';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -12,7 +13,10 @@ const PAD_Y = 14;
 type Props = { points: SeriesPoint[]; color?: string };
 
 /** Smooth line chart that draws itself in whenever `points` changes. */
-export default function LineChart({ points, color = colors.primary }: Props) {
+export default function LineChart({ points, color }: Props) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
+  const lineColor = color ?? colors.primary;
   const reduce = useReducedMotion();
   const [width, setWidth] = useState(0);
   const progress = useSharedValue(0);
@@ -57,11 +61,11 @@ export default function LineChart({ points, color = colors.primary }: Props) {
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.wrap}>
       {width > 0 && line ? (
         <Svg width={width} height={HEIGHT}>
-          <AnimatedPath d={area} fill={color} fillOpacity={0.14} animatedProps={areaProps} />
+          <AnimatedPath d={area} fill={lineColor} fillOpacity={0.14} animatedProps={areaProps} />
           <AnimatedPath
             d={line}
             fill="none"
-            stroke={color}
+            stroke={lineColor}
             strokeWidth={2.5}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -80,7 +84,7 @@ export default function LineChart({ points, color = colors.primary }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   wrap: { width: '100%' },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   axisText: { fontSize: 11, color: colors.textSecondary },

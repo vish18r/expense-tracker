@@ -21,7 +21,8 @@ import {
   saveReminderSettings,
   scheduleDailyReminder,
 } from '../reminders';
-import { colors } from '../theme/colors';
+import { useStyles, useThemeMode, type ThemeChoice } from '../themeMode';
+import { darkPalette, lightPalette, type Palette } from '../theme';
 import { countPendingChanges, getLastSyncedAt, localCollectionTotals, localPersonalTotals } from '../db';
 import { verifyCloudBackup } from '../dailyCloudSync';
 import { syncNow } from '../sync';
@@ -33,7 +34,37 @@ async function persistProfilePhoto(sourceUri: string): Promise<string> {
   return PROFILE_PHOTO_PATH + '?t=' + Date.now();
 }
 
+const APPEARANCE_OPTIONS: { key: ThemeChoice; label: string }[] = [
+  { key: 'LIGHT', label: 'Light' },
+  { key: 'DARK', label: 'Dark' },
+  { key: 'SYSTEM', label: 'System' },
+];
+
+/** Small preview of a mode: light, dark, or half and half for System. */
+function AppearanceSwatch({ mode }: { mode: ThemeChoice }) {
+  const styles = useStyles(makeStyles);
+  const half = (p: Palette) => (
+    <View style={[styles.swatchHalf, { backgroundColor: p.background }]}>
+      <View style={[styles.swatchBar, { backgroundColor: p.primary }]} />
+    </View>
+  );
+  return (
+    <View style={styles.swatch}>
+      {mode === 'LIGHT' ? half(lightPalette) : null}
+      {mode === 'DARK' ? half(darkPalette) : null}
+      {mode === 'SYSTEM' ? (
+        <>
+          {half(lightPalette)}
+          {half(darkPalette)}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
 function SettingsScreenInner() {
+  const styles = useStyles(makeStyles);
+  const { choice, setChoice } = useThemeMode();
   const [serverAddress, setServerAddressInput] = useState('');
   const [lastSynced, setLastSynced] = useState<string | null>(null);
   const [unsyncedCount, setUnsyncedCount] = useState(0);
@@ -184,6 +215,26 @@ function SettingsScreenInner() {
         </View>
       </View>
 
+      <Text style={styles.sectionTitle}>Appearance</Text>
+      <View style={styles.appearanceRow}>
+        {APPEARANCE_OPTIONS.map((opt) => {
+          const selected = choice === opt.key;
+          return (
+            <Pressable
+              key={opt.key}
+              accessibilityRole="radio"
+              accessibilityLabel={opt.label}
+              accessibilityState={{ selected }}
+              onPress={() => setChoice(opt.key)}
+              style={[styles.appearanceCard, selected && styles.appearanceCardSelected]}
+            >
+              <AppearanceSwatch mode={opt.key} />
+              <Text style={[styles.appearanceLabel, selected && styles.appearanceLabelSelected]}>{opt.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       <Text style={styles.sectionTitle}>Cloud backup</Text>
       <Button label="Verify cloud backup" variant="outline" onPress={() => void verifyCloudAndShow()} style={styles.ctaSpacing} />
       <Text style={styles.sectionTitle}>Auto-capture PhonePe/UPI payments</Text>
@@ -304,7 +355,7 @@ function SettingsScreenInner() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16 },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginTop: 16, marginBottom: 8 },
@@ -313,7 +364,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: 12, color: colors.textSecondary, marginTop: 6 },
   statusText: { fontSize: 14, color: colors.textSecondary, marginBottom: 12 },
   input: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -323,7 +374,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   dangerBtn: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: 'center',
@@ -341,7 +392,7 @@ const styles = StyleSheet.create({
   avatarPlaceholderText: { fontSize: 11, color: colors.textSecondary },
   avatarButtons: { flex: 1, gap: 8 },
   smallBtn: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: 8,
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -352,6 +403,31 @@ const styles = StyleSheet.create({
   smallBtnText: { color: colors.primaryButton, fontWeight: '600', fontSize: 13 },
   removeText: { color: colors.expense, fontWeight: '600', fontSize: 13 },
   ctaSpacing: { marginTop: 8 },
+  appearanceRow: { flexDirection: 'row', gap: 10, marginBottom: 8 },
+  appearanceCard: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 8,
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  appearanceCardSelected: { borderColor: colors.primary },
+  appearanceLabel: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
+  appearanceLabelSelected: { color: colors.primary, fontWeight: '700' },
+  swatch: {
+    width: 64,
+    height: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+    flexDirection: 'row',
+  },
+  swatchHalf: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  swatchBar: { width: 22, height: 6, borderRadius: 3 },
 });
 
 /** Compares this phone's totals with the server's and shows Matches or the difference per table. */

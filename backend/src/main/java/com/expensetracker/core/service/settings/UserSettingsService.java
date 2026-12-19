@@ -1,5 +1,6 @@
 package com.expensetracker.core.service.settings;
 
+import com.expensetracker.api.rest.settings.dto.AppearanceDto;
 import com.expensetracker.api.rest.settings.dto.UserSettingsDto;
 import com.expensetracker.domain.entity.settings.UserSettingsEntity;
 import com.expensetracker.domain.repository.settings.UserSettingsRepository;
@@ -41,5 +42,32 @@ public class UserSettingsService {
 
     private static UserSettingsDto toDto(UserSettingsEntity e) {
         return new UserSettingsDto(e.isReminderEnabled(), e.getReminderHour(), e.getReminderMinute(), e.getUpdatedAt());
+    }
+
+    /** The saved theme choice, or SYSTEM for a user who has never picked one. */
+    @Transactional(readOnly = true)
+    public AppearanceDto getAppearance(UUID userId) {
+        return repository.findById(userId)
+                .map(e -> new AppearanceDto(e.getThemeMode() == null ? "SYSTEM" : e.getThemeMode(), e.getThemeUpdatedAt() == null ? Instant.EPOCH : e.getThemeUpdatedAt()))
+                .orElseGet(() -> new AppearanceDto("SYSTEM", Instant.EPOCH));
+    }
+
+    /** Saves the theme choice. The newer updatedAt wins. The reminder fields are not touched. */
+    @Transactional
+    public AppearanceDto saveAppearance(UUID userId, AppearanceDto dto) {
+        UserSettingsEntity row = repository.findById(userId).orElse(null);
+        if (row == null) {
+            row = new UserSettingsEntity(userId, false, 20, 0, Instant.EPOCH);
+            row.applyTheme(dto.themeMode(), dto.updatedAt());
+            repository.saveAndFlush(row);
+            return dto;
+        }
+        Instant current = row.getThemeUpdatedAt() == null ? Instant.EPOCH : row.getThemeUpdatedAt();
+        if (dto.updatedAt().isAfter(current)) {
+            row.applyTheme(dto.themeMode(), dto.updatedAt());
+            repository.saveAndFlush(row);
+            return dto;
+        }
+        return new AppearanceDto(row.getThemeMode() == null ? "SYSTEM" : row.getThemeMode(), current);
     }
 }

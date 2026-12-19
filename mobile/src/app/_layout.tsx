@@ -1,8 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { router, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as NavigationBar from 'expo-navigation-bar';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
+import { MOTION } from '../motion';
+import { standardEasing } from '../ui/useMotion';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Notifications from 'expo-notifications';
 import { useFonts } from '@expo-google-fonts/poppins/useFonts';
@@ -17,9 +20,20 @@ import { DAILY_REMINDER_IDENTIFIER } from '../reminders';
 import AppLockGate from '../components/AppLockGate';
 import SideMenuHost from '../components/SideMenuHost';
 import HamburgerButton from '../components/HamburgerButton';
-import { colors, navigationTheme } from '../theme';
+import { navigationThemeFor } from '../theme';
+import { ThemeProvider as AppThemeProvider, useThemeMode, useTheme } from '../themeMode';
 
 export default function RootLayout() {
+  return (
+    <AppThemeProvider>
+      <ThemedRoot />
+    </AppThemeProvider>
+  );
+}
+
+function ThemedRoot() {
+  const palette = useTheme();
+  const { resolvedDark, ready } = useThemeMode();
   // Falls back to the system font automatically if Poppins fails to load (fontsLoaded stays false).
   const [fontsLoaded] = useFonts({
     Poppins_400Regular,
@@ -28,11 +42,11 @@ export default function RootLayout() {
     Poppins_700Bold,
   });
 
-  // Android navigation bar: dark icons. Edge-to-edge draws it over the white root view, so it stays white.
+  // Android navigation bar: icons follow the mode (dark icons on light, light icons on dark).
   useEffect(() => {
     if (Platform.OS !== 'android') return;
-    NavigationBar.setStyle('dark');
-  }, []);
+    NavigationBar.setStyle(resolvedDark ? 'light' : 'dark');
+  }, [resolvedDark]);
 
   // Tapping the daily reminder notification opens the add-entry screen.
   useEffect(() => {
@@ -44,16 +58,36 @@ export default function RootLayout() {
     return () => subscription.remove();
   }, []);
 
+  // Cross-fade on a theme change: the old background fades out over the new screen (instant with reduce motion).
+  const reduceMotion = useReducedMotion();
+  const lastBackground = useRef(palette.background);
+  const [fadeFrom, setFadeFrom] = useState<string | null>(null);
+  const fade = useSharedValue(0);
+  useEffect(() => {
+    if (lastBackground.current === palette.background) return;
+    const previous = lastBackground.current;
+    lastBackground.current = palette.background;
+    if (reduceMotion) return;
+    setFadeFrom(previous);
+    fade.value = 1;
+    fade.value = withTiming(0, { duration: MOTION.base, easing: standardEasing });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [palette.background, reduceMotion]);
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
+
+  // Wait for the saved theme before the first frame, so dark mode never flashes white.
+  if (!ready) return null;
+
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
-    <ThemeProvider value={navigationTheme}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: palette.background }}>
+    <ThemeProvider value={navigationThemeFor(palette)}>
     <FontLoadedContext.Provider value={fontsLoaded}>
-      <StatusBar style="dark" />
+      <StatusBar style={resolvedDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
-          headerTintColor: colors.primaryButton,
-          headerTitleStyle: { color: colors.textPrimary },
-          contentStyle: { backgroundColor: colors.background },
+          headerTintColor: palette.primaryButton,
+          headerTitleStyle: { color: palette.textPrimary },
+          contentStyle: { backgroundColor: palette.background },
           animation: 'slide_from_right',
           animationDuration: 250,
         }}
@@ -89,11 +123,17 @@ export default function RootLayout() {
         <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
         <Stack.Screen name="capture-health" options={{ headerShown: false }} />
         <Stack.Screen name="capture-debug" options={{ headerShown: false }} />
-        <Stack.Screen name="import-sms" options={{ title: 'Import from message', headerLeft: () => <HamburgerButton /> }} />
+        <Stack.Screen name="import-sms" options={{ title: 'Messages', headerLeft: () => <HamburgerButton /> }} />
         <Stack.Screen name="import-notifications" options={{ title: 'Captured payments' }} />
       </Stack>
       <SideMenuHost />
       <AppLockGate />
+      {fadeFrom ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { backgroundColor: fadeFrom }, fadeStyle]}
+        />
+      ) : null}
     </FontLoadedContext.Provider>
     </ThemeProvider>
     </GestureHandlerRootView>

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { colors } from '../../theme/colors';
+import { useStyles } from '../../themeMode';
+import type { Palette } from '../../theme';
 import { DURATION, haptic } from '../../ui/motion';
 
 type Props<T extends string> = { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void };
@@ -9,6 +10,7 @@ type Props<T extends string> = { options: { value: T; label: string }[]; value: 
 /** Two-or-more option control with a pill that slides to the selected option. */
 export default function SegmentedControl<T extends string>({ options, value, onChange }: Props<T>) {
   const reduce = useReducedMotion();
+  const styles = useStyles(makeStyles);
   const [width, setWidth] = useState(0);
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   const x = useSharedValue(index);
@@ -43,7 +45,7 @@ export default function SegmentedControl<T extends string>({ options, value, onC
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   track: { flexDirection: 'row', backgroundColor: colors.trackBg, borderRadius: 24, padding: 4 },
   pill: { position: 'absolute', top: 4, left: 4, bottom: 4, borderRadius: 20, backgroundColor: colors.primaryButton },
   option: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },

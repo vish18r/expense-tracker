@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWhoAmI } from '../../useRole';
-import { colors } from '../../theme/colors';
+import { useStyles, useTheme } from '../../themeMode';
+import type { Palette } from '../../theme';
 import PressableScale from '../../ui/PressableScale';
 import { clearToken } from '../../api/client';
 
@@ -12,6 +13,8 @@ type Props = { title: string; children: ReactNode; right?: ReactNode; backTo?: '
 
 /** Header + role guard shared by every admin screen: only SUPER_ADMIN gets in, everyone else is sent Home. */
 export default function AdminScreen({ title, children, right, backTo = '/admin' }: Props) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const who = useWhoAmI();
   const insets = useSafeAreaInsets();
   const allowed = who.ready && who.role === 'SUPER_ADMIN';
@@ -50,6 +53,7 @@ export default function AdminScreen({ title, children, right, backTo = '/admin' 
 
 /** Inline error with an optional retry and, for a dead session, a way back to the login screen. */
 export function ErrorNote({ message, onRetry, expired }: { message: string; onRetry?: () => void; expired?: boolean }) {
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.error} accessibilityRole="alert">
       <Text style={styles.errorText}>{message}</Text>
@@ -73,7 +77,7 @@ export function ErrorNote({ message, onRetry, expired }: { message: string; onRe
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8, gap: 12 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },

@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listCollectionBetween } from '../db';
 import { formatDateIST, formatTimeIST, istDateKey, summarizeDay, type CollectionRow } from '../collectionStats';
 import { formatMoney } from '../format';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import PressableScale from '../ui/PressableScale';
 
 type Section = { dayKey: string; title: string; total: number; count: number; data: CollectionRow[] };
@@ -28,6 +29,8 @@ function groupByDay(rows: CollectionRow[]): Section[] {
 }
 
 export default function DailyCollectionAllScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [sections, setSections] = useState<Section[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -86,7 +89,7 @@ export default function DailyCollectionAllScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },

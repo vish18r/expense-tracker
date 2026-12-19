@@ -17,11 +17,12 @@ import { clearToken } from '../api/client';
 import { dayRange, istDateKey, summarizeDay } from '../collectionStats';
 import { getSyncMeta, listCollectionBetween, setSyncMeta } from '../db';
 import { badgeText, isActiveItem, roleLabel, visibleMenuItems, type MenuItem } from '../menuItems';
-import { colors } from '../theme/colors';
 import { clearWhoAmI, refreshWhoAmI, useWhoAmI } from '../useRole';
 import { CoinMark } from '../ui/Logo';
 import PressableScale from '../ui/PressableScale';
 import { DURATION, haptic } from '../ui/motion';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 
 type Props = { visible: boolean; onClose: () => void };
 
@@ -40,6 +41,8 @@ function openFromDrawer(href: string) {
 
 /** Slide-in left drawer. Rendered once for the whole app by SideMenuHost. */
 export default function SideMenu({ visible, onClose }: Props) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const reduce = useReducedMotion();
@@ -197,7 +200,7 @@ export default function SideMenu({ visible, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   root: { flex: 1, flexDirection: 'row' },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay },
   panel: { backgroundColor: colors.card, height: '100%' },
@@ -219,7 +222,7 @@ const styles = StyleSheet.create({
   itemText: { flex: 1, color: colors.textPrimary, fontSize: 16, fontWeight: '500' },
   itemTextActive: { color: colors.primaryDark, fontWeight: '700' },
   badge: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: colors.white, fontSize: 12, fontWeight: '800' },
+  badgeText: { color: colors.onPrimary, fontSize: 12, fontWeight: '800' },
   footer: {
     paddingHorizontal: 16,
     paddingTop: 12,

@@ -4,7 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import AdminScreen from '../components/admin/AdminScreen';
 import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 
 const SECTIONS: { icon: keyof typeof Ionicons.glyphMap; title: string; sub: string; href: string }[] = [
   { icon: 'list-outline', title: 'Ledger', sub: 'All entries, filters, reverse an entry', href: '/admin-ledger' },
@@ -14,6 +15,8 @@ const SECTIONS: { icon: keyof typeof Ionicons.glyphMap; title: string; sub: stri
 ];
 
 export default function AdminHub() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   return (
     <AdminScreen title="Admin" backTo="/home">
       <View style={styles.list}>
@@ -43,7 +46,7 @@ export default function AdminHub() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   list: { padding: 16, gap: 12 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 14, borderRadius: 16, backgroundColor: colors.card },
   icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },

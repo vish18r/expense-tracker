@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
-import { colors } from '../theme/colors';
+import Animated from 'react-native-reanimated';
 import { useFontFamily } from '../theme/FontContext';
+import { useShake } from '../ui/useMotion';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 
 type Props = TextInputProps & {
   label: string;
@@ -12,8 +15,12 @@ type Props = TextInputProps & {
 };
 
 export default function TextField({ label, helperText, error, rightElement, leftIcon, style, onFocus, onBlur, ...rest }: Props) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [focused, setFocused] = useState(false);
   const mediumFont = useFontFamily('Poppins_500Medium');
+  // Shakes once each time a new error appears.
+  const shake = useShake(error);
   const regularFont = useFontFamily('Poppins_400Regular');
 
   return (
@@ -24,7 +31,7 @@ export default function TextField({ label, helperText, error, rightElement, left
           <Text style={[styles.helper, { fontFamily: regularFont }]}> ({helperText})</Text>
         ) : null}
       </View>
-      <View style={styles.inputRow}>
+      <Animated.View style={[styles.inputRow, shake]}>
         {leftIcon ? <View style={styles.leftElement}>{leftIcon}</View> : null}
         <TextInput
           placeholderTextColor={colors.helperGrey}
@@ -48,13 +55,13 @@ export default function TextField({ label, helperText, error, rightElement, left
           {...rest}
         />
         {rightElement ? <View style={styles.rightElement}>{rightElement}</View> : null}
-      </View>
+      </Animated.View>
       {error ? <Text style={[styles.error, { fontFamily: regularFont }]}>{error}</Text> : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   container: { marginBottom: 14 },
   labelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 6 },
   label: { fontSize: 14, color: colors.charcoal },
@@ -70,7 +77,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.charcoal,
   },
-  inputFocused: { borderColor: colors.primary, backgroundColor: colors.white },
+  inputFocused: { borderColor: colors.primary, backgroundColor: colors.background },
   inputError: { borderColor: colors.expense },
   inputWithRightElement: { paddingRight: 38 },
   inputWithLeftElement: { paddingLeft: 40 },

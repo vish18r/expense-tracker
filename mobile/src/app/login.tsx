@@ -13,10 +13,13 @@ import { haptic } from '../ui/motion';
 import { getServerAddress, getToken, login, loginWithGoogle, setServerAddress } from '../api/client';
 import { getGoogleIdToken } from '../googleSignIn';
 import { nextRouteAfterLogin } from '../afterLogin';
-import { colors } from '../theme';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
 
 export default function LoginScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -239,7 +242,7 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: { flexGrow: 1, alignItems: 'center', paddingBottom: 24 },

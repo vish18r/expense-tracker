@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Alert, FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -28,10 +28,17 @@ import WeekSpendCard from '../../components/home/WeekSpendCard';
 import BudgetCard from '../../components/home/BudgetCard';
 import CollectionCard from '../../components/home/CollectionCard';
 import TxRow from '../../components/home/TxRow';
+import Animated, { FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
+import RefreshStatus from '../../components/RefreshStatus';
+import FreshHighlight from '../../ui/FreshHighlight';
+import { pullToRefresh } from '../../pullRefresh';
+import { getSyncSnapshot } from '../../syncStatus';
+import { MOTION } from '../../motion';
 import OfflineBanner from '../../components/OfflineBanner';
 import SyncStatusLabel from '../../components/SyncStatusLabel';
 import { hasUnreadNotifications } from '../../components/home/unread';
-import { colors } from '../../theme/colors';
+import { useStyles, useTheme, useThemeMode } from '../../themeMode';
+import type { Palette } from '../../theme';
 import PressableScale from '../../ui/PressableScale';
 import Skeleton from '../../ui/Skeleton';
 import Stagger from '../../ui/Stagger';
@@ -62,6 +69,9 @@ function buildWeek(rows: Transaction[]): WeekData {
 }
 
 export default function HomeScreen() {
+  const { resolvedDark } = useThemeMode();
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [month, setMonth] = useState(currentMonth());
   const [recent, setRecent] = useState<Transaction[]>([]);
   const [income, setIncome] = useState(0);
@@ -77,6 +87,10 @@ export default function HomeScreen() {
   const [monthPickerVisible, setMonthPickerVisible] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [freshIds, setFreshIds] = useState<Set<string>>(() => new Set());
+  const seenIds = useRef<Set<string> | null>(null);
+  const reduceMotion = useReducedMotion();
 
   const thisMonth = currentMonth();
   const isCurrentMonth = month === thisMonth;
@@ -86,11 +100,13 @@ export default function HomeScreen() {
     [thisMonth],
   );
 
-  const load = useCallback(async () => {
-    try {
-      await syncNow();
-    } catch {
-      // Sync failures shouldn't block showing the locally-stored data.
+  const load = useCallback(async ({ sync = true }: { sync?: boolean } = {}) => {
+    if (sync) {
+      try {
+        await syncNow();
+      } catch {
+        // Sync failures shouldn't block showing the locally-stored data.
+      }
     }
     const now = new Date();
     const from = toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13));
@@ -104,6 +120,16 @@ export default function HomeScreen() {
     ]);
     setCloudPending(cloud);
     setRecent(tx.slice(0, RECENT_LIMIT));
+    // Rows added since the last load get a short highlight (the first load highlights nothing).
+    const ids = new Set(tx.map((t) => String(t.id)));
+    if (seenIds.current) {
+      const added = [...ids].filter((id) => !seenIds.current!.has(id));
+      if (added.length > 0) {
+        setFreshIds(new Set(added));
+        setTimeout(() => setFreshIds(new Set()), 1500);
+      }
+    }
+    seenIds.current = ids;
     setIncome(sum.income);
     setExpense(sum.expense);
     setBalance(totals.income - totals.expense);
@@ -135,7 +161,12 @@ export default function HomeScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await load();
+    const result = await pullToRefresh({
+      sync: syncNow,
+      reload: () => load({ sync: false }),
+      readStatus: getSyncSnapshot,
+    });
+    setRefreshError(result.ok ? null : result.reason);
     setRefreshing(false);
   }, [load]);
 
@@ -159,7 +190,7 @@ export default function HomeScreen() {
 
   const header = (
     <View>
-      <StatusBar style="dark" />
+      <StatusBar style={resolvedDark ? 'light' : 'dark'} />
       <View style={styles.band}>
         <HomeHeader initials={initials} unread={unread} pending={pendingNotifications} onMenu={openSideMenu} />
         <Text style={styles.cloudStatus} accessibilityLiveRegion="polite">
@@ -236,12 +267,24 @@ export default function HomeScreen() {
         contentContainerStyle={styles.content}
         data={loading ? [] : recent}
         keyExtractor={(t) => String(t.id)}
-        ListHeaderComponent={header}
+        ListHeaderComponent={
+          <View>
+            <RefreshStatus error={refreshError} />
+            {header}
+          </View>
+        }
+        extraData={freshIds}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
         renderItem={({ item }) => (
-          <View style={styles.rowWrap}>
+          // Deleted rows fade out and the list closes the gap; reduce motion turns both off.
+          <Animated.View
+            style={styles.rowWrap}
+            exiting={reduceMotion ? undefined : FadeOut.duration(MOTION.fast)}
+            layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.base)}
+          >
+            <FreshHighlight active={freshIds.has(String(item.id))} />
             <TxRow transaction={item} onLongPress={confirmDelete} />
-          </View>
+          </Animated.View>
         )}
         ListEmptyComponent={
           loading ? (
@@ -301,6 +344,8 @@ export default function HomeScreen() {
 }
 
 function QuickLink({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   return (
     <PressableScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.link}>
       <Ionicons name={icon} size={16} color={colors.primary} />
@@ -309,7 +354,7 @@ function QuickLink({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyph
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   cloudStatus: { fontSize: 12, color: colors.textPrimary, paddingHorizontal: 16, paddingBottom: 4 },
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 120 },

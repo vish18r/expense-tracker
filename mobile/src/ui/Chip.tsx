@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
-import { colors } from '../theme';
+import { useStyles } from '../themeMode';
+import type { Palette } from '../theme';
 
 type Props = {
   label: string;
@@ -11,6 +12,7 @@ type Props = {
 
 /** The one chip for filters, type toggles and period pickers. Selected = pale blue with dark blue text. */
 export default function Chip({ label, selected, onPress, icon, style }: Props) {
+  const styles = useStyles(makeStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -25,9 +27,9 @@ export default function Chip({ label, selected, onPress, icon, style }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  idle: { backgroundColor: colors.white, borderColor: colors.border },
+  idle: { backgroundColor: colors.background, borderColor: colors.border },
   selected: { backgroundColor: colors.primaryPale, borderColor: colors.primaryPale },
   pressed: { opacity: 0.8 },
   text: { fontSize: 13, fontWeight: '600' },

@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import type { Transaction } from '../../db';
 import { formatMoney } from '../../format';
 import CategoryGlyph from '../../ui/CategoryGlyph';
-import { colors } from '../../theme/colors';
+import { useStyles, useTheme } from '../../themeMode';
+import type { Palette } from '../../theme';
 import PressableScale from '../../ui/PressableScale';
 import { categoryStyle } from '../../categoryStyle';
 import { formatDayLabel } from '../../utils/groupByDay';
@@ -14,6 +15,8 @@ import { displayNameFor } from '../../utils/payee';
 type Props = { transaction: Transaction; showDate?: boolean; onLongPress?: (t: Transaction) => void };
 
 function TxRow({ transaction: t, showDate = true, onLongPress }: Props) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const income = t.type === 'income';
   const names = usePayeeNames();
   const title = t.note ? displayNameFor(t.note, names) : t.category;
@@ -41,7 +44,7 @@ function TxRow({ transaction: t, showDate = true, onLongPress }: Props) {
         </Text>
         <Text style={styles.sub} numberOfLines={1}>{t.category} · {subtitle}</Text>
       </View>
-      <Text style={[styles.amount, { color: income ? colors.incomeGreen : colors.textPrimary }]}>
+      <Text style={[styles.amount, { color: income ? colors.income : colors.textPrimary }]}>
         {income ? '+' : '-'}
         {formatMoney(t.amount)}
       </Text>
@@ -51,7 +54,7 @@ function TxRow({ transaction: t, showDate = true, onLongPress }: Props) {
 
 export default memo(TxRow);
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 8, backgroundColor: colors.cardBg },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   icon: { fontSize: 20 },

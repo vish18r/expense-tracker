@@ -4,7 +4,8 @@ import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clearToken } from '../api/client';
 import { useSyncStatus } from '../useSyncStatus';
-import { colors } from '../theme/colors';
+import { useStyles } from '../themeMode';
+import type { Palette } from '../theme';
 
 const plural = (n: number) => `change${n === 1 ? '' : 's'}`;
 
@@ -14,6 +15,7 @@ const plural = (n: number) => `change${n === 1 ? '' : 's'}`;
  * server "offline".
  */
 export default function OfflineBanner() {
+  const styles = useStyles(makeStyles);
   const { state, pendingCount, reason } = useSyncStatus();
   const insets = useSafeAreaInsets();
 
@@ -53,7 +55,7 @@ export default function OfflineBanner() {
   return body;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   banner: { backgroundColor: colors.card, paddingBottom: 6, paddingHorizontal: 12, alignItems: 'center', minHeight: 44, justifyContent: 'center' },
   text: { color: colors.textPrimary, fontSize: 12, fontWeight: '600' },
 });

@@ -9,7 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { requestSmsPermission } from '../sms';
 import { getNotificationPermissionStatus, requestNotificationPermission } from '../notifications';
 import { markPermissionsPrompted } from '../permissionsSetup';
-import { colors } from '../theme';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import Button from '../components/Button';
 import { CoinMark } from '../ui/Logo';
 import PressableScale from '../ui/PressableScale';
@@ -18,6 +19,8 @@ import { haptic } from '../ui/motion';
 type Status = 'unknown' | 'granted' | 'denied';
 
 export default function PermissionsScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [push, setPush] = useState<Status>('unknown');
   const [sms, setSms] = useState<Status>('unknown');
@@ -108,7 +111,7 @@ export default function PermissionsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 20 },
   content: { alignItems: 'center', paddingBottom: 16, gap: 12 },
   title: { color: colors.textPrimary, fontSize: 22, fontWeight: '700', marginTop: 8 },
@@ -117,5 +120,5 @@ const styles = StyleSheet.create({
   cardTitle: { color: colors.textPrimary, fontWeight: '600', fontSize: 14 },
   cardWhy: { color: colors.textSecondary, fontSize: 12, marginTop: 2 },
   allowBtn: { minHeight: 44, minWidth: 64, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  allowText: { color: colors.white, fontWeight: '700' },
+  allowText: { color: colors.onPrimary, fontWeight: '700' },
 });

@@ -11,13 +11,16 @@ import { eventLabel, mergeTotals, monthDayKeys, netText } from '../adminQuery';
 import { dayLabel, istDateKey, shiftDay } from '../collectionStats';
 import { formatMoney, monthLabel, shiftMonth } from '../format';
 import type { LedgerTotals } from '../adminTypes';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import Chip from '../ui/Chip';
 
 type Mode = 'day' | 'month';
 type Bar = { label: string; value: number };
 
 export default function AdminSummaryScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const today = istDateKey(Date.now());
   const [mode, setMode] = useState<Mode>('day');
   const [day, setDay] = useState(today);
@@ -164,6 +167,7 @@ export default function AdminSummaryScreen() {
 }
 
 function Mini({ label, value }: { label: string; value: string }) {
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.mini}>
       <Text style={styles.miniLabel}>{label}</Text>
@@ -174,7 +178,7 @@ function Mini({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   content: { padding: 16, gap: 12, paddingBottom: 40 },
   chipRow: { flexDirection: 'row', gap: 8 },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

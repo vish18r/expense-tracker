@@ -7,7 +7,8 @@ import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture
 import { deleteTransaction, listRecentTransactions, monthSummary, type Transaction } from '../db';
 import { currentMonth, formatMoney, monthLabel } from '../format';
 import { syncNow } from '../sync';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import { groupByDay } from '../utils/groupByDay';
 import TxRow from '../components/home/TxRow';
 import PressableScale from '../ui/PressableScale';
@@ -35,6 +36,8 @@ function applyFilter(items: Transaction[], filter: Filter, category?: string): T
 }
 
 const SwipeRow = memo(function SwipeRow({ item, onDelete }: { item: Transaction; onDelete: (t: Transaction, close: () => void) => void }) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const ref = useRef<SwipeableMethods>(null);
   return (
     <ReanimatedSwipeable
@@ -60,6 +63,8 @@ const SwipeRow = memo(function SwipeRow({ item, onDelete }: { item: Transaction;
 });
 
 export default function TransactionsScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const params = useLocalSearchParams<{ category?: string }>();
   const category = typeof params.category === 'string' && params.category ? params.category : undefined;
   const [all, setAll] = useState<Transaction[]>([]);
@@ -177,11 +182,11 @@ export default function TransactionsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   top: { paddingTop: 52, paddingHorizontal: 16 },
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   navTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
   flowCard: { backgroundColor: colors.card, borderRadius: 24, padding: 18, marginTop: 14 },
   flowLabel: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },

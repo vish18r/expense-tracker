@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import TextField from './TextField';
-import { colors } from '../theme/colors';
+import { useTheme } from '../themeMode';
 
 type Props = {
   label: string;
@@ -14,6 +14,7 @@ type Props = {
 };
 
 export default function PasswordField({ label, value, onChangeText, error, placeholder, leftIcon }: Props) {
+  const colors = useTheme();
   const [visible, setVisible] = useState(false);
 
   return (

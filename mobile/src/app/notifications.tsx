@@ -1,10 +1,12 @@
+import { AI_NAME } from '../brand';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
 import Chip from '../ui/Chip';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import PressableScale from '../ui/PressableScale';
 import Stagger from '../ui/Stagger';
 import { haptic } from '../ui/motion';
@@ -25,12 +27,12 @@ const FILTERS: { key: NotificationFilter; label: string }[] = [
   { key: 'payments', label: 'Payments' },
 ];
 
-const STYLE_BY_TYPE = {
+const makeTypeStyles = (colors: Palette) => ({
   ALERT: { icon: 'warning-outline', fg: colors.primary, bg: colors.tint },
   PAYMENT: { icon: 'wallet-outline', fg: colors.primary, bg: colors.tint },
   BILL: { icon: 'flash-outline', fg: colors.primary, bg: colors.tint },
   AI_INSIGHT: { icon: 'sparkles-outline', fg: colors.primary, bg: colors.tint },
-} as const;
+} as const);
 
 function timeLabel(iso: string): string {
   const d = new Date(iso);
@@ -45,6 +47,8 @@ function timeLabel(iso: string): string {
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
 
 export default function NotificationsScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<NotificationFilter>('all');
   const [items, setItems] = useState<AppNotification[]>([]);
@@ -138,8 +142,11 @@ export default function NotificationsScreen() {
 }
 
 function Card({ n, index, onRead }: { n: AppNotification; index: number; onRead: (n: AppNotification) => void }) {
+  const styles = useStyles(makeStyles);
   const dark = n.type === 'AI_INSIGHT';
-  const s = STYLE_BY_TYPE[n.type] ?? STYLE_BY_TYPE.ALERT;
+  const colors = useTheme();
+  const types = makeTypeStyles(colors);
+  const s = types[n.type] ?? types.ALERT;
   return (
     <Stagger index={Math.min(index, 8)}>
       <PressableScale
@@ -153,7 +160,7 @@ function Card({ n, index, onRead }: { n: AppNotification; index: number; onRead:
         </View>
         <View style={{ flex: 1 }}>
           <View style={styles.cardTop}>
-            <Text style={[styles.cardTitle, dark && { color: colors.textPrimary }]} numberOfLines={1}>{dark ? 'Expense Tracker AI Insight' : n.title}</Text>
+            <Text style={[styles.cardTitle, dark && { color: colors.textPrimary }]} numberOfLines={1}>{dark ? `${AI_NAME} Insight` : n.title}</Text>
             <Text style={[styles.time, dark && { color: colors.textSecondary }]}>{timeLabel(n.createdAt)}</Text>
             {!n.isRead ? <View style={styles.dot} accessibilityLabel="Unread" /> : null}
           </View>
@@ -174,16 +181,16 @@ function Card({ n, index, onRead }: { n: AppNotification; index: number; onRead:
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 8 },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
   offlineNote: { fontSize: 12, color: colors.textSecondary, paddingHorizontal: 16, paddingBottom: 4 },
   sectionHeader: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: colors.textSecondary, marginTop: 12, marginBottom: 8 },
   empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 48 },
-  card: { flexDirection: 'row', gap: 12, backgroundColor: colors.white, borderRadius: 18, padding: 14, marginBottom: 10 },
+  card: { flexDirection: 'row', gap: 12, backgroundColor: colors.card, borderRadius: 18, padding: 14, marginBottom: 10 },
   cardDark: { backgroundColor: colors.card },
   iconWrap: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -193,7 +200,7 @@ const styles = StyleSheet.create({
   cardBody: { fontSize: 13, color: colors.textSecondary, marginTop: 4, lineHeight: 18 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 10 },
   showBtn: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.primary, justifyContent: 'center' },
-  showText: { color: colors.white, fontWeight: '700', fontSize: 13 },
+  showText: { color: colors.onPrimary, fontWeight: '700', fontSize: 13 },
   laterBtn: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.card, justifyContent: 'center' },
   laterText: { color: colors.textPrimary, fontWeight: '600', fontSize: 13 },
 });

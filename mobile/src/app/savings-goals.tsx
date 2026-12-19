@@ -5,7 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { contributeToGoal, createGoal, deleteGoal, fetchGoals, goalEmoji, GOAL_ICONS, updateGoal, type Goal, type GoalsResponse } from '../api/goals';
 import { formatMoney } from '../format';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import Button from '../components/Button';
 import PressableScale from '../ui/PressableScale';
 import Skeleton from '../ui/Skeleton';
@@ -25,6 +26,8 @@ const RING = 120;
 const STROKE = 12;
 
 function Ring({ percent, saved, target }: { percent: number; saved: number; target: number }) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const r = (RING - STROKE) / 2;
   const circ = 2 * Math.PI * r;
   const filled = (Math.min(100, Math.max(0, percent)) / 100) * circ;
@@ -55,6 +58,8 @@ function Ring({ percent, saved, target }: { percent: number; saved: number; targ
 type Sheet = null | { kind: 'form'; goal: Goal | null } | { kind: 'actions'; goal: Goal } | { kind: 'contribute'; goal: Goal };
 
 export default function SavingsGoalsScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [data, setData] = useState<GoalsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -318,7 +323,7 @@ export default function SavingsGoalsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg, paddingTop: 52 },
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' },

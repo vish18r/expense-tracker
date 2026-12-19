@@ -8,7 +8,8 @@ import { fetchCategoryBudget, type CategoryBudget } from '../api/insights';
 import Confetti from '../components/add/Confetti';
 
 import { formatMoney, monthLabel, todayISO } from '../format';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import AnimatedNumber from '../ui/AnimatedNumber';
 import PressableScale from '../ui/PressableScale';
 import Stagger from '../ui/Stagger';
@@ -21,6 +22,8 @@ function prettyDate(iso: string): string {
 }
 
 export default function SuccessScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const { amount, type, category, date } = useLocalSearchParams<{ amount?: string; type?: string; category?: string; date?: string }>();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
@@ -113,6 +116,7 @@ export default function SuccessScreen() {
 }
 
 function Row({ label, right }: { label: string; right: React.ReactNode }) {
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>
@@ -121,7 +125,7 @@ function Row({ label, right }: { label: string; right: React.ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   hero: { height: 260, alignItems: 'center', justifyContent: 'center' },
   close: { position: 'absolute', left: 16 },

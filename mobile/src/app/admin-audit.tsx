@@ -7,10 +7,12 @@ import { fetchAudit } from '../api/admin';
 import { failureText } from '../api/authedRequest';
 import { formatDateTimeIST, shortId } from '../adminQuery';
 import type { AuditEntry } from '../adminTypes';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import Button from '../components/Button';
 
 const Row = memo(function Row({ item }: { item: AuditEntry }) {
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.row}>
       <View style={styles.rowTop}>
@@ -28,6 +30,8 @@ const Row = memo(function Row({ item }: { item: AuditEntry }) {
 });
 
 export default function AdminAuditScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [items, setItems] = useState<AuditEntry[]>([]);
   const [page, setPage] = useState(0);
   const [hasNext, setHasNext] = useState(false);
@@ -76,7 +80,7 @@ export default function AdminAuditScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   list: { padding: 16, gap: 10, paddingBottom: 40 },
   row: { backgroundColor: colors.card, borderRadius: 14, padding: 12, gap: 4 },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },

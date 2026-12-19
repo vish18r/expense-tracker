@@ -27,6 +27,13 @@ public class UserSettingsEntity {
     @Column(nullable = false)
     private Instant updatedAt;
 
+    /** LIGHT, DARK or SYSTEM. Null until the user picks a theme. */
+    @Column(name = "theme_mode", length = 10)
+    private String themeMode;
+
+    @Column(name = "theme_updated_at")
+    private Instant themeUpdatedAt;
+
     protected UserSettingsEntity() {
     }
 
@@ -45,6 +52,14 @@ public class UserSettingsEntity {
         this.reminderMinute = minute;
         this.updatedAt = at;
     }
+
+    public void applyTheme(String mode, Instant at) {
+        this.themeMode = mode;
+        this.themeUpdatedAt = at;
+    }
+
+    public String getThemeMode() { return themeMode; }
+    public Instant getThemeUpdatedAt() { return themeUpdatedAt; }
 
     public UUID getUserId() { return userId; }
     public boolean isReminderEnabled() { return reminderEnabled; }

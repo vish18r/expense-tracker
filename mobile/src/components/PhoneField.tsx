@@ -1,6 +1,7 @@
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors } from '../theme/colors';
 import { useFontFamily } from '../theme/FontContext';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 
 type Props = {
   value: string;
@@ -9,6 +10,8 @@ type Props = {
 };
 
 export default function PhoneField({ value, onChangeText, error }: Props) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const mediumFont = useFontFamily('Poppins_500Medium');
   const regularFont = useFontFamily('Poppins_400Regular');
 
@@ -36,7 +39,7 @@ export default function PhoneField({ value, onChangeText, error }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   container: { marginBottom: 14 },
   label: { fontSize: 14, color: colors.charcoal, marginBottom: 6 },
   row: { flexDirection: 'row', gap: 8 },
@@ -49,14 +52,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 6,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
   },
   flag: { fontSize: 16 },
   codeText: { fontSize: 15, color: colors.charcoal },
   chevron: { fontSize: 10, color: colors.helperGrey },
   input: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 6,

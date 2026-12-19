@@ -9,7 +9,8 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { parseReceiptText, type ParsedReceipt } from '../api/receipts';
 import { extractAmountFromText, extractMerchantFromText } from '../receiptOcr';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
 
@@ -18,6 +19,7 @@ const CORNER = 34;
 
 function Brackets() {
   const reduce = useReducedMotion();
+  const styles = useStyles(makeStyles);
   const pulse = useSharedValue(1);
   useEffect(() => {
     if (reduce) return;
@@ -36,6 +38,8 @@ function Brackets() {
 
 export default function ScanReceiptScreen() {
   const insets = useSafeAreaInsets();
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const camera = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
@@ -129,7 +133,7 @@ export default function ScanReceiptScreen() {
           accessibilityLabel={torch ? 'Turn flash off' : 'Turn flash on'}
           accessibilityState={{ selected: torch }}
           onPress={() => setTorch((t) => !t)}
-          style={[styles.roundBtn, torch && { backgroundColor: colors.primary }]}
+          style={[styles.roundBtn, torch && { backgroundColor: colors.cameraPanel }]}
         >
           <Ionicons name={torch ? 'flash' : 'flash-outline'} size={20} color={colors.cameraText} />
         </PressableScale>
@@ -151,14 +155,14 @@ export default function ScanReceiptScreen() {
           <Text style={styles.hint}>Align the receipt inside the frame</Text>
         )}
         <PressableScale accessibilityRole="button" accessibilityLabel="Capture receipt" onPress={capture} disabled={busy} style={styles.captureOuter}>
-          {busy ? <ActivityIndicator color={colors.primary} /> : <View style={styles.captureInner} />}
+          {busy ? <ActivityIndicator color={colors.cameraBackground} /> : <View style={styles.captureInner} />}
         </PressableScale>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cameraBackground },
   center: { ...(StyleSheet.absoluteFill as object), alignItems: 'center', justifyContent: 'center', padding: 24 },
   dim: { ...(StyleSheet.absoluteFill as object), backgroundColor: colors.overlay },
@@ -176,11 +180,11 @@ const styles = StyleSheet.create({
   messageBox: { backgroundColor: colors.cameraPanel, borderRadius: 16, padding: 14, alignItems: 'center', gap: 4 },
   messageText: { color: colors.cameraText, fontSize: 13, textAlign: 'center' },
   captureOuter: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.cameraText, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: colors.onPrimaryMuted },
-  captureInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.primary },
+  captureInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.cameraText },
   permTitle: { color: colors.cameraText, fontSize: 18, fontWeight: '700', marginTop: 12 },
   permBody: { color: colors.cameraMuted, fontSize: 14, textAlign: 'center', marginTop: 6 },
-  permBtn: { minHeight: 48, paddingHorizontal: 28, borderRadius: 24, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginTop: 20 },
-  permBtnText: { color: colors.onPrimary, fontWeight: '700' },
+  permBtn: { minHeight: 48, paddingHorizontal: 28, borderRadius: 24, backgroundColor: colors.cameraText, alignItems: 'center', justifyContent: 'center', marginTop: 20 },
+  permBtnText: { color: colors.cameraBackground, fontWeight: '700' },
   linkBtn: { minHeight: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
-  linkText: { color: colors.primaryLight, fontWeight: '600', fontSize: 14 },
+  linkText: { color: colors.cameraText, fontWeight: '600', fontSize: 14 },
 });

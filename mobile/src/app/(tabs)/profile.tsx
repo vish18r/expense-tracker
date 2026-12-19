@@ -19,7 +19,8 @@ import {
 } from '../../api/profile';
 import { allTimeTotals, monthSummary } from '../../db';
 import { currentMonth, formatMoney } from '../../format';
-import { colors } from '../../theme';
+import { useStyles, useTheme } from '../../themeMode';
+import type { Palette } from '../../theme';
 import Button from '../../components/Button';
 import { CoinMark, LogoHorizontal } from '../../ui/Logo';
 import PressableScale from '../../ui/PressableScale';
@@ -39,6 +40,8 @@ function initialsOf(name: string): string {
 
 type RowProps = { icon: keyof typeof Ionicons.glyphMap; label: string; detail?: string; onPress?: () => void; right?: React.ReactNode };
 function Row({ icon, label, detail, onPress, right }: RowProps) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   return (
     <PressableScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.row}>
       <View style={styles.rowIcon}>
@@ -52,6 +55,8 @@ function Row({ icon, label, detail, onPress, right }: RowProps) {
 }
 
 export default function ProfileScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [me, setMe] = useState<MeResponse | null>(null);
   const [displayName, setDisplayName] = useState('');
@@ -231,7 +236,7 @@ export default function ProfileScreen() {
               hitSlop={8}
               style={styles.editBadge}
             >
-              <Ionicons name="pencil" size={14} color={colors.white} />
+              <Ionicons name="pencil" size={14} color={colors.onPrimary} />
             </PressableScale>
           </View>
           <Text style={styles.name}>{displayName || 'Your profile'}</Text>
@@ -324,12 +329,12 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   hero: { alignItems: 'center', paddingBottom: 56, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   avatarWrap: { width: 84, height: 84, marginTop: 12 },
-  editBadge: { position: 'absolute', right: -6, bottom: -6, width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  avatar: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.primaryPale, borderWidth: 3, borderColor: colors.white, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  editBadge: { position: 'absolute', right: -6, bottom: -6, width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.primaryPale, borderWidth: 3, borderColor: colors.background, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImg: { width: 84, height: 84 },
   avatarText: { color: colors.primaryDark, fontSize: 28, fontWeight: '700' },
   name: { color: colors.textPrimary, fontSize: 20, fontWeight: '700', marginTop: 10 },
@@ -340,7 +345,7 @@ const styles = StyleSheet.create({
   stat: { flex: 1, backgroundColor: colors.card, borderRadius: 18, padding: 14 },
   statLabel: { color: colors.textSecondary, fontSize: 12 },
   statValue: { color: colors.textPrimary, fontSize: 18, fontWeight: '700', marginTop: 4 },
-  list: { margin: 16, backgroundColor: colors.white, borderRadius: 20, paddingVertical: 4 },
+  list: { margin: 16, backgroundColor: colors.card, borderRadius: 20, paddingVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 14, gap: 12 },
   rowIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.screenBg, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { flex: 1, fontSize: 14, color: colors.textPrimary, fontWeight: '500' },
@@ -349,9 +354,9 @@ const styles = StyleSheet.create({
   aboutText: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   logout: { marginHorizontal: 16, marginTop: 8, width: undefined },
   backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  modal: { width: '100%', backgroundColor: colors.white, borderRadius: 20, padding: 20 },
+  modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, padding: 20 },
   modalTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: 12 },
-  modalInput: { minHeight: 48, borderRadius: 12, backgroundColor: colors.screenBg, paddingHorizontal: 14, color: colors.textPrimary, fontSize: 15 },
+  modalInput: { minHeight: 48, borderRadius: 12, backgroundColor: colors.card, paddingHorizontal: 14, color: colors.textPrimary, fontSize: 15 },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 16 },
   modalCancel: { minHeight: 44, paddingHorizontal: 18, justifyContent: 'center' },
   modalCancelText: { color: colors.textSecondary, fontWeight: '600' },

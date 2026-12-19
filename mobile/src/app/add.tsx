@@ -16,7 +16,8 @@ import {
 } from '../db';
 import { formatMoney, PAYMENT_METHODS, todayISO } from '../format';
 import CategoryGlyph from '../ui/CategoryGlyph';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import { parseQuickEntry } from '../quickEntry';
 import SegmentedControl from '../components/insights/SegmentedControl';
 import PressableScale from '../ui/PressableScale';
@@ -34,6 +35,8 @@ function isPdf(uri: string): boolean {
 }
 
 export default function AddScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const params = useLocalSearchParams<{
     id?: string;
     prefillReceiptUri?: string;
@@ -371,7 +374,7 @@ export default function AddScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   content: { paddingHorizontal: 20, gap: 16 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

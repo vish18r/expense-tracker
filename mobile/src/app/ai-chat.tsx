@@ -1,10 +1,12 @@
+import { AI_NAME } from '../brand';
 import { ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Chip from '../ui/Chip';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
 import Bubble from '../components/chat/Bubble';
@@ -17,6 +19,8 @@ const OFFLINE_TEXT = "I couldn't reach the server. Check your connection and try
 const SESSION_TEXT = 'Your session has expired. Please log in again.';
 
 export default function AiChatScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -83,7 +87,7 @@ export default function AiChatScreen() {
         <PressableScale accessibilityRole="button" accessibilityLabel="Close chat" onPress={() => router.back()} style={styles.iconBtn}>
           <Ionicons name="close" size={22} color={colors.textPrimary} />
         </PressableScale>
-        <Text style={styles.title} accessibilityRole="header">Expense Tracker AI</Text>
+        <Text style={styles.title} accessibilityRole="header">{AI_NAME}</Text>
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Chat menu"
@@ -129,7 +133,7 @@ export default function AiChatScreen() {
         <TextInput
           ref={inputRef}
           style={styles.input}
-          placeholder="Write here..."
+          placeholder={`Ask ${AI_NAME}...`}
           placeholderTextColor={colors.textSecondary}
           value={input}
           onChangeText={setInput}
@@ -146,25 +150,25 @@ export default function AiChatScreen() {
           onPress={() => send(input)}
           style={[styles.sendBtn, (!input.trim() || thinking) && { opacity: 0.5 }]}
         >
-          <Ionicons name="arrow-up" size={20} color={colors.white} />
+          <Ionicons name="arrow-up" size={20} color={colors.onPrimary} />
         </PressableScale>
       </View>
     </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 8 },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
   list: { paddingHorizontal: 16, paddingBottom: 12 },
   divider: { alignItems: 'center', marginVertical: 12 },
   dividerTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 1.5, color: colors.textPrimary },
   dividerSub: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
-  inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 8, backgroundColor: colors.white },
-  plusBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.screenBg, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, minHeight: 44, borderRadius: 22, backgroundColor: colors.screenBg, paddingHorizontal: 16, color: colors.textPrimary, fontSize: 14 },
+  inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 8, backgroundColor: colors.card },
+  plusBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, minHeight: 44, borderRadius: 22, backgroundColor: colors.card, paddingHorizontal: 16, color: colors.textPrimary, fontSize: 14 },
   sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
 });

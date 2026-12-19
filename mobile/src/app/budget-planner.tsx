@@ -8,20 +8,23 @@ import { createBudget, fetchBudgetStatus, updateBudget, type BudgetStatus } from
 import CategoryGlyph from '../ui/CategoryGlyph';
 import { listCategories } from '../db';
 import { currentMonth, formatMoney, monthLabel } from '../format';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import AnimatedNumber from '../ui/AnimatedNumber';
 import PressableScale from '../ui/PressableScale';
 import Skeleton from '../ui/Skeleton';
 import Stagger from '../ui/Stagger';
 import { haptic } from '../ui/motion';
 
-function statusOf(pct: number): { text: string; color: string } {
+function statusOf(pct: number, colors: Palette): { text: string; color: string } {
   if (pct > 100) return { text: 'Over budget', color: colors.expenseRed };
   if (pct >= 90) return { text: 'Almost over limit', color: colors.expenseRed };
   return { text: 'On track', color: colors.incomeGreen };
 }
 
 export default function BudgetPlannerScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const month = currentMonth();
   const [budgets, setBudgets] = useState<BudgetStatus[]>([]);
   const [loading, setLoading] = useState(true);
@@ -167,7 +170,7 @@ export default function BudgetPlannerScreen() {
             ) : (
               budgets.map((b, i) => {
                 const pct = Math.round(b.percentUsed);
-                const st = statusOf(b.percentUsed);
+                const st = statusOf(b.percentUsed, colors);
                 const bar = b.percentUsed >= 90 ? colors.expenseRed : colors.primary;
                 return (
                   <Stagger key={b.id} index={i + 1}>
@@ -245,7 +248,7 @@ export default function BudgetPlannerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg, paddingTop: 52 },
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' },

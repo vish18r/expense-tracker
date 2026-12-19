@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
-import { colors } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 
 /** solid: blue fill, white text. outline: white with blue border. ghost: text only. */
 export type ButtonVariant = 'solid' | 'outline' | 'ghost';
@@ -17,9 +18,11 @@ type Props = {
 
 /** The one button for every screen. Full width, 52pt tall, theme colours only. */
 export default function Button({ label, onPress, disabled, loading, variant = 'solid', accessibilityLabel, style }: Props) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const semiBoldFont = useFontFamily('Poppins_600SemiBold');
   const off = disabled || loading;
-  const textColor = variant === 'solid' ? colors.white : colors.primaryButton;
+  const textColor = variant === 'solid' ? colors.onPrimary : colors.primaryButton;
 
   return (
     <Pressable
@@ -47,12 +50,12 @@ export default function Button({ label, onPress, disabled, loading, variant = 's
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   base: { height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', width: '100%' },
   solid: { backgroundColor: colors.primaryButton },
   solidOff: { backgroundColor: colors.disabled },
   solidPressed: { backgroundColor: colors.primaryDark },
-  outline: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.primaryButton },
+  outline: { backgroundColor: colors.background, borderWidth: 1.5, borderColor: colors.primaryButton },
   ghost: { backgroundColor: 'transparent' },
   pressedFaint: { opacity: 0.7 },
   text: { fontSize: 16 },

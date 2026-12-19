@@ -3,13 +3,15 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { clearToken } from '../api/client';
 import { refreshPendingCount } from '../sync';
-import { colors } from '../theme/colors';
 import { useSyncStatus } from '../useSyncStatus';
+import { useStyles } from '../themeMode';
+import type { Palette } from '../theme';
 
 const plural = (n: number) => `change${n === 1 ? '' : 's'}`;
 
 /** Small label: "Syncing...", "Synced", "Offline, N changes waiting", "Sync problem (reason), N changes waiting" or "Session expired". */
 export default function SyncStatusLabel() {
+  const styles = useStyles(makeStyles);
   const s = useSyncStatus();
   useEffect(() => {
     void refreshPendingCount();
@@ -63,7 +65,7 @@ export default function SyncStatusLabel() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingVertical: 4, paddingHorizontal: 4 },
   tap: { minHeight: 44 },
   dot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },

@@ -2,13 +2,12 @@ import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { formatMoney } from '../../format';
-import { colors } from '../../theme/colors';
+import { useStyles, useTheme } from '../../themeMode';
+import type { Palette } from '../../theme';
 
 export type GroupedRow = { label: string; current: number; previous: number };
 
 const CHART_HEIGHT = 150;
-const CURRENT_COLOR = colors.primary;
-const PREVIOUS_COLOR = colors.primaryLight;
 
 /** Short money text for bar labels, so it fits above a narrow bar on a 360 px screen. */
 function shortMoney(n: number): string {
@@ -18,6 +17,7 @@ function shortMoney(n: number): string {
 }
 
 function Bar({ value, max, color, index, reduce }: { value: number; max: number; color: string; index: number; reduce: boolean | undefined }) {
+  const styles = useStyles(makeStyles);
   const h = useSharedValue(0);
   useEffect(() => {
     const target = max > 0 ? Math.max((value / max) * CHART_HEIGHT, value > 0 ? 3 : 0) : 0;
@@ -35,6 +35,10 @@ function Bar({ value, max, color, index, reduce }: { value: number; max: number;
 /** Two bars per category: this period (blue) and the previous period (light blue). Value labels sit on the bars. */
 export default function GroupedBarChart({ rows, currentLabel, previousLabel }: { rows: GroupedRow[]; currentLabel: string; previousLabel: string }) {
   const reduce = useReducedMotion();
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
+  const CURRENT_COLOR = colors.primary;
+  const PREVIOUS_COLOR = colors.primaryLight;
   const max = rows.reduce((m, r) => Math.max(m, r.current, r.previous), 0);
   return (
     <View>
@@ -58,7 +62,7 @@ export default function GroupedBarChart({ rows, currentLabel, previousLabel }: {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   legend: { flexDirection: 'row', gap: 16, marginBottom: 12, flexWrap: 'wrap' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 12, height: 12, borderRadius: 3 },

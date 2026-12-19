@@ -4,8 +4,9 @@ import { usePathname } from 'expo-router';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { getBiometricLock } from '../api/profile';
 import { isLoggedIn } from '../api/client';
-import { colors } from '../theme/colors';
 import Button from './Button';
+import { useStyles } from '../themeMode';
+import type { Palette } from '../theme';
 
 const GRACE_MS = 30_000;
 const PUBLIC_PATHS = ['/onboarding', '/login', '/signup', '/verify', '/forgot'];
@@ -13,6 +14,7 @@ const PUBLIC_PATHS = ['/onboarding', '/login', '/signup', '/verify', '/forgot'];
 // Full-screen cover shown while the app lock is engaged. Does nothing unless the
 // saved Security setting is on and the user is logged in.
 export default function AppLockGate() {
+  const styles = useStyles(makeStyles);
   const [locked, setLocked] = useState(false);
   const pathname = usePathname();
   const pathRef = useRef(pathname);
@@ -83,10 +85,10 @@ export default function AppLockGate() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   cover: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,

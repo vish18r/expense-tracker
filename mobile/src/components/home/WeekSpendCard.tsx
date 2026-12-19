@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { formatMoney } from '../../format';
-import { colors } from '../../theme/colors';
+import { useStyles, useTheme } from '../../themeMode';
+import type { Palette } from '../../theme';
 
 type Props = { days: { label: string; total: number }[]; lastWeekTotal: number };
 
@@ -10,6 +11,8 @@ const MAX_H = 64;
 
 function Bar({ value, max, index, highlight }: { value: number; max: number; index: number; highlight: boolean }) {
   const reduce = useReducedMotion();
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const h = useSharedValue(0);
   const target = max > 0 ? Math.max(4, (value / max) * MAX_H) : 4;
   useEffect(() => {
@@ -24,6 +27,8 @@ function Bar({ value, max, index, highlight }: { value: number; max: number; ind
 }
 
 export default function WeekSpendCard({ days, lastWeekTotal }: Props) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const total = days.reduce((s, d) => s + d.total, 0);
   const max = Math.max(...days.map((d) => d.total), 0);
   const maxIdx = days.findIndex((d) => d.total === max && max > 0);
@@ -40,7 +45,7 @@ export default function WeekSpendCard({ days, lastWeekTotal }: Props) {
           <Text style={styles.total} numberOfLines={1} adjustsFontSizeToFit>{formatMoney(total)}</Text>
           {pill ? (
             <View style={[styles.pill, { backgroundColor: pill.good ? colors.incomePale : colors.expensePale }]}>
-              <Text style={[styles.pillText, { color: pill.good ? colors.incomeGreen : colors.expenseRed }]}>{pill.text}</Text>
+              <Text style={[styles.pillText, { color: pill.good ? colors.income : colors.expense }]}>{pill.text}</Text>
             </View>
           ) : null}
         </View>
@@ -59,7 +64,7 @@ export default function WeekSpendCard({ days, lastWeekTotal }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   card: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 16, marginTop: 14 },
   title: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
   body: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 10, gap: 12 },

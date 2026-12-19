@@ -1,9 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../themeMode';
 
-const COLORS = [colors.primary, colors.income, colors.warning, colors.expense, colors.primaryLight];
 const DURATION_MS = 1500;
 
 type PieceSpec = { angle: number; distance: number; size: number; color: string; spin: number; delay: number; round: boolean };
@@ -39,19 +38,22 @@ function Piece({ spec }: { spec: PieceSpec }) {
 
 /** A one-off burst of ~40 pieces from the centre of its parent, lasting 1.5 s. Renders nothing when reduce-motion is on. */
 export default function Confetti({ count = 40 }: { count?: number }) {
+  const colors = useTheme();
   const reduce = useReducedMotion();
   const pieces = useMemo<PieceSpec[]>(
-    () =>
-      Array.from({ length: count }, (_, i) => ({
+    () => {
+      const palette = [colors.primary, colors.income, colors.warning, colors.expense, colors.primaryLight];
+      return Array.from({ length: count }, (_, i) => ({
         angle: -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.6,
         distance: 90 + Math.random() * 150,
         size: 6 + Math.random() * 6,
-        color: COLORS[i % COLORS.length],
+        color: palette[i % palette.length],
         spin: (Math.random() - 0.5) * 900,
         delay: Math.random() * 120,
         round: i % 3 === 0,
-      })),
-    [count],
+      }));
+    },
+    [count, colors],
   );
   if (reduce) return null;
   return (

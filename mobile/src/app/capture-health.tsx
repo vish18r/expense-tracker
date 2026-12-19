@@ -6,12 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getCaptureHealth, isSeenPackagesOn, setSeenPackagesOn } from '../captureHealthStore';
 import type { CounterSummary } from '../captureCounters';
 import { clearTrace, readTrace } from '../captureTrace';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import PressableScale from '../ui/PressableScale';
 
 const when = (t: number | null) => (t === null ? 'never' : new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }));
 
 function Row({ label, value }: { label: string; value: string | number }) {
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
@@ -22,6 +24,8 @@ function Row({ label, value }: { label: string; value: string | number }) {
 
 /** Counters only: no names, amounts or notification text are shown or stored here. */
 export default function CaptureHealthScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [summary, setSummary] = useState<CounterSummary | null>(null);
   const [packages, setPackages] = useState<{ pkg: string; count: number }[]>([]);
@@ -144,7 +148,7 @@ export default function CaptureHealthScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' },

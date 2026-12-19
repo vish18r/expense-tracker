@@ -9,9 +9,12 @@ import { parseSms, type ParsedSmsTransaction } from '../smsParser';
 import { filterNewSmsCandidates } from '../smsImportDedup';
 import { formatMoney } from '../format';
 import { formatScanSummary, scanTodaySms } from '../smsScanToday';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 
 function ImportSmsScreenInner() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [loading, setLoading] = useState(false);
   const [candidates, setCandidates] = useState<ParsedSmsTransaction[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -158,7 +161,7 @@ function ImportSmsScreenInner() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   intro: { padding: 20 },
   introText: { fontSize: 14, color: colors.textSecondary, marginBottom: 20, lineHeight: 20 },
@@ -167,7 +170,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: 10,
     padding: 12,
     marginBottom: 8,

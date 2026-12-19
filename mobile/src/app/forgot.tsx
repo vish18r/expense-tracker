@@ -5,10 +5,12 @@ import TextField from '../components/TextField';
 import Button from '../components/Button';
 import AuthHeaderBand from '../components/AuthHeaderBand';
 import { forgotPassword } from '../api/client';
-import { colors } from '../theme';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
 
 export default function ForgotPasswordScreen() {
+  const styles = useStyles(makeStyles);
   const [identifier, setIdentifier] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
@@ -71,7 +73,7 @@ export default function ForgotPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   body: { padding: 20, paddingTop: 28 },
   title: { fontSize: 24, color: colors.navy, textAlign: 'center', marginBottom: 8 },

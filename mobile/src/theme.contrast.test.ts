@@ -1,0 +1,59 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { darkPalette, lightPalette, type Palette } from './theme';
+import { remoteIsNewer, resolveDark } from './themeChoice';
+
+// WCAG 2.x relative luminance and contrast ratio for #RRGGBB colours.
+function channel(hex: string, offset: number): number {
+  const c = parseInt(hex.slice(offset, offset + 2), 16) / 255;
+  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+function luminance(hex: string): number {
+  return 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+}
+function ratio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+// Text and background pairs that must reach WCAG AA (4.5:1) in both modes.
+const TEXT_PAIRS: [keyof Palette, keyof Palette][] = [
+  ['textPrimary', 'background'],
+  ['textPrimary', 'card'],
+  ['textSecondary', 'background'],
+  ['textSecondary', 'card'],
+  ['primaryButton', 'background'],
+  ['expense', 'background'],
+  ['income', 'background'],
+  ['primaryDark', 'primaryPale'],
+  ['onPrimary', 'primaryButton'],
+];
+
+for (const [name, p] of [['light', lightPalette], ['dark', darkPalette]] as const) {
+  test(`${name} mode: text pairs pass WCAG AA (4.5:1)`, () => {
+    for (const [fg, bg] of TEXT_PAIRS) {
+      const r = ratio(p[fg] as string, p[bg] as string);
+      assert.ok(r >= 4.5, `${name}: ${fg} on ${bg} is ${r.toFixed(2)}:1`);
+    }
+  });
+}
+
+test('dark palette is the dark one and light is not', () => {
+  assert.equal(darkPalette.isDark, true);
+  assert.equal(lightPalette.isDark, false);
+  assert.equal(darkPalette.background, '#0B1220');
+});
+
+test('System follows the phone; Light and Dark ignore it', () => {
+  assert.equal(resolveDark('SYSTEM', 'dark'), true);
+  assert.equal(resolveDark('SYSTEM', 'light'), false);
+  assert.equal(resolveDark('SYSTEM', null), false);
+  assert.equal(resolveDark('LIGHT', 'dark'), false);
+  assert.equal(resolveDark('DARK', 'light'), true);
+});
+
+test('the newer theme choice wins when restoring from the server', () => {
+  assert.equal(remoteIsNewer('2026-12-01T10:00:00Z', '2026-12-02T10:00:00Z'), true);
+  assert.equal(remoteIsNewer('2026-12-02T10:00:00Z', '2026-12-01T10:00:00Z'), false);
+  assert.equal(remoteIsNewer('1970-01-01T00:00:00Z', 'garbage'), false);
+});

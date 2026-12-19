@@ -1,11 +1,14 @@
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { colors } from '../../theme/colors';
+import { useStyles } from '../../themeMode';
+import type { Palette } from '../../theme';
 import { CoinMark } from '../../ui/Logo';
+import { AI_NAME } from '../../brand';
 
 function Dot({ delay }: { delay: number }) {
   const reduce = useReducedMotion();
+  const styles = useStyles(makeStyles);
   const o = useSharedValue(0.3);
   useEffect(() => {
     if (reduce) {
@@ -19,10 +22,11 @@ function Dot({ delay }: { delay: number }) {
 }
 
 export default function ThinkingDots() {
+  const styles = useStyles(makeStyles);
   return (
-    <View style={styles.row} accessibilityLabel="Thinking" accessibilityLiveRegion="polite">
+    <View style={styles.row} accessibilityLabel={`${AI_NAME} is typing`} accessibilityLiveRegion="polite">
       <CoinMark size={24} />
-      <Text style={styles.text}>Thinking</Text>
+      <Text style={styles.text}>{`${AI_NAME} is typing`}</Text>
       <Dot delay={0} />
       <Dot delay={150} />
       <Dot delay={300} />
@@ -30,7 +34,7 @@ export default function ThinkingDots() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
   text: { color: colors.textSecondary, fontSize: 13 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },

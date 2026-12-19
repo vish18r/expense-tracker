@@ -1,6 +1,6 @@
 import * as Print from 'expo-print';
 import { formatMoney } from './format';
-import { colors } from './theme';
+import { lightPalette as colors } from './theme';
 import { dayLabel, formatDateIST, formatTimeIST, isSale, type CollectionRow } from './collectionStats';
 
 const esc = (s: string) =>

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme/colors';
+import { useStyles } from '../themeMode';
+import type { Palette } from '../theme';
 
 type Props = {
   onAddNow: () => void;
@@ -8,6 +9,7 @@ type Props = {
 };
 
 export default function ReminderBanner({ onAddNow, onDismiss }: Props) {
+  const styles = useStyles(makeStyles);
   const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export default function ReminderBanner({ onAddNow, onDismiss }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   banner: {
     backgroundColor: colors.card,
     borderLeftWidth: 4,
@@ -50,6 +52,6 @@ const styles = StyleSheet.create({
   body: { color: colors.textSecondary, fontSize: 14, lineHeight: 19 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12 },
   primaryButton: { backgroundColor: colors.primaryButton, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 16 },
-  primaryButtonText: { color: colors.white, fontWeight: '700', fontSize: 13 },
+  primaryButtonText: { color: colors.onPrimary, fontWeight: '700', fontSize: 13 },
   laterText: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
 });

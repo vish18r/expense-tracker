@@ -8,12 +8,15 @@ import { categoryComparison, dailyBreakdown, fetchInsights, localInsights, type 
 import GroupedBarChart, { type GroupedRow } from '../../components/insights/GroupedBarChart';
 import { syncNow } from '../../sync';
 import { getSyncSnapshot } from '../../syncStatus';
+import { pullToRefresh } from '../../pullRefresh';
+import RefreshStatus from '../../components/RefreshStatus';
 import LineChart from '../../components/insights/LineChart';
 import SegmentedControl from '../../components/insights/SegmentedControl';
 import RangeChips from '../../components/insights/RangeChips';
 import CategoryBar from '../../components/insights/CategoryBar';
 import { formatMoney, todayISO } from '../../format';
-import { colors } from '../../theme/colors';
+import { useStyles, useTheme } from '../../themeMode';
+import type { Palette } from '../../theme';
 import AnimatedNumber from '../../ui/AnimatedNumber';
 import PressableScale from '../../ui/PressableScale';
 import Skeleton from '../../ui/Skeleton';
@@ -63,6 +66,8 @@ async function fetchFresh(t: InsightType, r: InsightRange): Promise<InsightsData
 }
 
 function InsightsScreenInner() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [type, setType] = useState<InsightType>('EXPENSE');
   const [range, setRange] = useState<InsightRange>('3M');
@@ -70,6 +75,7 @@ function InsightsScreenInner() {
   const [days, setDays] = useState<DayBreakdown[]>([]);
   const [compare, setCompare] = useState<GroupedRow[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
   const requestId = useRef(0);
 
   const load = useCallback(async (t: InsightType, r: InsightRange) => {
@@ -93,7 +99,12 @@ function InsightsScreenInner() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await load(type, range);
+    const result = await pullToRefresh({
+      sync: syncNow,
+      reload: () => load(type, range),
+      readStatus: getSyncSnapshot,
+    });
+    setRefreshError(result.ok ? null : result.reason);
     setRefreshing(false);
   };
 
@@ -123,6 +134,7 @@ function InsightsScreenInner() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
         showsVerticalScrollIndicator={false}
       >
+        <RefreshStatus error={refreshError} />
         <Stagger index={0}>
           <SegmentedControl
             options={[
@@ -217,7 +229,7 @@ function InsightsScreenInner() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.screenBg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -236,7 +248,7 @@ const styles = StyleSheet.create({
   dayDate: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
   dayTotal: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
   dayChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  dayChip: { fontSize: 12, color: colors.textSecondary, backgroundColor: colors.screenBg, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, overflow: 'hidden' },
+  dayChip: { fontSize: 12, color: colors.textSecondary, backgroundColor: colors.card, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, overflow: 'hidden' },
 });
 
 export default function InsightsScreen() {

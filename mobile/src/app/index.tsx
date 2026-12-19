@@ -14,12 +14,14 @@ import Animated, {
 import { isLoggedIn } from '../api/client';
 import { nextRouteAfterLogin } from '../afterLogin';
 import { hasSeenOnboarding } from '../onboarding';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
 import { CoinMark } from '../ui/Logo';
 import { DURATION } from '../ui/motion';
 
 export default function LaunchGate() {
+  const styles = useStyles(makeStyles);
   const reduce = useReducedMotion();
   const coin = useSharedValue(0);
   const name = useSharedValue(0);
@@ -71,7 +73,7 @@ export default function LaunchGate() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
   name: { color: colors.textPrimary, fontSize: 26, marginTop: 20, letterSpacing: 0.5 },
 });

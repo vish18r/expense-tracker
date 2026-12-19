@@ -4,11 +4,14 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getCaptureDebug, isCaptureDebugOn, setCaptureDebug, subscribeCaptureDebug, type DebugItem } from '../captureDebug';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import PressableScale from '../ui/PressableScale';
 
 /** Temporary tool: shows the last 20 Paytm for Business notifications on screen, from memory only. */
 export default function CaptureDebugScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [on, setOn] = useState(isCaptureDebugOn());
   const [items, setItems] = useState<DebugItem[]>(getCaptureDebug());
@@ -70,7 +73,7 @@ export default function CaptureDebugScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   title: { fontSize: 18, fontWeight: '800', color: colors.textPrimary },

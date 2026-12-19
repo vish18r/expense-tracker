@@ -45,19 +45,20 @@ import {
 } from '../collectionStats';
 import { notifyCollectionChanged, subscribeCollectionChanged } from '../collectionEvents';
 import { printPaytmList } from '../printPaytmList';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import HamburgerButton from '../components/HamburgerButton';
 import PressableScale from '../ui/PressableScale';
 import Button from '../components/Button';
 import { haptic } from '../ui/motion';
 
-const BADGES: Record<string, { label: string; fg: string; bg: string }> = {
+const makeBadges = (colors: Palette): Record<string, { label: string; fg: string; bg: string }> => ({
   UPI_SALE: { label: 'UPI sale', fg: colors.primaryDark, bg: colors.primaryPale },
   CASH_SALE: { label: 'Cash sale', fg: colors.income, bg: colors.incomePale },
   SETTLEMENT: { label: 'Settlement', fg: colors.textSecondary, bg: colors.inputBackground },
   REFUND: { label: 'Refund', fg: colors.expense, bg: colors.expensePale },
   OTHER: { label: 'Other', fg: colors.textSecondary, bg: colors.inputBackground },
-};
+});
 
 const Row = memo(function Row({
   item,
@@ -70,6 +71,8 @@ const Row = memo(function Row({
   dup: boolean;
   onPress: (r: CollectionRow) => void;
 }) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const reduce = useReducedMotion();
   const flash = useSharedValue(fresh && !reduce ? 1 : 0);
   useEffect(() => {
@@ -79,7 +82,8 @@ const Row = memo(function Row({
     }
   }, [fresh, reduce, flash]);
   const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
-  const badge = BADGES[item.eventType] ?? BADGES.OTHER;
+  const badges = makeBadges(colors);
+  const badge = badges[item.eventType] ?? badges.OTHER;
   return (
     <Pressable
       accessibilityRole="button"
@@ -112,6 +116,7 @@ const Row = memo(function Row({
 });
 
 function LedgerLabel() {
+  const styles = useStyles(makeStyles);
   const l = useSyncExternalStore(subscribeLedgerStatus, getLedgerSnapshot, getLedgerSnapshot);
   if (l.state === 'idle' && l.pending === 0) return null;
   let text: string;
@@ -135,6 +140,8 @@ function LedgerLabel() {
 }
 
 export default function DailyCollectionScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const todayKey = istDateKey(Date.now());
   const [dayKey, setDayKey] = useState(todayKey);
@@ -579,7 +586,7 @@ export default function DailyCollectionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
   title: { fontSize: 18, fontWeight: '800', color: colors.textPrimary },

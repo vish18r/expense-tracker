@@ -11,10 +11,13 @@ import { clearToken, fetchMe, setMustChangePassword } from '../api/client';
 import { authedRequest, failureText } from '../api/authedRequest';
 import { clearWhoAmI, refreshWhoAmI } from '../useRole';
 import { MIN_PASSWORD_LENGTH, validateNewPasswordForm, validatePasswordRules } from '../passwordRules';
-import { colors } from '../theme';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 
 /** First login of an account created by an admin: a new password is required before anything else. */
 export default function SetPasswordScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -110,6 +113,8 @@ export default function SetPasswordScreen() {
 }
 
 function Rule({ ok, text }: { ok: boolean; text: string }) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.ruleRow}>
       <Ionicons name={ok ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={ok ? colors.income : colors.textSecondary} />
@@ -118,7 +123,7 @@ function Rule({ ok, text }: { ok: boolean; text: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 24, gap: 14 },
   badge: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },

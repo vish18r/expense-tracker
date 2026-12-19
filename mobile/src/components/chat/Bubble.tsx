@@ -1,7 +1,8 @@
 import { memo, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import { colors } from '../../theme/colors';
+import { useStyles } from '../../themeMode';
+import type { Palette } from '../../theme';
 import { CoinMark } from '../../ui/Logo';
 import PressableScale from '../../ui/PressableScale';
 import type { ChatMessage } from '../../api/ai';
@@ -35,6 +36,7 @@ function TypedText({ text, animate, style }: { text: string; animate: boolean; s
 }
 
 function Chips({ items, onPress }: { items: string[]; onPress: (text: string) => void }) {
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.chipRow}>
       {items.map((s) => (
@@ -50,6 +52,7 @@ type Props = { message: ChatMessage; animate: boolean; onSuggestion?: (text: str
 
 function Bubble({ message, animate, onSuggestion }: Props) {
   const [showAlternatives, setShowAlternatives] = useState(false);
+  const styles = useStyles(makeStyles);
 
   if (message.role === 'user') {
     return (
@@ -98,14 +101,14 @@ function Bubble({ message, animate, onSuggestion }: Props) {
 
 export default memo(Bubble);
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   userRow: { alignItems: 'flex-end', marginVertical: 6 },
   userBubble: { maxWidth: '80%', backgroundColor: colors.primary, borderRadius: 18, borderBottomRightRadius: 4, paddingHorizontal: 14, paddingVertical: 10 },
-  userText: { color: colors.white, fontSize: 14, lineHeight: 20 },
+  userText: { color: colors.onPrimary, fontSize: 14, lineHeight: 20 },
   aiRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginVertical: 6, paddingRight: 32 },
   avatar: { marginTop: 4 },
   aiCol: { flexShrink: 1 },
-  aiBubble: { backgroundColor: colors.white, borderRadius: 18, borderTopLeftRadius: 4, paddingHorizontal: 14, paddingVertical: 10 },
+  aiBubble: { backgroundColor: colors.card, borderRadius: 18, borderTopLeftRadius: 4, paddingHorizontal: 14, paddingVertical: 10 },
   neutralBubble: { backgroundColor: colors.primaryPale, borderWidth: 1, borderColor: colors.primaryStrongTint },
   aiText: { color: colors.textPrimary, fontSize: 14, lineHeight: 20 },
   didYouMean: { color: colors.primaryDark, fontSize: 12, fontWeight: '700', marginBottom: 4 },
@@ -113,7 +116,7 @@ const styles = StyleSheet.create({
   errorBubble: { backgroundColor: colors.expensePale },
   errorText: { color: colors.textPrimary },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.white, justifyContent: 'center', borderWidth: 1, borderColor: colors.primaryStrongTint },
+  chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.background, justifyContent: 'center', borderWidth: 1, borderColor: colors.primaryStrongTint },
   chipText: { fontSize: 13, color: colors.primaryDark, fontWeight: '600' },
   notMeantBtn: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 4 },
   notMeantText: { fontSize: 12, color: colors.primaryDark, textDecorationLine: 'underline' },

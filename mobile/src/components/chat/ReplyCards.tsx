@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../../theme/colors';
+import { useStyles, useTheme } from '../../themeMode';
+import type { Palette } from '../../theme';
 import { formatMoney } from '../../format';
 import type { ChatCard } from '../../api/ai';
 
@@ -7,6 +8,7 @@ const num = (v: unknown): number => (typeof v === 'number' ? v : Number(v) || 0)
 const str = (v: unknown, fallback = ''): string => (typeof v === 'string' && v ? v : fallback);
 
 function CategoryRows({ rows }: { rows: ChatCard['rows'] }) {
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.card}>
       {rows.map((r, i) => {
@@ -30,6 +32,8 @@ function CategoryRows({ rows }: { rows: ChatCard['rows'] }) {
 }
 
 function ComparisonRows({ rows }: { rows: ChatCard['rows'] }) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.card}>
       {rows.map((r, i) => {
@@ -66,8 +70,8 @@ export default function ReplyCards({ cards }: { cards: ChatCard[] }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { marginTop: 8, backgroundColor: colors.screenBg, borderRadius: 14, padding: 10, gap: 10 },
+const makeStyles = (colors: Palette) => StyleSheet.create({
+  card: { marginTop: 8, backgroundColor: colors.card, borderRadius: 14, padding: 10, gap: 10 },
   catRow: { gap: 4 },
   catTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   catName: { flexShrink: 1, color: colors.textPrimary, fontSize: 13, fontWeight: '600' },

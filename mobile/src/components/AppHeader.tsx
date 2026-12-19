@@ -5,7 +5,8 @@ import { router, useFocusEffect } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
 import { clearToken, fetchMe, isLoggedIn, type MeResponse } from '../api/client';
 import { countPendingNotificationCandidates } from '../db';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 
 const PROFILE_PHOTO_PATH = FileSystem.documentDirectory + 'profile-photo.jpg';
 const DRAWER_WIDTH = 260;
@@ -14,10 +15,11 @@ const DRAWER_ITEMS: { label: string; icon: keyof typeof Ionicons.glyphMap; path:
   { label: 'Home', icon: 'home-outline', path: '/home' },
   { label: 'Dashboard', icon: 'grid-outline', path: '/dashboard' },
   { label: 'Categories', icon: 'pricetags-outline', path: '/categories' },
-  { label: 'Import from message', icon: 'chatbox-ellipses-outline', path: '/import-sms' },
+  { label: 'Messages', icon: 'chatbox-ellipses-outline', path: '/import-sms' },
 ];
 
 export function AppHeaderTitle() {
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.titleRow}>
       <Image source={require('../../assets/header-logo.png')} style={styles.logo} />
@@ -27,6 +29,8 @@ export function AppHeaderTitle() {
 }
 
 export function AppHeaderLeft() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [drawerVisible, setDrawerVisible] = useState(false);
   const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
 
@@ -73,6 +77,8 @@ export function AppHeaderLeft() {
 }
 
 export function AppHeaderRight() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
   const [menuVisible, setMenuVisible] = useState(false);
@@ -193,13 +199,13 @@ export function AppHeaderRight() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   hamburgerWrap: { marginLeft: 12, padding: 2 },
   drawerBackdrop: { flex: 1, flexDirection: 'row', backgroundColor: colors.overlay },
   drawerPanel: {
     width: DRAWER_WIDTH,
     height: '100%',
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
     paddingTop: 56,
     paddingHorizontal: 8,
     shadowColor: colors.black,
@@ -254,7 +260,7 @@ const styles = StyleSheet.create({
     marginTop: 56,
     marginRight: 12,
     width: 230,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
     borderRadius: 12,
     paddingVertical: 10,
     shadowColor: colors.black,

@@ -14,10 +14,13 @@ import {
   requestNotificationPermission,
   type NotificationPermissionStatus,
 } from '../notifications';
-import { colors } from '../theme/colors';
+import { useStyles, useTheme } from '../themeMode';
+import type { Palette } from '../theme';
 import Button from '../components/Button';
 
 export default function ImportNotificationsScreen() {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   const [candidates, setCandidates] = useState<NotificationCandidate[]>([]);
 
   const [access, setAccess] = useState<NotificationPermissionStatus>('unknown');
@@ -112,7 +115,7 @@ export default function ImportNotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   list: { padding: 16 },
   permBox: { backgroundColor: colors.primaryPale, borderRadius: 10, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: colors.primaryStrongTint },
@@ -121,7 +124,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: 10,
     padding: 12,
     marginBottom: 8,

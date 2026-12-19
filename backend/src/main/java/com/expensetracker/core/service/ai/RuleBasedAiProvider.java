@@ -38,6 +38,9 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class RuleBasedAiProvider implements AiProvider {
+    /** The assistant's name shown to users. */
+    static final String AI_NAME = "Munshi";
+
 
     public static final String Q_SPENT = "How much did I spend this month?";
     public static final String Q_LEFT = "How much is left this month?";
@@ -139,16 +142,16 @@ public class RuleBasedAiProvider implements AiProvider {
         String name = profileName(userId);
         String greetName = name == null ? "there" : name;
         String text = switch (intent) {
-            case GREETING -> "Hi " + greetName + "! I'm your Expense Tracker assistant. Ask me about your spending, "
+            case GREETING -> "Hi " + greetName + "! I'm " + AI_NAME + ", your money assistant. Ask me about your spending, "
                     + "income, budgets or savings.";
             case INTRODUCTION -> name == null
-                    ? "Nice to meet you! I'm your Expense Tracker assistant. Ask me about your spending, income, "
+                    ? "Nice to meet you! I'm " + AI_NAME + ", your money assistant. Ask me about your spending, income, "
                     + "budgets or savings."
-                    : "Nice to meet you, " + name + "! I'm your Expense Tracker assistant. Ask me about your "
+                    : "Nice to meet you, " + name + "! I'm " + AI_NAME + ", your money assistant. Ask me about your "
                     + "spending, income, budgets or savings.";
             case THANKS -> "You're welcome! Anything else you'd like to know about your money?";
             case GOODBYE -> "Goodbye! Come back any time you want to check your spending.";
-            default -> "I'm doing well, thanks for asking! I'm the Expense Tracker assistant: I can answer "
+            default -> "I'm doing well, thanks for asking! I'm " + AI_NAME + ", your money assistant: I can answer "
                     + "questions about your own spending, income, budgets and savings.";
         };
         List<String> chips = intent == AiIntent.GOODBYE ? List.of() : STARTERS;

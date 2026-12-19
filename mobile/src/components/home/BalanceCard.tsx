@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatMoney } from '../../format';
-import { colors } from '../../theme/colors';
+import { useStyles, useTheme } from '../../themeMode';
+import type { Palette } from '../../theme';
 import AnimatedNumber from '../../ui/AnimatedNumber';
 import PressableScale from '../../ui/PressableScale';
 
@@ -10,6 +11,8 @@ type Props = { balance: number; income: number; expense: number; monthTitle: str
 
 export default function BalanceCard({ balance, income, expense, monthTitle, onPressMonth }: Props) {
   const [hidden, setHidden] = useState(false);
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   return (
     <View>
       <View style={styles.card}>
@@ -45,6 +48,8 @@ export default function BalanceCard({ balance, income, expense, monthTitle, onPr
 }
 
 function Tile({ icon, tint, pale, label, value }: { icon: 'arrow-down' | 'arrow-up'; tint: string; pale: string; label: string; value: string }) {
+  const colors = useTheme();
+  const styles = useStyles(makeStyles);
   return (
     <View style={styles.tile}>
       <View style={[styles.tileCircle, { backgroundColor: pale }]}>
@@ -58,8 +63,8 @@ function Tile({ icon, tint, pale, label, value }: { icon: 'arrow-down' | 'arrow-
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, marginTop: 16 },
+const makeStyles = (colors: Palette) => StyleSheet.create({
+  card: { backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, marginTop: 16 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
   monthPill: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 8 },
@@ -67,8 +72,8 @@ const styles = StyleSheet.create({
   amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   amount: { color: colors.textPrimary, fontSize: 36, fontWeight: '800', flex: 1 },
   eye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  tiles: { flexDirection: 'row', gap: 8, backgroundColor: colors.background, paddingHorizontal: 8, paddingBottom: 8, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
-  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: 14, padding: 14 },
+  tiles: { flexDirection: 'row', gap: 8, backgroundColor: colors.card, paddingHorizontal: 8, paddingBottom: 8, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
+  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.background, borderRadius: 14, padding: 14 },
   tileCircle: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   tileLabel: { color: colors.textSecondary, fontSize: 11 },
   tileValue: { color: colors.textPrimary, fontSize: 15, fontWeight: '700', marginTop: 2 },
