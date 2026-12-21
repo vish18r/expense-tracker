@@ -7,7 +7,7 @@ import java.util.UUID;
 /**
  * Response DTO for category data returned to API consumers.
  */
-public record CategoryResponse(UUID id, String name, String type, Instant createdAt, Instant updatedAt) {
+public record CategoryResponse(UUID id, String name, String type, Instant createdAt, Instant updatedAt, String icon, String color) {
 
     /**
      * Builds a {@link CategoryResponse} from a {@link CategoryEntity} entity.
@@ -18,7 +18,7 @@ public record CategoryResponse(UUID id, String name, String type, Instant create
     public static CategoryResponse from(CategoryEntity category) {
         return new CategoryResponse(
                 category.getId(), category.getName(), category.getType(),
-                category.getCreatedAt(), category.getUpdatedAt()
+                category.getCreatedAt(), category.getUpdatedAt(), category.getIcon(), category.getColor()
         );
     }
 }

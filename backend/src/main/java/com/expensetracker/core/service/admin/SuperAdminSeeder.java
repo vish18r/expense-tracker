@@ -62,7 +62,7 @@ public class SuperAdminSeeder implements ApplicationRunner {
             return false;
         }
         if (!PasswordRules.isValid(password)) {
-            logger.warn("Super admin was not created: SUPERADMIN_PASSWORD must be at least 10 characters with "
+            logger.warn("Super admin was not created: SUPERADMIN_PASSWORD must be at least 8 characters with "
                     + "letters and numbers.");
             return false;
         }

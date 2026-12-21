@@ -47,6 +47,7 @@ public class UserEntity {
 
     private String lastName;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String passwordHash;
 
     @Builder.Default
@@ -74,7 +75,17 @@ public class UserEntity {
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private UserRole role = UserRole.USER;
+    private UserRole role = UserRole.ADMIN;
+
+    private UUID parentAdminId;
+    private UUID createdBy;
+    private String shopName;
+    private Instant tempPasswordExpiresAt;
+    private Instant disabledAt;
+    private Instant lastLoginAt;
+    @Column(nullable=false, columnDefinition="integer default 0")
+    private int sessionVersion;
+    public void revokeSessions() { sessionVersion++; }
 
     /** True until the user sets their own password (admin-created accounts and the seeded super admin). */
     @Column(nullable = false, columnDefinition = "boolean default false")

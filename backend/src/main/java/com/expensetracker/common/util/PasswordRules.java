@@ -1,10 +1,10 @@
 package com.expensetracker.common.util;
 
-/** Password rule for staff and admin accounts: at least 10 characters, with at least one letter and one number. */
+/** Password rule for staff and admin accounts: at least 8 characters, with at least one letter and one number. */
 public final class PasswordRules {
 
-    public static final int MIN_LENGTH = 10;
-    public static final String MESSAGE = "Password must be at least 10 characters and include letters and numbers.";
+    public static final int MIN_LENGTH = 8;
+    public static final String MESSAGE = "Password must be at least 8 characters and include letters and numbers.";
 
     private PasswordRules() {
     }

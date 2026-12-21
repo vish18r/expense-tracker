@@ -179,7 +179,7 @@ public class SyncService {
         // the last category (C), and the next page resumes with transactions.
 
         List<CategorySyncItem> categoryItems = categories.stream()
-                .map(c -> new CategorySyncItem(c.getId(), c.getName(), c.getType(), c.isDeleted(), c.getUpdatedAt(), c.getIcon()))
+                .map(c -> new CategorySyncItem(c.getId(), c.getName(), c.getType(), c.isDeleted(), c.getUpdatedAt(), c.getIcon(),c.getColor()))
                 .toList();
         List<TransactionSyncItem> transactionItems = transactions.stream()
                 .map(t -> new TransactionSyncItem(
@@ -195,7 +195,7 @@ public class SyncService {
 
     private SyncPullResponse pullAll(UUID userId, Instant since) {
         List<CategorySyncItem> categoryItems = categoryRepository.findByUserIdAndUpdatedAtAfter(userId, since).stream()
-                .map(c -> new CategorySyncItem(c.getId(), c.getName(), c.getType(), c.isDeleted(), c.getUpdatedAt(), c.getIcon()))
+                .map(c -> new CategorySyncItem(c.getId(), c.getName(), c.getType(), c.isDeleted(), c.getUpdatedAt(), c.getIcon(),c.getColor()))
                 .toList();
         List<TransactionSyncItem> transactionItems = transactionRepository.findByUserIdAndUpdatedAtAfter(userId, since).stream()
                 .map(t -> new TransactionSyncItem(
@@ -247,6 +247,7 @@ public class SyncService {
                 category.setName(item.name());
                 category.setType(item.type());
                 category.setIcon(item.icon());
+                if (item.color()!=null) category.setColor(item.color());
             }
             category.setUpdatedAt(Instant.now());
             categoryRepository.save(category);
@@ -258,7 +259,7 @@ public class SyncService {
         }
 
         UUID newId = item.id() != null ? item.id() : UUID.randomUUID();
-        categoryRepository.save(CategoryEntity.builder().id(newId).userId(userId).name(item.name()).type(item.type()).icon(item.icon()).build());
+        categoryRepository.save(CategoryEntity.builder().id(newId).userId(userId).name(item.name()).type(item.type()).icon(item.icon()).color(item.color()).build());
         return true;
     }
 

@@ -1,10 +1,10 @@
 // Pure password rules (no React Native imports) so they can be unit-tested with node:test.
 
-export const MIN_PASSWORD_LENGTH = 10;
+export const MIN_PASSWORD_LENGTH = 8;
 
 export type PasswordCheck = { ok: boolean; problems: string[] };
 
-/** At least 10 characters, with at least one letter and one number. */
+/** At least 8 characters, with at least one letter and one number. */
 export function validatePasswordRules(password: string): PasswordCheck {
   const problems: string[] = [];
   if (password.length < MIN_PASSWORD_LENGTH) problems.push(`At least ${MIN_PASSWORD_LENGTH} characters`);

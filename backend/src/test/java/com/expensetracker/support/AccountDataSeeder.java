@@ -51,6 +51,8 @@ public class AccountDataSeeder {
 
     public void seed(UserEntity user) {
         UUID id = user.getId();
+        jdbc.update("insert into khata_entry_revisions (id,actor_id,entry_id,owner_admin_id,added_by,client_id,revision,amount_paise,party_name,item_name,occurred_at,created_at,updated_at,reason,action,changed_at) values (?,?,?,?,?,?,0,100,'Party','Item',current_timestamp,current_timestamp,current_timestamp,'Correction','EDIT',current_timestamp)",
+            UUID.randomUUID(),id,UUID.randomUUID(),id,id,UUID.randomUUID());
         jdbc.execute("CREATE TABLE IF NOT EXISTS accounts (id UUID PRIMARY KEY, user_id UUID NOT NULL, name VARCHAR(50))");
         jdbc.execute("CREATE TABLE IF NOT EXISTS transfers (id UUID PRIMARY KEY, user_id UUID NOT NULL, "
                 + "from_account_id UUID, to_account_id UUID)");

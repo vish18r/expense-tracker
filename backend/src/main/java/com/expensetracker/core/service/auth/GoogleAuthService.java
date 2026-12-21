@@ -75,7 +75,7 @@ public class GoogleAuthService {
             user.setVerified(true);
             userRepository.save(user);
         }
-        return GoogleAuthResult.success(jwtService.generateToken(user.getEmail()));
+        return GoogleAuthResult.success(jwtService.generateToken(user.getEmail(),user.getSessionVersion()));
     }
 
     private boolean isValid(Map<String, Object> claims) {

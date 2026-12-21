@@ -193,7 +193,7 @@ public class OtpService {
         user.setVerified(true);
         userRepository.save(user);
 
-        String token = jwtService.generateToken(normalizedEmail);
+        String token = jwtService.generateToken(normalizedEmail,user.getSessionVersion());
         return OtpVerifyResult.success(token);
     }
 

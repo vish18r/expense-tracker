@@ -1,0 +1,283 @@
+{
+  "icons": {
+    "Food": "restaurant",
+    "Travel": "car",
+    "Bills": "receipt",
+    "Shopping": "bag",
+    "Health": "medkit",
+    "Entertainment": "film",
+    "Salary": "briefcase",
+    "Business": "trending-up",
+    "Gift": "gift",
+    "Other": "card",
+    "Groceries": "cart",
+    "Vegetables": "leaf",
+    "Dairy": "nutrition",
+    "Tea & coffee": "cafe",
+    "Snacks": "fast-food",
+    "Restaurant": "restaurant",
+    "Drinks": "beer",
+    "Fuel": "car",
+    "Public transport": "bus",
+    "Train": "train",
+    "Flights": "airplane",
+    "Hotel": "bed",
+    "Rent": "home",
+    "Electricity": "flash",
+    "Gas bill": "flame",
+    "Mobile recharge": "phone-portrait",
+    "Internet": "wifi",
+    "Subscriptions": "tv",
+    "Clothing": "shirt",
+    "Footwear": "walk",
+    "Salon": "cut",
+    "Personal care": "sparkles",
+    "Medicine": "medkit",
+    "Doctor": "medical",
+    "Insurance": "shield-checkmark",
+    "Gym": "fitness",
+    "Sports": "football",
+    "Movies": "film",
+    "Games": "game-controller",
+    "Music": "musical-notes",
+    "Books": "book",
+    "School fees": "school",
+    "Tuition": "library",
+    "Electronics": "laptop",
+    "Furniture": "cube",
+    "Home repair": "hammer",
+    "Pets": "paw",
+    "Donations": "heart",
+    "Bank charges": "card",
+    "Loan EMI": "cash",
+    "Investments": "trending-up",
+    "Freelance": "laptop",
+    "Interest": "wallet",
+    "Commission": "ribbon",
+    "Sales": "storefront",
+    "Bonus": "trophy",
+    "Dividend": "stats-chart"
+  },
+  "glyphRules": [
+    [
+      "\\b(electric|electricity|bijli|power|bills?|utilit(y|ies)|recharge|internet|broadband|wifi)\\b",
+      "flash"
+    ],
+    [
+      "\\b(mobile|phone|sim)\\b",
+      "phone-portrait"
+    ],
+    [
+      "\\b(rent|house|home|maid|society|maintenance)\\b",
+      "home"
+    ],
+    [
+      "\\b(petrol|fuel|diesel|parking|cars?|cabs?|taxi|taxis|uber|ola|rickshaw|autos?)\\b",
+      "car"
+    ],
+    [
+      "\\b(bus|buses|metro|train|trains|railway|tram)\\b",
+      "bus"
+    ],
+    [
+      "\\b(flight|flights|airfare|airline|air ticket)\\b",
+      "airplane"
+    ],
+    [
+      "\\b(market|markets|grocer|grocers|grocery|groceries|kirana|sabzi|vegetables?|mart|supermarket|mandi|ration|provisions?)\\b",
+      "cart"
+    ],
+    [
+      "\\b(chai|tea|coffee|cafe|canteen|bakery)\\b",
+      "cafe"
+    ],
+    [
+      "\\b(wine|liquor|bar|pub|beer|alcohol)\\b",
+      "wine"
+    ],
+    [
+      "\\b(drinks?|juices?|soda|cold drinks?|beverages?|shakes?|lassi)\\b",
+      "beer"
+    ],
+    [
+      "\\b(water|mineral)\\b",
+      "water"
+    ],
+    [
+      "\\b(pizzas?)\\b",
+      "pizza"
+    ],
+    [
+      "\\b(snacks?|burgers?|fast food|momos?|chinese|street food|samosa|chowmein)\\b",
+      "fast-food"
+    ],
+    [
+      "\\b(ice ?creams?|dessert|desserts|sweets?)\\b",
+      "ice-cream"
+    ],
+    [
+      "\\b(restaurants?|dhaba|hotels?|lunch|dinner|breakfast|meals?|food)\\b",
+      "restaurant"
+    ],
+    [
+      "\\b(clothes|cloth|clothing|shirts?|tailor|laundry|dress|dresses)\\b",
+      "shirt"
+    ],
+    [
+      "\\b(salon|barber|haircuts?|parlou?r|spa)\\b",
+      "cut"
+    ],
+    [
+      "\\b(school|college|fees?|tuition|courses?|books?|stationery)\\b",
+      "school"
+    ],
+    [
+      "\\b(pets?|dogs?|cats?|vet)\\b",
+      "paw"
+    ],
+    [
+      "\\b(repairs?|plumber|electrician|carpenter|service|services)\\b",
+      "build"
+    ],
+    [
+      "\\b(games?|gaming)\\b",
+      "game-controller"
+    ],
+    [
+      "\\b(music|spotify|concerts?)\\b",
+      "musical-notes"
+    ],
+    [
+      "\\b(gym|fitness|yoga)\\b",
+      "fitness"
+    ],
+    [
+      "\\b(medicines?|pharmacy|chemist|doctors?|hospitals?|medical|clinic|health)\\b",
+      "medkit"
+    ],
+    [
+      "\\b(movies?|cinema|films?|theatre|theater)\\b",
+      "film"
+    ],
+    [
+      "\\b(gifts?|presents?|festival)\\b",
+      "gift"
+    ],
+    [
+      "\\b(salary|salaries|wages?|payroll)\\b",
+      "briefcase"
+    ],
+    [
+      "\\b(shops?|shopping|stores?|sales|business)\\b",
+      "storefront"
+    ],
+    [
+      "\\b(loans?|emi|interest)\\b",
+      "cash"
+    ],
+    [
+      "\\b(invest|investments?|stocks?|mutual fund|sip)\\b",
+      "trending-up"
+    ]
+  ],
+  "defaultIcon": "pricetag",
+  "colors": [
+    [
+      "\\b(groceries|grocery|market|markets|vegetables?|kirana|sabzi|mart|supermarket|dairy|provisions?|ration)\\b",
+      "#16A34A"
+    ],
+    [
+      "\\b(food|restaurants?|dining|snacks?|tea|coffee|chai|cafe|drinks?|beverages?|lunch|dinner|breakfast|meals?|pizza|burgers?|desserts?|ice ?creams?|canteen|bakery|momos?)\\b",
+      "#F97316"
+    ],
+    [
+      "\\b(shopping|clothes|clothing|shirts?|footwear|electronics|shop|shops|stores?)\\b",
+      "#EC4899"
+    ],
+    [
+      "\\b(rent|house|home|maid|society|maintenance|furniture|repairs?)\\b",
+      "#6366F1"
+    ],
+    [
+      "\\b(health|hospitals?|doctors?|medicines?|medical|pharmacy|clinic|chemist)\\b",
+      "#EF4444"
+    ],
+    [
+      "\\b(petrol|fuel|diesel|parking|cars?|cabs?|taxis?|uber|ola|rickshaw|autos?|transport|bus|buses|metro|trains?|railway|tram)\\b",
+      "#0EA5E9"
+    ],
+    [
+      "\\b(bills?|electric|electricity|bijli|power|utilit(y|ies)|water|gas)\\b",
+      "#EAB308"
+    ],
+    [
+      "\\b(recharge|mobile|phone|sim|internet|broadband|wifi|subscriptions?)\\b",
+      "#06B6D4"
+    ],
+    [
+      "\\b(school|college|fees?|tuition|courses?|books?|stationery)\\b",
+      "#8B5CF6"
+    ],
+    [
+      "\\b(entertainment|movies?|cinema|films?|theatre|theater|games?|gaming|music|concerts?|sports?|gym|fitness)\\b",
+      "#F43F5E"
+    ],
+    [
+      "\\b(travel|flights?|airfare|airline|hotels?|trips?|tours?)\\b",
+      "#14B8A6"
+    ],
+    [
+      "\\b(gifts?|presents?|donations?|festival)\\b",
+      "#D946EF"
+    ],
+    [
+      "\\b(salon|barber|haircuts?|parlou?r|spa|grooming|personal care)\\b",
+      "#F472B6"
+    ],
+    [
+      "\\b(insurance|premiums?|policy)\\b",
+      "#64748B"
+    ],
+    [
+      "\\b(emi|loans?|interest|credit card|bank charges?)\\b",
+      "#B45309"
+    ],
+    [
+      "\\b(invest|investments?|mutual funds?|sip|dividends?|stock market)\\b",
+      "#2563EB"
+    ],
+    [
+      "\\b(business|sales|stocks?)\\b",
+      "#0F766E"
+    ],
+    [
+      "\\b(salary|salaries|wages?|payroll)\\b",
+      "#16A34A"
+    ],
+    [
+      "\\b(freelance|commission|bonus|side hustle)\\b",
+      "#059669"
+    ]
+  ],
+  "other": "#94A3B8",
+  "palette": [
+    "#F97316",
+    "#16A34A",
+    "#EC4899",
+    "#6366F1",
+    "#EF4444",
+    "#0EA5E9",
+    "#EAB308",
+    "#06B6D4",
+    "#8B5CF6",
+    "#F43F5E",
+    "#14B8A6",
+    "#D946EF",
+    "#F472B6",
+    "#64748B",
+    "#B45309",
+    "#0F766E",
+    "#2563EB",
+    "#059669"
+  ]
+}

@@ -126,6 +126,6 @@ class AdminSecurityIntegrationTest {
         staff.setEnabled(false);
         userRepository.save(staff);
 
-        mvc.perform(get("/api/ledger/today").header("Authorization", auth)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/ledger/today").header("Authorization", auth)).andExpect(status().isUnauthorized());
     }
 }

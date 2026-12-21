@@ -104,6 +104,12 @@ public class PasswordAuthService {
      */
     @Transactional
     public RegisterResult register(String firstName, String lastName, String email, String mobile, String password) {
+        return register(firstName,lastName,email,mobile,password,null);
+    }
+
+    @Transactional
+    public RegisterResult register(String firstName,String lastName,String email,String mobile,String password,String shopName) {
+        if (userRepository.findByPhoneNumber(mobile.trim()).isPresent()) return RegisterResult.alreadyExists();
         String normalizedEmail = email.trim().toLowerCase();
 
         if (userRepository.findByEmailIgnoreCase(normalizedEmail).isPresent()) {
@@ -121,6 +127,7 @@ public class PasswordAuthService {
         UserEntity user = UserEntity.builder()
                 .email(normalizedEmail)
                 .phoneNumber(mobile.trim())
+                .shopName(shopName == null || shopName.isBlank() ? firstName.trim() + " Shop" : shopName.trim())
                 .firstName(firstName.trim())
                 .lastName(lastName.trim())
                 .build();
@@ -134,7 +141,7 @@ public class PasswordAuthService {
         if (alreadyConfirmed) {
             user.setVerified(true);
             userRepository.save(user);
-            return RegisterResult.createdVerified(jwtService.generateToken(user.getEmail()));
+            return RegisterResult.createdVerified(jwtService.generateToken(user.getEmail(),user.getSessionVersion()));
         }
 
         userRepository.save(user);
@@ -246,7 +253,7 @@ public class PasswordAuthService {
         user.setVerified(true);
         userRepository.save(user);
 
-        return VerifyEmailResult.success(jwtService.generateToken(user.getEmail()));
+        return VerifyEmailResult.success(jwtService.generateToken(user.getEmail(),user.getSessionVersion()));
     }
 
     /**
@@ -324,7 +331,11 @@ public class PasswordAuthService {
             return LoginResult.unverified();
         }
 
-        return LoginResult.success(jwtService.generateToken(user.getEmail()), user.isMustChangePassword(),
+        if (user.getTempPasswordExpiresAt()!=null && !user.getTempPasswordExpiresAt().isAfter(Instant.now()))
+            return LoginResult.invalidCredentials();
+        user.setLastLoginAt(Instant.now());
+        userRepository.save(user);
+        return LoginResult.success(jwtService.generateToken(user.getEmail(),user.getSessionVersion()), user.isMustChangePassword(),
                 user.getRole().name());
     }
 
@@ -353,6 +364,7 @@ public class PasswordAuthService {
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.setMustChangePassword(false);
+        user.setTempPasswordExpiresAt(null);
         userRepository.save(user);
         auditService.record(user.getId(), "PASSWORD_CHANGED", user.getId(), null, ipAddress);
         return ChangePasswordOutcome.CHANGED;

@@ -74,7 +74,7 @@ public class PushNotificationService {
             try {
                 sendToToken(deviceToken.getToken(), title, body);
             } catch (Exception e) {
-                log.warn("Failed to send push notification to a device token: {}", e.getMessage());
+                log.warn("Failed to send push notification to a device token: {}", e.getClass().getSimpleName());
             }
         }
     }

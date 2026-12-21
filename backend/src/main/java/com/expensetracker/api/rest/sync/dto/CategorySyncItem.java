@@ -13,6 +13,10 @@ public record CategorySyncItem(
         String type,
         boolean deleted,
         Instant updatedAt,
-        String icon
+        String icon,
+        @jakarta.validation.constraints.Pattern(regexp="#[A-Fa-f0-9]{6}") String color
 ) {
+    public CategorySyncItem(UUID id,String name,String type,boolean deleted,Instant updatedAt,String icon) {
+        this(id,name,type,deleted,updatedAt,icon,null);
+    }
 }

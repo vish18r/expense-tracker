@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import {nextRouteAfterLogin} from '../afterLogin';
+import { useCallback, useState } from 'react';
 import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,7 +8,7 @@ import PasswordField from '../components/PasswordField';
 import Button from '../components/Button';
 import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
-import { clearToken, fetchMe, setMustChangePassword } from '../api/client';
+import { clearToken, setMustChangePassword } from '../api/client';
 import { authedRequest, failureText } from '../api/authedRequest';
 import { clearWhoAmI, refreshWhoAmI } from '../useRole';
 import { MIN_PASSWORD_LENGTH, validateNewPasswordForm, validatePasswordRules } from '../passwordRules';
@@ -33,18 +34,6 @@ export default function SetPasswordScreen() {
     }, []),
   );
 
-  // If the server says the flag is already cleared (e.g. changed on another phone), do not trap the user here.
-  useEffect(() => {
-    fetchMe()
-      .then(async (me) => {
-        if (me.mustChangePassword === false) {
-          await setMustChangePassword(false);
-          router.replace('/home');
-        }
-      })
-      .catch(() => {});
-  }, []);
-
   const rules = validatePasswordRules(next);
   const formError = validateNewPasswordForm(current, next, confirm);
 
@@ -60,14 +49,15 @@ export default function SetPasswordScreen() {
     if (res.kind === 'ok') {
       haptic.success();
       await setMustChangePassword(false);
-      refreshWhoAmI();
-      router.replace('/home');
+      await refreshWhoAmI();
+      router.replace(await nextRouteAfterLogin());
       return;
     }
     setError(failureText(res, 'Could not change the password. Try again.'));
   };
 
   const logOut = async () => {
+    await authedRequest('/api/auth/logout',{method:'POST'}).catch(()=>{});
     await clearToken();
     clearWhoAmI();
     router.replace('/login');

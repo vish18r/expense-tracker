@@ -71,7 +71,7 @@ public class PasswordAuthController {
         logger.info("--Inside register method--");
 
         RegisterResult result = passwordAuthService.register(
-                request.firstName(), request.lastName(), request.email(), request.mobile(), request.password()
+                request.firstName(), request.lastName(), request.email(), request.mobile(), request.password(), request.shopName()
         );
 
         if (result.isAlreadyExists()) {

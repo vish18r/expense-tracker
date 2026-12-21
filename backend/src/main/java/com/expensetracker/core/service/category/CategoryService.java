@@ -77,7 +77,7 @@ public class CategoryService {
      */
     @CacheEvict(cacheNames = "categories", key = "#userId")
     public CategoryResponse create(UUID userId, CategoryRequest request) {
-        CategoryEntity category = CategoryEntity.builder().userId(userId).name(request.name()).type(request.type()).build();
+        CategoryEntity category = CategoryEntity.builder().userId(userId).name(request.name()).type(request.type()).icon(request.icon()).color(request.color()).build();
         categoryRepository.save(category);
         return CategoryResponse.from(category);
     }
@@ -96,6 +96,8 @@ public class CategoryService {
         CategoryEntity category = findOwned(userId, categoryId);
         category.setName(request.name());
         category.setType(request.type());
+        if (request.icon()!=null) category.setIcon(request.icon());
+        if (request.color()!=null) category.setColor(request.color());
         category.setUpdatedAt(Instant.now());
         categoryRepository.save(category);
         return CategoryResponse.from(category);

@@ -150,11 +150,11 @@ export async function register(
   lastName: string,
   email: string,
   mobile: string,
-  password: string,
+  password: string, shopName?: string,
 ): Promise<RegisterOutcome> {
   const body = await apiFetch<{ message?: string; token?: string }>('/api/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ firstName, lastName, email, mobile, password }),
+    body: JSON.stringify({ firstName, lastName, email, mobile, password, shopName }),
   });
   if (body.token) {
     await setToken(body.token);
@@ -223,6 +223,7 @@ export type MeResponse = {
   createdAt: string;
   verified: boolean;
   role?: string;
+  shopName?: string;
   mustChangePassword?: boolean;
 };
 
@@ -257,6 +258,7 @@ export type SyncCategoryItem = {
   deleted: boolean;
   updatedAt: string;
   icon?: string | null;
+  color?: string | null;
 };
 
 export type SyncTransactionItem = {

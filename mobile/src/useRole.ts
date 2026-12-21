@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { fetchMe, isLoggedIn } from './api/client';
+import { router } from 'expo-router';
+import { AuthError,clearToken,fetchMe,getToken,getMustChangePassword } from './api/client';
 import { normalizeRole, type Role } from './menuItems';
 
 const PROFILE_CACHE_KEY = 'profile_cache_v1';
@@ -41,13 +42,19 @@ async function loadCache() {
 export async function refreshWhoAmI(): Promise<void> {
   if (refreshing) return;
   refreshing = true;
+  let token:string|null=null;
   try {
-    if (!(await isLoggedIn())) return;
+    token=await getToken();
+    if (!token||await getMustChangePassword())return;
     const me = await fetchMe();
+    if(token!==await getToken())return;
     set(fromMe(me));
     SecureStore.setItemAsync(PROFILE_CACHE_KEY, JSON.stringify(me)).catch(() => {});
-  } catch {
-    // Offline or session expired: keep whatever we cached.
+  } catch(e) {
+    if(e instanceof AuthError && e.status===401 && token && token===await getToken()){
+      await clearToken();clearWhoAmI();router.replace('/login');
+    }
+    // Offline sessions retain the account-scoped cache.
   } finally {
     refreshing = false;
   }

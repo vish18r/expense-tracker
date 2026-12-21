@@ -1,3 +1,4 @@
+import {refreshWhoAmI,useRole} from '../useRole';
 import { useEffect, useRef } from 'react';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useAnimationsOn } from '../ui/useMotionOn';
@@ -34,6 +35,12 @@ export default function RootLayout() {
 }
 
 function ThemedRoot() {
+  const role=useRole();
+  useEffect(()=>{
+    if(!role)return;
+    const timer=setInterval(()=>void refreshWhoAmI(),30000);
+    return ()=>clearInterval(timer);
+  },[role]);
   const palette = useTheme();
   const { resolvedDark, ready } = useThemeMode();
   // Falls back to the system font automatically if Poppins fails to load (fontsLoaded stays false).
@@ -109,6 +116,12 @@ function ThemedRoot() {
         <Stack.Screen name="signup" options={{ title: 'Sign up', headerShown: false, animation: 'fade_from_bottom' }} />
         <Stack.Screen name="verify" options={{ title: 'Verify email', headerShown: false, animation: 'fade_from_bottom' }} />
         <Stack.Screen name="forgot" options={{ title: 'Forgot password', headerShown: false, animation: 'fade' }} />
+        <Stack.Screen name="set-password" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="khata" options={{headerShown:false}}/>
+        <Stack.Screen name="shop-dashboard" options={{headerShown:false}}/>
+        <Stack.Screen name="shop-profile" options={{headerShown:false}}/>
+        <Stack.Protected guard={role!=='GENERAL_USER'}>
+        <Stack.Screen name="users" options={{headerShown:false}}/>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="add" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="success" options={{ headerShown: false, animation: 'fade', gestureEnabled: false }} />
@@ -132,7 +145,6 @@ function ThemedRoot() {
         <Stack.Screen name="admin-users" options={{ headerShown: false }} />
         <Stack.Screen name="admin-audit" options={{ headerShown: false }} />
         <Stack.Screen name="restore" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
-        <Stack.Screen name="set-password" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="daily-income" options={{headerShown:false}}/>
         <Stack.Screen name="admin-income" options={{headerShown:false}}/>
         <Stack.Screen name="daily-collection" options={{ headerShown: false }} />
@@ -141,6 +153,7 @@ function ThemedRoot() {
         <Stack.Screen name="capture-debug" options={{ headerShown: false }} />
         <Stack.Screen name="import-sms" options={{ title: 'Messages', headerLeft: () => <HamburgerButton /> }} />
         <Stack.Screen name="import-notifications" options={{ title: 'Captured payments' }} />
+        </Stack.Protected>
       </Stack>
       <SideMenuHost />
       <AppLockGate />

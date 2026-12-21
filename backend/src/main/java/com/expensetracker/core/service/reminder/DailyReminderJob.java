@@ -52,7 +52,7 @@ public class DailyReminderJob {
                 mailService.sendDailyReminderEmail(user.getReminderEmail(), user.getFirstName(), today);
             } catch (Exception e) {
                 // Never log the email address or any other personal data -- user id only.
-                log.error("Failed to send daily reminder email for user {}: {}", user.getId(), e.getMessage());
+                log.error("Failed to send daily reminder email for user {}: {}", user.getId(), e.getClass().getSimpleName());
             }
         }
     }

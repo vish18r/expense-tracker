@@ -59,9 +59,21 @@ public class JwtService {
      * @return the signed, compact JWT string
      */
     public String generateToken(String subjectEmail) {
+        return generateToken(subjectEmail, 0);
+    }
+
+    public boolean current(String token, int version) {
+        try {
+            Integer claim = Jwts.parser().verifyWith(signingKey).build().parseSignedClaims(token)
+                .getPayload().get("sv", Integer.class);
+            return (claim == null ? 0 : claim) == version;
+        } catch (RuntimeException e) { return false; }
+    }
+
+    public String generateToken(String subjectEmail, int version) {
         Instant now = Instant.now();
         return Jwts.builder()
-                .subject(subjectEmail)
+                .subject(subjectEmail).claim("sv",version)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(expiration)))
                 .signWith(signingKey)

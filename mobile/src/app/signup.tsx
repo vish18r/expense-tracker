@@ -25,6 +25,7 @@ const RESEND_SECONDS = 60;
 export default function SignupScreen() {
   const styles = useStyles(makeStyles);
   const [firstName, setFirstName] = useState('');
+  const [shopName,setShopName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
@@ -73,6 +74,7 @@ export default function SignupScreen() {
   const validate = (): boolean => {
     const next = {
       firstName: validateRequired(firstName, 'First name'),
+      shopName: validateRequired(shopName,'Shop name'),
       lastName: validateRequired(lastName, 'Last name'),
       email: validateEmail(email),
       mobile: validateMobile(mobile),
@@ -163,7 +165,7 @@ export default function SignupScreen() {
 
     setSubmitting(true);
     try {
-      const outcome = await register(firstName.trim(), lastName.trim(), email.trim(), mobile.trim(), password);
+      const outcome = await register(firstName.trim(), lastName.trim(), email.trim(), mobile.trim(), password, shopName.trim());
       if (outcome.verified) {
         router.replace('/home');
       } else {
@@ -231,6 +233,7 @@ export default function SignupScreen() {
         }
       />
 
+      <TextField label="Shop name" placeholder="Shop name" value={shopName} onChangeText={setShopName} error={errors.shopName} />
       <PhoneField value={mobile} onChangeText={setMobile} error={errors.mobile} />
 
       <View style={styles.row}>

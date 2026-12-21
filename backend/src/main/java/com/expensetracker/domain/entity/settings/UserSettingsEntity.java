@@ -31,6 +31,17 @@ public class UserSettingsEntity {
     @Column(name = "theme_mode", length = 10)
     private String themeMode;
 
+    @Column(length=1)
+    private String palette;
+    private Boolean reduceAnimations;
+
+    public String getPalette() { return palette==null?"A":palette; }
+    public boolean getReduceAnimations() { return Boolean.TRUE.equals(reduceAnimations); }
+    public void setAppearance(String palette, Boolean reduce) {
+        if (palette!=null) this.palette=palette;
+        if (reduce!=null) reduceAnimations=reduce;
+    }
+
     @Column(name = "theme_updated_at")
     private Instant themeUpdatedAt;
 

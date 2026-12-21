@@ -7,5 +7,9 @@ import java.time.Instant;
 /** Theme choice. themeMode is LIGHT, DARK or SYSTEM. updatedAt decides which copy wins. */
 public record AppearanceDto(
         @NotNull @Pattern(regexp = "LIGHT|DARK|SYSTEM") String themeMode,
-        @NotNull Instant updatedAt) {
+        @NotNull Instant updatedAt,
+        @Pattern(regexp="A|B") String palette, Boolean reduceAnimations) {
+    public AppearanceDto(String themeMode, Instant updatedAt) {
+        this(themeMode,updatedAt,"A",false);
+    }
 }

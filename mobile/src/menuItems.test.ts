@@ -6,7 +6,10 @@ const labels=(role:unknown)=>visibleMenuItems(role).map(i=>i.label);
 
 test('Daily income is last, after Daily collection',()=>{
   const order=['Home','Dashboard','Categories','Messages','Profile','Settings','Daily collection','Daily income'];
-  for(const role of ['USER','SUPER_ADMIN',undefined])assert.deepEqual(labels(role),order);
+  for(const role of ['USER',undefined])assert.deepEqual(labels(role),order);
+  for(const role of ['ADMIN','SUPER_ADMIN'])assert.deepEqual(labels(role),[...order.slice(0,6),'User management','Khata book',...order.slice(6)]);
+  assert.deepEqual(labels('GENERAL_USER'),['Khata book','Dashboard','Profile']);
+  for(const path of ['/users','/admin','/home','/daily-income','/search'])assert.equal(canOpenRoute('GENERAL_USER',path),false);
   assert.deepEqual(labels('STAFF'),['Home','Profile','Daily collection','Daily income']);
   assert.equal(canOpenRoute('STAFF','/daily-income'),true);
   assert.equal(canOpenRoute('STAFF','/admin-income'),false);

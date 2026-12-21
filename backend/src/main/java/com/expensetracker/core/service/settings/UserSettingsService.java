@@ -48,7 +48,7 @@ public class UserSettingsService {
     @Transactional(readOnly = true)
     public AppearanceDto getAppearance(UUID userId) {
         return repository.findById(userId)
-                .map(e -> new AppearanceDto(e.getThemeMode() == null ? "SYSTEM" : e.getThemeMode(), e.getThemeUpdatedAt() == null ? Instant.EPOCH : e.getThemeUpdatedAt()))
+                .map(e -> new AppearanceDto(e.getThemeMode() == null ? "SYSTEM" : e.getThemeMode(), e.getThemeUpdatedAt() == null ? Instant.EPOCH : e.getThemeUpdatedAt(), e.getPalette(), e.getReduceAnimations()))
                 .orElseGet(() -> new AppearanceDto("SYSTEM", Instant.EPOCH));
     }
 
@@ -59,15 +59,17 @@ public class UserSettingsService {
         if (row == null) {
             row = new UserSettingsEntity(userId, false, 20, 0, Instant.EPOCH);
             row.applyTheme(dto.themeMode(), dto.updatedAt());
+            row.setAppearance(dto.palette(), dto.reduceAnimations());
             repository.saveAndFlush(row);
-            return dto;
+            return new AppearanceDto(row.getThemeMode(),row.getThemeUpdatedAt(),row.getPalette(),row.getReduceAnimations());
         }
         Instant current = row.getThemeUpdatedAt() == null ? Instant.EPOCH : row.getThemeUpdatedAt();
         if (dto.updatedAt().isAfter(current)) {
             row.applyTheme(dto.themeMode(), dto.updatedAt());
+            row.setAppearance(dto.palette(), dto.reduceAnimations());
             repository.saveAndFlush(row);
-            return dto;
+            return new AppearanceDto(row.getThemeMode(),row.getThemeUpdatedAt(),row.getPalette(),row.getReduceAnimations());
         }
-        return new AppearanceDto(row.getThemeMode() == null ? "SYSTEM" : row.getThemeMode(), current);
+        return new AppearanceDto(row.getThemeMode() == null ? "SYSTEM" : row.getThemeMode(), current,row.getPalette(),row.getReduceAnimations());
     }
 }

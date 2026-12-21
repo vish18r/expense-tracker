@@ -72,7 +72,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     rejectUnauthorized(response);
                     return;
                 }
-                if (user.get().isEnabled()) {
+                UserEntity account = user.get();
+                if (!account.isEnabled() || !jwtService.current(token, account.getSessionVersion())
+                        || account.getTempPasswordExpiresAt()!=null && !account.getTempPasswordExpiresAt().isAfter(Instant.now())) {
+                    rejectUnauthorized(response);
+                    return;
+                }
+                String path = request.getRequestURI().substring(request.getContextPath().length());
+                boolean passwordRoute = path.equals("/api/auth/change-password") || path.equals("/api/auth/logout");
+                if (!passwordRoute && (account.isMustChangePassword()
+                        || account.getRole().name().equals("GENERAL_USER") && !path.equals("/api/auth/me")
+                        && !path.equals("/api/me/profile")
+                        && !(path.equals("/api/khata") && ("GET".equals(request.getMethod()) || "POST".equals(request.getMethod())))
+                        && !path.equals("/api/khata/summary"))) {
+                    response.setStatus(403);
+                    response.setContentType("application/json");
+                    response.getWriter().write(new com.fasterxml.jackson.databind.ObjectMapper()
+                            .writeValueAsString(com.expensetracker.ApiErrors.body(403)));
+                    return;
+                }
+                if (account.isEnabled()) {
                     var authentication = new UsernamePasswordAuthenticationToken(
                             subject.get(), null,
                             List.of(new SimpleGrantedAuthority("ROLE_" + user.get().getRole().name())));
@@ -94,6 +113,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json");
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        response.getWriter().write("{\"message\":\"Your session is no longer valid. Please log in again.\"}");
+        response.getWriter().write(new com.fasterxml.jackson.databind.ObjectMapper()
+                .writeValueAsString(com.expensetracker.ApiErrors.body(401)));
     }
 }

@@ -91,6 +91,10 @@ public class AccountPurger {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new AccountDeletionException(HttpStatus.NOT_FOUND, "User not found"));
 
+        if (em.createQuery("select count(u) from UserEntity u where u.parentAdminId=:id",Long.class)
+                .setParameter("id",userId).getSingleResult()>0) {
+            throw new AccountDeletionException(HttpStatus.CONFLICT,"This shop still has linked users.");
+        }
         if (user.getRole() == UserRole.SUPER_ADMIN) {
             long otherEnabledSuperAdmins = userRepository.countByRoleAndEnabledTrue(UserRole.SUPER_ADMIN)
                     - (user.isEnabled() ? 1 : 0);
@@ -159,6 +163,14 @@ public class AccountPurger {
 
         // 5. Audit: scrub the identity from older rows, then the user row itself (reminder settings live on it).
         auditPrivacy.anonymiseUser(userId, anon);
+        for (String table : java.util.List.of("khata_entries","khata_entry_revisions")) {
+            for (String column : java.util.List.of("added_by","owner_admin_id")) {
+                em.createNativeQuery("update "+table+" set "+column+"=?1 where "+column+"=?2")
+                    .setParameter(1,anon).setParameter(2,userId).executeUpdate();
+            }
+        }
+        em.createNativeQuery("update khata_entry_revisions set actor_id=?1 where actor_id=?2")
+                .setParameter(1,anon).setParameter(2,userId).executeUpdate();
         update("DELETE FROM UserEntity u WHERE u.id = :id", userId);
 
         // 6. The one minimal record that the deletion happened. It holds no personal data.

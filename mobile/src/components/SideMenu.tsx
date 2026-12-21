@@ -30,6 +30,10 @@ const TAB_HREFS = ['/home', '/dashboard', '/profile'];
 
 /** Leaves the stack as Home -> screen so the back button returns Home first, and never stacks the same screen twice. */
 function openFromDrawer(href: string) {
+  if (['/khata','/shop-dashboard','/shop-profile'].includes(href)) {
+    router.navigate(href as '/khata');
+    return;
+  }
   if (router.canDismiss()) router.dismissAll();
   if (TAB_HREFS.includes(href)) {
     router.navigate(href as '/home');
@@ -123,6 +127,7 @@ export default function SideMenu({ visible, onClose }: Props) {
         text: 'Log out',
         style: 'destructive',
         onPress: async () => {
+          await import('../api/authedRequest').then(api=>api.authedRequest('/api/auth/logout',{method:'POST'})).catch(()=>{});
           await clearToken();
           clearWhoAmI();
           onClose();

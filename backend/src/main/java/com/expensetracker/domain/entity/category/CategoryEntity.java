@@ -63,4 +63,13 @@ public class CategoryEntity {
     /** Icon the user picked for this category; null means the default icon. */
     @Column(length = 40)
     private String icon;
+    @Column(length=7)
+    private String color;
+
+    @jakarta.persistence.PrePersist
+    public void defaults() {
+        if (name == null) return;
+        if (color==null) color=com.expensetracker.CategoryDefaults.color(name);
+        if (icon==null) icon=com.expensetracker.CategoryDefaults.icon(name);
+    }
 }

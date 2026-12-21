@@ -78,7 +78,7 @@ class AdminUserManagementIntegrationTest {
     }
 
     @Test
-    void disablingStopsLoginAndExistingTokensEnablingRestoresThem() throws Exception {
+    void disablingRevokesExistingTokensEvenAfterEnabling() throws Exception {
         String auth = users.bearer(users.create("mgmt-admin2@example.test", UserRole.SUPER_ADMIN));
         String body = create(auth, "Ravi Kumar", "9200000002", "ravi.staff@example.test", TEMP_PASSWORD)
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
@@ -86,17 +86,17 @@ class AdminUserManagementIntegrationTest {
         String staffToken = "Bearer " + json.readTree(
                 login("ravi.staff@example.test", TEMP_PASSWORD, "10.2.0.3").andReturn().getResponse().getContentAsString())
                 .get("token").asText();
-        mvc.perform(get("/api/ledger/today").header("Authorization", staffToken)).andExpect(status().isOk());
+        mvc.perform(get("/api/ledger/today").header("Authorization", staffToken)).andExpect(status().isForbidden());
 
         mvc.perform(put("/api/admin/users/" + staffId + "/disable").header("Authorization", auth))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
         login("ravi.staff@example.test", TEMP_PASSWORD, "10.2.0.4").andExpect(status().isForbidden());
-        mvc.perform(get("/api/ledger/today").header("Authorization", staffToken)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/ledger/today").header("Authorization", staffToken)).andExpect(status().isUnauthorized());
 
         mvc.perform(put("/api/admin/users/" + staffId + "/enable").header("Authorization", auth))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(true));
         login("ravi.staff@example.test", TEMP_PASSWORD, "10.2.0.5").andExpect(status().isOk());
-        mvc.perform(get("/api/ledger/today").header("Authorization", staffToken)).andExpect(status().isOk());
+        mvc.perform(get("/api/ledger/today").header("Authorization", staffToken)).andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -68,6 +68,7 @@ public class AdminUserService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "The last super admin cannot be disabled");
         }
         user.setEnabled(enabled);
+        if (!enabled) user.revokeSessions();
         userRepository.save(user);
         auditService.record(actorId, enabled ? "USER_ENABLED" : "USER_DISABLED", user.getId(), null, ip);
         return AdminUserResponse.from(user);
@@ -77,8 +78,11 @@ public class AdminUserService {
     public AdminUserResponse resetPassword(UUID actorId, UUID userId, String temporaryPassword, String ip) {
         requireValidPassword(temporaryPassword);
         UserEntity user = find(userId);
+        if (user.getRole() != UserRole.STAFF)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         user.setPasswordHash(passwordEncoder.encode(temporaryPassword));
         user.setMustChangePassword(true);
+        user.revokeSessions();
         user.setFailedLoginAttempts(0);
         user.setLockedUntil(null);
         userRepository.save(user);

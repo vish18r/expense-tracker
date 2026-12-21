@@ -30,3 +30,7 @@ backend/src/main/resources/application-local.properties
 *.log
 .DS_Store
 .idea/
+
+.env
+.env.*
+!.env.example

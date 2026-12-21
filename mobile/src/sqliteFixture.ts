@@ -11,6 +11,7 @@ export function phone(){
     runAsync: (sql:string,...args:SQLInputValue[]) => sqlite.prepare(sql).run(...args),
     getFirstAsync: (sql:string,...args:SQLInputValue[]) => sqlite.prepare(sql).get(...args),
     getAllAsync: (sql:string,...args:SQLInputValue[]) => sqlite.prepare(sql).all(...args),
+    withExclusiveTransactionAsync: (work:(tx:unknown)=>Promise<void>)=>work(db),
     withTransactionAsync: (work:()=>Promise<void>) => work(),
   };
   const owner=randomUUID();

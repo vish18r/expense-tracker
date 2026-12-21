@@ -2,13 +2,14 @@ import {
   ApiError,
   AuthError,
   NetworkError,
-  isLoggedIn,
+  isLoggedIn, fetchMe, getMustChangePassword,
   pullSync,
   pushSync,
   type SyncCategoryItem,
   type SyncPullResult,
   type SyncTransactionItem,
 } from './api/client';
+import { categoryFill } from './categoryStyle';
 import { fetchPayees, putPayee } from './api/payees';
 import { getReminderSettings, putReminderSettings } from './api/client';
 import { syncDailyCloudBestEffort } from './dailyCloudSync';
@@ -71,6 +72,7 @@ async function pushCategories(rows: SyncCategoryRow[]): Promise<void> {
     deleted: c.deleted === 1,
     updatedAt: toIso(c.updated_at),
     icon: c.icon,
+    color: categoryFill(c.name),
   }));
   await pushSync(items, []);
 }
@@ -293,11 +295,18 @@ function scheduleRetry(delayMs: number) {
  */
 export async function syncNow(): Promise<void> {
   if (syncing) return;
-  if (!(await isLoggedIn())) return;
+  if (!(await isLoggedIn())||await getMustChangePassword()) return;
 
   syncing = true;
   markSyncing();
   try {
+    const me=await fetchMe();
+    await import('./useRole').then(state=>state.refreshWhoAmI());
+    if(me.role==='GENERAL_USER'){
+      await import('./shop').then(shop=>shop.syncKhata());
+      markSyncSuccess(Date.now(),0);
+      return;
+    }
     await loadClockOffset();
     if ((await getSyncMeta('initial_upload_v1')) !== '1') {
       await markAllForInitialUpload();

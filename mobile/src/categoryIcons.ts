@@ -3,7 +3,7 @@ import type { Ionicons } from '@expo/vector-icons';
 export type GlyphName = keyof typeof Ionicons.glyphMap;
 
 /** One monochrome icon per default category, matched by exact name. */
-const CATEGORY_GLYPHS: Record<string, GlyphName> = {
+export const CATEGORY_GLYPHS: Record<string, GlyphName> = {
   Food: 'restaurant',
   Travel: 'car',
   Bills: 'receipt',
@@ -68,7 +68,7 @@ const CATEGORY_GLYPHS: Record<string, GlyphName> = {
  * the start of a word, so "chai" matches "Chai stall" but not "Chaincode". Put specific rules first:
  * "water bill" must be a bill, not a drink.
  */
-const KEYWORD_RULES: [RegExp, GlyphName][] = [
+export const KEYWORD_RULES: [RegExp, GlyphName][] = [
   [/\b(electric|electricity|bijli|power|bills?|utilit(y|ies)|recharge|internet|broadband|wifi)\b/, 'flash'],
   [/\b(mobile|phone|sim)\b/, 'phone-portrait'],
   [/\b(rent|house|home|maid|society|maintenance)\b/, 'home'],
@@ -135,7 +135,7 @@ export const CATEGORY_ICON_CHOICES: { glyph: GlyphName; label: string }[] = [
   { glyph: 'pricetag', label: 'Other' },
 ];
 
-const DEFAULT_GLYPH: GlyphName = 'pricetag';
+export const DEFAULT_GLYPH: GlyphName = 'pricetag';
 
 export function isGlyphName(value: unknown): value is GlyphName {
   return typeof value === 'string' && CATEGORY_ICON_CHOICES.some((c) => c.glyph === value);

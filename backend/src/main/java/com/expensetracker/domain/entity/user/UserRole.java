@@ -7,5 +7,5 @@ public enum UserRole {
     /** Daily-access collection staff; created only by a super admin. Sees only their own ledger entries. */
     STAFF,
     /** A normal self-registered user of the personal expense app (and every pre-existing account). No admin or ledger access. */
-    USER
+    USER, ADMIN, GENERAL_USER
 }

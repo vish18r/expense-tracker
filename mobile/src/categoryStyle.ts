@@ -11,7 +11,7 @@ export type CategoryStyle = {
 };
 
 /** Default colours by keyword. The first matching rule wins, so specific rules come first. */
-const RULES: [RegExp, string][] = [
+export const RULES: [RegExp, string][] = [
   [/\b(groceries|grocery|market|markets|vegetables?|kirana|sabzi|mart|supermarket|dairy|provisions?|ration)\b/, '#16A34A'], // Groceries / Market
   [/\b(food|restaurants?|dining|snacks?|tea|coffee|chai|cafe|drinks?|beverages?|lunch|dinner|breakfast|meals?|pizza|burgers?|desserts?|ice ?creams?|canteen|bakery|momos?)\b/, '#F97316'], // Food & Dining
   [/\b(shopping|clothes|clothing|shirts?|footwear|electronics|shop|shops|stores?)\b/, '#EC4899'], // Shopping
@@ -33,10 +33,10 @@ const RULES: [RegExp, string][] = [
   [/\b(freelance|commission|bonus|side hustle)\b/, '#059669'], // Freelance / Other income
 ];
 
-const OTHER_COLOR = '#94A3B8';
+export const OTHER_COLOR = '#94A3B8';
 
 /** Colours for names that match no rule. A name always gets the same one. */
-const UNKNOWN_PALETTE = ['#F97316', '#16A34A', '#EC4899', '#6366F1', '#EF4444', '#0EA5E9', '#EAB308', '#06B6D4', '#8B5CF6', '#F43F5E', '#14B8A6', '#D946EF', '#F472B6', '#64748B', '#B45309', '#0F766E', '#2563EB', '#059669'];
+export const UNKNOWN_PALETTE = ['#F97316', '#16A34A', '#EC4899', '#6366F1', '#EF4444', '#0EA5E9', '#EAB308', '#06B6D4', '#8B5CF6', '#F43F5E', '#14B8A6', '#D946EF', '#F472B6', '#64748B', '#B45309', '#0F766E', '#2563EB', '#059669'];
 
 function hashName(name: string): number {
   let h = 0;

@@ -18,6 +18,10 @@ public record RegisterRequest(
                 regexp = "(?=.*[A-Za-z])(?=.*\\d).{8,}",
                 message = "password must be at least 8 characters with one letter and one number"
         )
-        String password
+        String password,
+        @jakarta.validation.constraints.Size(max=120) String shopName
 ) {
+    public RegisterRequest(String firstName,String lastName,String email,String mobile,String password) {
+        this(firstName,lastName,email,mobile,password,null);
+    }
 }

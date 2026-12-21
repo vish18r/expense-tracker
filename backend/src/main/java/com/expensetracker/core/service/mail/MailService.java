@@ -34,17 +34,14 @@ public class MailService {
     private static final String BREVO_SEND_URL = "https://api.brevo.com/v3/smtp/email";
 
     /** Hosted on the app's own (public) GitHub repo -- email clients can't read files on the phone. */
-    private static final String LOGO_URL = "https://raw.githubusercontent.com/vish18r/expense-tracker/main/mobile/assets/header-logo.png";
-    /** The app's own registered deep-link scheme (see app.json's "scheme"), opened if the app is installed. */
-    private static final String ADD_ENTRY_URL = "expensetracker://add";
-    private static final String SETTINGS_URL = "expensetracker://settings";
-    private static final String UNSUBSCRIBE_URL = "expensetracker://settings";
-
+    @Value("${APP_LOGO_URL:}") private String logo;
+    @Value("${APP_DEEP_LINK:}") private String deepLink;
+    @Value("${app.otp.expiration-minutes:5}") private int minutes = 5;
     private final RestClient restClient;
     private final String fromAddress;
     private final String apiKey;
     private final boolean mailConfigured;
-    private final String dailyReminderTemplate;
+
 
     /**
      * Creates the service, determining whether mail sending is configured from the given API key.
@@ -60,36 +57,18 @@ public class MailService {
         this.fromAddress = fromAddress;
         this.apiKey = apiKey;
         this.mailConfigured = apiKey != null && !apiKey.isBlank();
-        this.dailyReminderTemplate = readTemplate("templates/daily-reminder.html");
+
     }
 
-    private static String readTemplate(String classpathLocation) {
-        try {
-            return new ClassPathResource(classpathLocation).getContentAsString(StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not load mail template: " + classpathLocation, e);
-        }
-    }
-
-    /**
-     * Sends an OTP code to the given email, or logs it to the console if mail is not configured.
-     * The code itself is never logged when mail is configured (production path).
-     *
-     * @param toEmail the recipient email
-     * @param otpCode the OTP code to deliver
-     * @throws MailDeliveryException with a friendly message if sending fails
-     */
     public void sendOtp(String toEmail, String otpCode) {
         if (!mailConfigured) {
-            log.warn("BREVO_API_KEY is not configured; email sending is disabled. Printing OTP to console instead.");
-            log.info("OTP for {}: {}", toEmail, otpCode);
+            log.warn("BREVO_API_KEY is not configured; email sending is disabled. No code was delivered.");
             return;
         }
 
-        String plainText = "Your code is " + otpCode + ". It expires in 5 minutes. "
-                + "If you didn't request this, you can ignore this email.";
-        String html = "<p>Your code is <strong>" + otpCode + "</strong>. It expires in 5 minutes.</p>"
-                + "<p>If you didn't request this, you can ignore this email.</p>";
+        String detail = "Valid for " + minutes + " minutes. If you didn't request this, ignore this email.";
+        String plainText = "Your code is " + otpCode + ". " + detail;
+        String html = com.expensetracker.MailLayout.render(logo,SUBJECT,"Your verification code",otpCode,detail,"","");
 
         Map<String, Object> body = Map.of(
                 "sender", Map.of("email", fromAddress, "name", "Expense Tracker"),
@@ -109,7 +88,7 @@ public class MailService {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientException e) {
-            log.error("Failed to send OTP email to a recipient: {}", e.getMessage());
+            log.error("Failed to send OTP email to a recipient: {}", e.getClass().getSimpleName());
             throw new MailDeliveryException(FRIENDLY_SEND_FAILURE_MESSAGE, e);
         }
     }
@@ -145,7 +124,7 @@ public class MailService {
                 "sender", Map.of("email", fromAddress, "name", "Expense Tracker"),
                 "to", List.of(Map.of("email", toEmail)),
                 "subject", "Your Expense Tracker account was deleted",
-                "htmlContent", "<p>" + text + "</p>",
+                "htmlContent", com.expensetracker.MailLayout.render(logo,"Account deleted",text,"","","",""),
                 "textContent", text
         );
         try {
@@ -164,7 +143,7 @@ public class MailService {
 
     /**
      * Sends the daily "log today's expenses" reminder email using the daily-reminder.html
-     * template (plus a plain-text version), or logs it to the console if mail is not configured.
+     * template with a plain-text version. Delivery is skipped when mail is unavailable.
      *
      * @param toEmail   the verified reminder-email address to send to
      * @param firstName the recipient's first name (falls back to a generic greeting if blank)
@@ -176,14 +155,8 @@ public class MailService {
         String greetingName = (firstName == null || firstName.isBlank()) ? "there" : firstName;
         String todayDate = today.format(DateTimeFormatter.ofPattern("MMMM d, yyyy"));
 
-        String html = dailyReminderTemplate
-                .replace("{{logoUrl}}", LOGO_URL)
-                .replace("{{firstName}}", greetingName)
-                .replace("{{todayDate}}", todayDate)
-                .replace("{{addEntryUrl}}", ADD_ENTRY_URL)
-                .replace("{{settingsUrl}}", SETTINGS_URL)
-                .replace("{{unsubscribeUrl}}", UNSUBSCRIBE_URL)
-                .replace("{{year}}", String.valueOf(Year.now().getValue()));
+        String html = com.expensetracker.MailLayout.render(logo,subject,"Hi "+greetingName+
+            ", add your expenses for "+todayDate+".","","Keep your monthly summary up to date.",deepLink,"Add today's entries");
 
         String plainText = "Hi " + greetingName + ",\n\n"
                 + "You haven't logged any expenses for " + todayDate + " yet. Taking 30 seconds now keeps your "
@@ -215,7 +188,7 @@ public class MailService {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientException e) {
-            log.error("Failed to send daily reminder email: {}", e.getMessage());
+            log.error("Failed to send daily reminder email: {}", e.getClass().getSimpleName());
             throw new MailDeliveryException(FRIENDLY_SEND_FAILURE_MESSAGE, e);
         }
     }

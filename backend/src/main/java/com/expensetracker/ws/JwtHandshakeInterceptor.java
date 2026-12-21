@@ -30,7 +30,9 @@ public class JwtHandshakeInterceptor implements HandshakeInterceptor {
      *
      * @param jwtService service used to validate and parse JWTs
      */
-    public JwtHandshakeInterceptor(JwtService jwtService) {
+    private final com.expensetracker.domain.repository.user.UserRepository users;
+    public JwtHandshakeInterceptor(JwtService jwtService, com.expensetracker.domain.repository.user.UserRepository users) {
+        this.users = users;
         this.jwtService = jwtService;
     }
 
@@ -57,7 +59,8 @@ public class JwtHandshakeInterceptor implements HandshakeInterceptor {
         }
 
         Optional<String> email = jwtService.parseSubject(token);
-        if (email.isEmpty()) {
+        if (email.flatMap(users::findByEmailIgnoreCase).filter(u -> u.isEnabled() && !u.isMustChangePassword()
+                && !u.getRole().name().equals("GENERAL_USER") && jwtService.current(token,u.getSessionVersion())).isEmpty()) {
             return false;
         }
 
