@@ -1,3 +1,6 @@
+import SearchBar,{Highlight} from '../components/SearchBar';
+import {matcher} from '../search';
+import {useState as useQueryState} from 'react';
 import { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -5,11 +8,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getCaptureDebug, isCaptureDebugOn, setCaptureDebug, subscribeCaptureDebug, type DebugItem } from '../captureDebug';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 import PressableScale from '../ui/PressableScale';
 
 /** Temporary tool: shows the last 20 Paytm for Business notifications on screen, from memory only. */
 export default function CaptureDebugScreen() {
+  const [query,setQuery]=useQueryState('');
+  const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -53,13 +58,14 @@ export default function CaptureDebugScreen() {
           />
         </View>
       </View>
+      <SearchBar onChange={setQuery} empty={!items.filter(x=>matches(x.app)).length}/>
       <FlatList
-        data={items}
+        data={items.filter(x=>matches(x.app))}
         keyExtractor={(i) => String(i.at) + i.title}
         contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: insets.bottom + 24 }}
         renderItem={({ item }) => (
           <View style={styles.card}>
-            <Text style={styles.cardTime}>{new Date(item.at).toLocaleTimeString()}</Text>
+            <Text style={styles.cardTime}><Highlight text={item.app} query={query}/> · {new Date(item.at).toLocaleTimeString()}</Text>
             <Text selectable style={styles.cardTitle}>{item.title}</Text>
             <Text selectable style={styles.cardText}>{item.text}</Text>
             {item.titleBig ? <Text selectable style={styles.cardText}>Title (big): {item.titleBig}</Text> : null}
@@ -76,16 +82,16 @@ export default function CaptureDebugScreen() {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
-  title: { fontSize: 18, fontWeight: '800', color: colors.textPrimary },
-  navBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
-  warn: { margin: 16, padding: 14, borderRadius: 16, backgroundColor: colors.primaryPale, gap: 6 },
-  warnTitle: { fontWeight: '700', color: colors.primaryDark },
-  warnText: { color: colors.textPrimary, fontSize: 13, lineHeight: 18 },
+  title: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary },
+  navBtn: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
+  warn: { marginHorizontal: 16, marginVertical: 8, padding: 16, borderRadius: 20, backgroundColor: colors.primaryPale, gap: 8 },
+  warnTitle: { fontFamily: fonts.semiBold, color: colors.primary, fontSize: 15 },
+  warnText: { color: colors.textPrimary, fontSize: 13, lineHeight: 20 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-  switchLabel: { fontWeight: '600', color: colors.textPrimary },
-  card: { backgroundColor: colors.card, borderRadius: 14, padding: 12, gap: 4 },
-  cardTime: { fontSize: 11, color: colors.textSecondary },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
-  cardText: { fontSize: 13, color: colors.textPrimary },
+  switchLabel: { fontFamily: fonts.semiBold, color: colors.textPrimary },
+  card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 4 },
+  cardTime: { fontSize: 12, color: colors.textSecondary },
+  cardTitle: { fontSize: 15, fontFamily: fonts.semiBold, color: colors.textPrimary },
+  cardText: { fontSize: 13, color: colors.textPrimary, lineHeight: 20 },
   empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
 });

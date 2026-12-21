@@ -35,6 +35,8 @@ test('collection_entries is only touched by the collection helpers', () => {
     'bumpCollectionAttempt',
     'countCloudPending',
     'countCollectionOutbox',
+    'countDailyPending',
+    'editIncome',
     'getCollectionEntry',
     'insertCollectionEntry',
     'listCollectionBetween',
@@ -45,6 +47,7 @@ test('collection_entries is only touched by the collection helpers', () => {
     'markCollectionReversed',
     'markCollectionSynced',
     'markDailyUploaded',
+    'searchShop',
     'updatePendingCollectionEntry',
     'wipeAllLocalData',
   ]);
@@ -69,3 +72,11 @@ test('the migration only creates and indexes (never drops)', () => {
   assert.match(block, /CREATE TABLE IF NOT EXISTS collection_entries/);
   assert.doesNotMatch(block, /DROP\s/i);
 });
+
+for (const path of ['app/(tabs)/home.tsx','app/(tabs)/dashboard.tsx','api/insights.ts',
+  'app/transactions.tsx','app/budget-planner.tsx','api/budgets.ts','api/ai.ts']) {
+  test(path+' has no shop data dependency',()=>{
+    const source=readFileSync(join(process.cwd(),'src',path),'utf8');
+    assert.doesNotMatch(source,/collection_entries|daily-collection|listCollection|collectionStats|CollectionCard|shopSources|incomeStore|daily_income|daily-income|incomeRows/i);
+  });
+}

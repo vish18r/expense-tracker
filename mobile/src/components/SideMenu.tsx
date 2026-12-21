@@ -14,15 +14,15 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clearToken } from '../api/client';
-import { dayRange, istDateKey, summarizeDay } from '../collectionStats';
+import { summarizeDay } from '../collectionStats';
 import { getSyncMeta, listCollectionBetween, setSyncMeta } from '../db';
-import { badgeText, isActiveItem, roleLabel, visibleMenuItems, type MenuItem } from '../menuItems';
+import { drawerActions, canOpenRoute, badgeText, isActiveItem, roleLabel, visibleMenuItems, type MenuItem } from '../menuItems';
 import { clearWhoAmI, refreshWhoAmI, useWhoAmI } from '../useRole';
 import { CoinMark } from '../ui/Logo';
 import PressableScale from '../ui/PressableScale';
 import { DURATION, haptic } from '../ui/motion';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 
 type Props = { visible: boolean; onClose: () => void };
 
@@ -145,10 +145,33 @@ export default function SideMenu({ visible, onClose }: Props) {
           style={[styles.panel, { width: panelWidth, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }, panelStyle]}
           accessibilityViewIsModal
         >
-          <View style={styles.brand}>
-            <CoinMark size={40} />
-            <Text style={styles.brandName} accessibilityRole="header">Expense Tracker</Text>
+          <View style={styles.header}>
+            <View style={styles.brand}>
+              <CoinMark size={36} />
+              <Text style={styles.brandName} accessibilityRole="header">Expense Tracker</Text>
+            </View>
+            <Text style={styles.userName} numberOfLines={1}>{who.name || 'Signed in'}</Text>
+            <View style={styles.rolePill}>
+              <Text style={styles.roleText}>{roleLabel(who.role)}</Text>
+            </View>
           </View>
+
+          {drawerActions.filter((action) => canOpenRoute(who.role, action.href)).length > 0 ? (
+            <View style={styles.quickRow}>
+              {drawerActions.filter((action) => canOpenRoute(who.role, action.href)).map((action) => (
+                <PressableScale
+                  key={action.key}
+                  onPress={() => go(action)}
+                  accessibilityRole="button"
+                  style={styles.quickBtn}
+                >
+                  <Ionicons name={action.icon as keyof typeof Ionicons.glyphMap} size={20} color={colors.primary} />
+                  <Text style={styles.quickText}>{action.label}</Text>
+                </PressableScale>
+              ))}
+            </View>
+          ) : null}
+
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.list}>
             {items.map((item, index) => {
               const active = isActiveItem(pathname, item.href);
@@ -167,11 +190,13 @@ export default function SideMenu({ visible, onClose }: Props) {
                     style={[styles.item, active && styles.itemActive]}
                   >
                     {active ? <View style={styles.indicator} /> : null}
-                    <Ionicons
-                      name={item.icon as keyof typeof Ionicons.glyphMap}
-                      size={24}
-                      color={active ? colors.primary : colors.textSecondary}
-                    />
+                    <View style={[styles.itemIcon, active && styles.itemIconActive]}>
+                      <Ionicons
+                        name={item.icon as keyof typeof Ionicons.glyphMap}
+                        size={20}
+                        color={item.key === 'daily-income' ? colors.income : active ? colors.primary : colors.textSecondary}
+                      />
+                    </View>
                     <Text style={[styles.itemText, active && styles.itemTextActive]} numberOfLines={1}>
                       {item.label}
                     </Text>
@@ -185,14 +210,13 @@ export default function SideMenu({ visible, onClose }: Props) {
               );
             })}
           </ScrollView>
+
           <View style={styles.footer}>
-            <Text style={styles.footerName} numberOfLines={1}>{who.name || 'Signed in'}</Text>
-            <Text style={styles.footerRole}>{roleLabel(who.role)}</Text>
-            <Text style={styles.footerVersion}>Version {version}</Text>
             <PressableScale accessibilityRole="button" accessibilityLabel="Log out" onPress={logout} style={styles.logout}>
               <Ionicons name="log-out-outline" size={20} color={colors.expense} />
               <Text style={styles.logoutText}>Log out</Text>
             </PressableScale>
+            <Text style={styles.footerVersion}>Version {version}</Text>
           </View>
         </Animated.View>
       </View>
@@ -203,45 +227,29 @@ export default function SideMenu({ visible, onClose }: Props) {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   root: { flex: 1, flexDirection: 'row' },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay },
-  panel: { backgroundColor: colors.card, height: '100%' },
-  brand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-  },
-  brandName: { color: colors.textPrimary, fontSize: 18, fontWeight: '700', flex: 1 },
-  list: { paddingHorizontal: 12, paddingVertical: 8 },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: 8, marginHorizontal: 4 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 16, height: 56, paddingHorizontal: 16, borderRadius: 14, overflow: 'hidden' },
+  panel: { backgroundColor: colors.background, height: '100%', borderTopRightRadius: 24, borderBottomRightRadius: 24, borderRightWidth: 1, borderColor: colors.cardBorder },
+  header: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandName: { flex: 1, color: colors.textPrimary, fontFamily: fonts.semiBold, fontSize: 18 },
+  userName: { color: colors.textPrimary, fontFamily: fonts.medium, fontSize: 15, marginTop: 8 },
+  rolePill: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.primaryPale },
+  roleText: { color: colors.primaryDark, fontFamily: fonts.semiBold, fontSize: 12 },
+  quickRow: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 12, gap: 8 },
+  quickBtn: { flexDirection: 'row', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 16, alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
+  quickText: { color: colors.primary, fontFamily: fonts.semiBold, fontSize: 14 },
+  list: { paddingHorizontal: 12, paddingVertical: 12, gap: 4 },
+  separator: { height: 1, backgroundColor: colors.border, marginVertical: 8, marginHorizontal: 8 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 16, overflow: 'hidden' },
   itemActive: { backgroundColor: colors.primaryPale },
   indicator: { position: 'absolute', left: 0, top: 14, bottom: 14, width: 4, borderRadius: 2, backgroundColor: colors.primary },
-  itemText: { flex: 1, color: colors.textPrimary, fontSize: 16, fontWeight: '500' },
-  itemTextActive: { color: colors.primaryDark, fontWeight: '700' },
+  itemIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  itemIconActive: { backgroundColor: colors.card },
+  itemText: { flex: 1, color: colors.textPrimary, fontFamily: fonts.medium, fontSize: 15 },
+  itemTextActive: { color: colors.primaryDark, fontFamily: fonts.semiBold },
   badge: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: colors.onPrimary, fontSize: 12, fontWeight: '800' },
-  footer: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-    gap: 2,
-  },
-  footerName: { color: colors.textPrimary, fontSize: 15, fontWeight: '700' },
-  footerRole: { color: colors.textSecondary, fontSize: 13 },
-  footerVersion: { color: colors.textSecondary, fontSize: 12, marginBottom: 8 },
-  logout: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minHeight: 48,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.expense,
-  },
-  logoutText: { color: colors.expense, fontSize: 15, fontWeight: '700' },
+  badgeText: { color: colors.onPrimary, fontFamily: fonts.bold, fontSize: 12 },
+  footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border, gap: 8 },
+  footerVersion: { color: colors.textSecondary, fontFamily: fonts.regular, fontSize: 12, textAlign: 'center' },
+  logout: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.expense },
+  logoutText: { color: colors.expense, fontFamily: fonts.semiBold, fontSize: 15 },
 });

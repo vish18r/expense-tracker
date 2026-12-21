@@ -1,3 +1,5 @@
+import { SPRING } from '../motion';
+import { useAddOpen } from '../addOpenStore';
 import { AI_NAME } from '../brand';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -6,7 +8,8 @@ import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
 type BottomTabBarProps = { state: { index: number; routes: { name: string }[] } };
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useAnimationsOn } from './useMotionOn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CoinMark } from './Logo';
 import PressableScale from './PressableScale';
@@ -27,10 +30,18 @@ const ICONS: Record<string, { on: keyof typeof Ionicons.glyphMap; off: keyof typ
 export const TAB_BAR_HEIGHT = BAR_H;
 
 export default function TabBar({ state }: BottomTabBarProps) {
+  const addOpen = useAddOpen();
+  const plusAnimOn = useAnimationsOn();
+  const plusRot = useSharedValue(0);
+  useEffect(() => {
+    const target = addOpen ? 45 : 0;
+    plusRot.value = plusAnimOn ? withSpring(target, SPRING.bouncy) : target;
+  }, [addOpen, plusAnimOn, plusRot]);
+  const plusStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${plusRot.value}deg` }] }));
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   const activeName = state.routes[state.index]?.name;
   const activeSlot = Math.max(0, SLOTS.indexOf(activeName as (typeof SLOTS)[number]));
   const x = useSharedValue(activeSlot);
@@ -59,7 +70,7 @@ export default function TabBar({ state }: BottomTabBarProps) {
                 }}
               >
                 <View style={styles.addBtn}>
-                  <Ionicons name="add" size={26} color={colors.onPrimary} />
+                  <Animated.View style={plusStyle}><Ionicons name="add" size={26} color={colors.onPrimary} /></Animated.View>
                 </View>
               </PressableScale>
             );
@@ -112,14 +123,14 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     width: SLOT * 4,
     height: BAR_H,
     borderRadius: BAR_H / 2,
-    backgroundColor: colors.background,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.cardBorder,
     flexDirection: 'row',
     alignItems: 'center',
-    elevation: 10,
+    elevation: colors.isDark ? 0 : 6,
     shadowColor: colors.black,
-    shadowOpacity: 0.3,
+    shadowOpacity: colors.isDark ? 0 : 0.12,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
   },
@@ -140,15 +151,15 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: colors.background,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 12,
-    shadowColor: colors.primary,
-    shadowOpacity: 0.5,
-    shadowRadius: 14,
+    elevation: colors.isDark ? 0 : 6,
+    shadowColor: colors.black,
+    shadowOpacity: colors.isDark ? 0 : 0.12,
+    shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
   },
 });

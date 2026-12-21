@@ -30,7 +30,7 @@ export default function PasswordField({ label, value, onChangeText, error, place
       leftIcon={leftIcon}
       rightElement={
         <Pressable onPress={() => setVisible((v) => !v)} hitSlop={8}>
-          <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.helperGrey} />
+          <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textSecondary} />
         </Pressable>
       }
     />

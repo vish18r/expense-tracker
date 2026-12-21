@@ -8,7 +8,7 @@ export type ParsedSmsTransaction = {
   merchant: string;
   date: string; // YYYY-MM-DD
   refId: string | null;
-  rawBody: string;
+  sender?: string;
 };
 
 const AMOUNT_RE = /(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/i;
@@ -55,6 +55,6 @@ export function parseSms(sms: RawSms): ParsedSmsTransaction | null {
     merchant,
     date: iso,
     refId: refMatch ? refMatch[1] : null,
-    rawBody: body,
+    sender: sms.address,
   };
 }

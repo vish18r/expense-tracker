@@ -1,13 +1,16 @@
+import SearchResults from '../components/SearchResults';
 import { useCallback, useState } from 'react';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { listCollectionBetween } from '../db';
+import {defaults, type Channel} from '../components/IncomeSheet';
+import {sourceKey} from '../collectionStats';
+import { listCollectionBetween, shopSources } from '../db';
 import { formatDateIST, formatTimeIST, istDateKey, summarizeDay, type CollectionRow } from '../collectionStats';
 import { formatMoney } from '../format';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 import PressableScale from '../ui/PressableScale';
 
 type Section = { dayKey: string; title: string; total: number; count: number; data: CollectionRow[] };
@@ -29,15 +32,18 @@ function groupByDay(rows: CollectionRow[]): Section[] {
 }
 
 export default function DailyCollectionAllScreen() {
+  const [searching,setSearching]=useState(false);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
+  const [channels,setChannels]=useState<Channel[]>(defaults);
   const [sections, setSections] = useState<Section[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      shopSources().then(rows=>{if(active)setChannels([...defaults,...rows]);}).catch(()=>{});
       listCollectionBetween(0, Number.MAX_SAFE_INTEGER)
         .then((rows) => {
           if (active) setSections(groupByDay(rows as CollectionRow[]));
@@ -61,6 +67,8 @@ export default function DailyCollectionAllScreen() {
         <Text style={styles.title} accessibilityRole="header">All payments</Text>
       </View>
 
+      <SearchResults scope="Shop" active={setSearching}/>
+      {!searching&&<>
       <SectionList
         sections={sections}
         keyExtractor={(item) => String(item.id)}
@@ -77,30 +85,36 @@ export default function DailyCollectionAllScreen() {
         renderItem={({ item }) => (
           <View style={styles.row}>
             <Text style={styles.time}>{formatTimeIST(item.occurredAt)}</Text>
-            <Text style={styles.payer} numberOfLines={1}>{item.payerName}</Text>
+            <View style={{flex:1}}>
+              <Text style={styles.payer} numberOfLines={1}>{item.payerName || item.note || 'Income'}</Text>
+              {channels.filter(c=>c.clientId===sourceKey(item)).map(c=>
+                <Text key={c.clientId} style={{color:c.color}}>{c.icon} {c.name}{c.clientId==='PAYTM'?' · Auto':''}</Text>)}
+            </View>
             <Text style={styles.amount}>{formatMoney(item.amount)}</Text>
           </View>
         )}
         ListEmptyComponent={
-          loaded ? <Text style={styles.empty}>No payments yet. Paytm for Business payments and cash sales appear here.</Text> : undefined
+          loaded ? <Text style={styles.empty}>No payments yet. All income sources appear here.</Text> : undefined
         }
       />
+      </>}
     </View>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
-  navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 20, fontWeight: '700', color: colors.textPrimary, flexShrink: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
+  navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
+  title: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary, flexShrink: 1 },
   content: { paddingHorizontal: 16, paddingBottom: 40 },
-  dayHeader: { marginTop: 16, marginBottom: 6 },
-  dayTitle: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
-  dayTotal: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 8 },
-  time: { fontSize: 12, color: colors.textSecondary, width: 64 },
-  payer: { flex: 1, fontSize: 14, color: colors.textPrimary },
-  amount: { fontSize: 14, fontWeight: '700', color: colors.income },
-  empty: { color: colors.textSecondary, textAlign: 'center', paddingVertical: 24 },
+  // Day group heading: date as a section title, the day's total beneath it.
+  dayHeader: { marginTop: 24, marginBottom: 8 },
+  dayTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  dayTotal: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 8 },
+  time: { fontFamily: fonts.medium, fontSize: 12, color: colors.textSecondary, width: 64 },
+  payer: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary },
+  amount: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.income, fontVariant: ['tabular-nums'] },
+  empty: { fontFamily: fonts.regular, color: colors.textSecondary, textAlign: 'center', paddingVertical: 24 },
 });

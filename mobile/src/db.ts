@@ -1,3 +1,4 @@
+import { collectionViewer } from './api/client';
 import * as Crypto from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
 import { normalizePayeeKey } from './utils/payee';
@@ -136,7 +137,7 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
  * `if (version < N)` block in migrate() below whenever the schema changes -- never drop or
  * recreate existing tables, only ALTER TABLE / CREATE TABLE IF NOT EXISTS.
  */
-const SCHEMA_VERSION = 12;
+const SCHEMA_VERSION = 15;
 
 /**
  * Applies any migration steps the database hasn't seen yet, tracked via PRAGMA user_version.
@@ -346,6 +347,62 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
     }
     await db.execAsync('PRAGMA user_version = 12');
   }
+  if (version < 13) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`ALTER TABLE collection_entries ADD COLUMN note TEXT;
+        ALTER TABLE collection_entries ADD COLUMN added_by TEXT;
+        ALTER TABLE collection_entries ADD COLUMN viewer TEXT;
+        ALTER TABLE collection_entries ADD COLUMN amount_paise INTEGER;
+        ALTER TABLE collection_entries ADD COLUMN deleted_at INTEGER;
+        UPDATE collection_entries SET amount_paise=ROUND(amount*100), deleted_at=CASE WHEN reversed=1 THEN updated_at END;
+        CREATE INDEX idx_collection_view ON collection_entries(viewer, occurred_at);
+        CREATE TABLE collection_sources(viewer TEXT, clientId TEXT, name TEXT, icon TEXT, color TEXT,
+          updatedAt INTEGER, deleted INTEGER DEFAULT 0, pending INTEGER DEFAULT 0, PRIMARY KEY(viewer,clientId));
+        PRAGMA user_version = 13;`);
+    });
+  }
+  if (version < 14) {
+    await db.execAsync(`CREATE INDEX IF NOT EXISTS idx_find_tx ON transactions(deleted,date,amount);
+      CREATE INDEX IF NOT EXISTS idx_find_category ON categories(deleted,name COLLATE NOCASE);
+      CREATE INDEX IF NOT EXISTS idx_find_payee ON payee_names(display_name COLLATE NOCASE);
+      CREATE INDEX IF NOT EXISTS idx_find_shop ON collection_entries(viewer,reversed,occurred_at,amount_paise);
+      CREATE INDEX IF NOT EXISTS idx_find_message ON notification_candidates(deleted,merchant COLLATE NOCASE);
+      CREATE TABLE IF NOT EXISTS search_messages(viewer TEXT, sms_id TEXT,sender TEXT,merchant TEXT,amount REAL,date TEXT,
+        PRIMARY KEY(viewer,sms_id));
+      CREATE INDEX IF NOT EXISTS idx_find_sms ON search_messages(viewer,amount,date);
+      CREATE TABLE IF NOT EXISTS search_authors(viewer TEXT, author TEXT, name TEXT, PRIMARY KEY(viewer,author));
+      PRAGMA user_version=14;`);
+  }
+  if(version<15){
+    await db.execAsync(`CREATE TABLE IF NOT EXISTS daily_income(
+      viewer TEXT NOT NULL, client_id TEXT NOT NULL, source_id TEXT NOT NULL,
+      amount_paise INTEGER NOT NULL CHECK(amount_paise>0), note TEXT, customer_name TEXT,
+      occurred_at INTEGER NOT NULL, added_by TEXT NOT NULL, author_name TEXT,
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER, void_reason TEXT,
+      PRIMARY KEY(viewer,client_id));
+      CREATE INDEX IF NOT EXISTS idx_income_time ON daily_income(viewer,occurred_at);
+      CREATE INDEX IF NOT EXISTS idx_income_author ON daily_income(added_by,occurred_at);
+      CREATE INDEX IF NOT EXISTS idx_income_channel ON daily_income(viewer,source_id,occurred_at);
+      CREATE TABLE IF NOT EXISTS income_sources(
+        viewer TEXT NOT NULL,client_id TEXT NOT NULL,name TEXT NOT NULL,icon TEXT NOT NULL,color TEXT NOT NULL,
+        sort INTEGER NOT NULL,updated_at INTEGER NOT NULL,deleted_at INTEGER,PRIMARY KEY(viewer,client_id));
+      CREATE TABLE IF NOT EXISTS income_outbox(
+        seq INTEGER PRIMARY KEY AUTOINCREMENT,viewer TEXT NOT NULL,kind TEXT NOT NULL,
+        payload TEXT,accepted INTEGER NOT NULL DEFAULT 0);
+      CREATE INDEX IF NOT EXISTS idx_income_queue ON income_outbox(viewer,accepted,kind,seq);
+      PRAGMA user_version=15;`);
+  }
+}
+
+export const incomeDatabase = getDb;
+export const incomeChanged = notifyLocalChange;
+
+async function shopViewer(db: SQLite.SQLiteDatabase) {
+  const viewer = await collectionViewer();
+  if (viewer === 'local') return viewer;
+  await db.runAsync(`UPDATE collection_entries SET viewer=?, fingerprint=? || ':' || fingerprint
+    WHERE viewer IS NULL`, viewer, viewer);
+  return viewer;
 }
 
 /** Gives every row a client id (a UUID the server keys on) and every old candidate a fingerprint. */
@@ -1188,7 +1245,8 @@ export async function renameCategory(id: number, newName: string): Promise<Renam
 export type CollectionEntry = {
   id: number;
   fingerprint: string;
-  source: 'paytm_business' | 'manual';
+  source: string;
+  note?: string;
   eventType: string;
   payerName: string;
   amount: number;
@@ -1201,28 +1259,32 @@ export type CollectionEntry = {
 
 /** Stores one collection entry once: a repeated fingerprint is ignored. Returns true if it was new. */
 export async function insertCollectionEntry(e: {
-  fingerprint: string;
-  source: 'paytm_business' | 'manual';
+  fingerprint?: string;
+  source: string;
+  note?: string;
   eventType: string;
   payerName: string;
   amount: number;
   occurredAt: number;
+  clientId?: string;
   idempotencyKey?: string | null;
 }): Promise<boolean> {
   const db = await getDb();
+  const viewer = await shopViewer(db);
+  const client = e.clientId ?? Crypto.randomUUID();
+  // The original SQLite schema requires a non-null unique key for every row.
+  const key = e.source === 'paytm_business' ? e.fingerprint : 'manual:' + client;
+  if (!key) throw new Error('Missing Paytm identity');
+  const paise = Math.round(e.amount * 100);
+  const now = Date.now();
   const res = await db.runAsync(
-    'INSERT OR IGNORE INTO collection_entries (fingerprint, source, event_type, payer_name, amount, occurred_at, created_at, synced, idempotency_key, client_id, updated_at, daily_synced) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 0)',
-    e.fingerprint,
-    e.source,
-    e.eventType,
-    e.payerName,
-    e.amount,
-    e.occurredAt,
-    Date.now(),
-    e.idempotencyKey ?? e.fingerprint,
-    Crypto.randomUUID(),
-    Date.now(),
+    `INSERT OR IGNORE INTO collection_entries (fingerprint, source, event_type, payer_name, amount, occurred_at,
+      created_at, synced, idempotency_key, client_id, updated_at, daily_synced, note, amount_paise, viewer, added_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 0, ?, ?, ?, ?)`,
+    viewer + ':' + key, e.source, e.eventType, e.payerName, paise / 100, e.occurredAt, now,
+    e.idempotencyKey ?? key, client, now, e.note ?? '', paise, viewer, viewer === 'local' ? null : viewer,
   );
+  notifyLocalChange();
   return res.changes > 0;
 }
 
@@ -1230,9 +1292,10 @@ export async function insertCollectionEntry(e: {
 export async function listCollectionBetween(fromMs: number, toMs: number): Promise<CollectionEntry[]> {
   const db = await getDb();
   return db.getAllAsync<CollectionEntry>(
-    'SELECT id, fingerprint, source, event_type AS eventType, payer_name AS payerName, amount, occurred_at AS occurredAt, synced, server_id AS serverId FROM collection_entries WHERE occurred_at >= ? AND occurred_at < ? AND reversed = 0 ORDER BY occurred_at DESC, id DESC',
+    'SELECT id, fingerprint, source, note, added_by AS addedBy, event_type AS eventType, payer_name AS payerName, amount, occurred_at AS occurredAt, daily_synced AS synced, server_id AS serverId FROM collection_entries WHERE occurred_at >= ? AND occurred_at < ? AND reversed = 0 AND viewer=? ORDER BY occurred_at DESC, id DESC',
     fromMs,
     toMs,
+    await shopViewer(db),
   );
 }
 
@@ -1250,7 +1313,8 @@ export type PendingCollectionRow = {
 export async function listPendingCollection(limit: number): Promise<PendingCollectionRow[]> {
   const db = await getDb();
   return db.getAllAsync<PendingCollectionRow>(
-    'SELECT id, COALESCE(idempotency_key, fingerprint) AS idempotencyKey, source, event_type AS eventType, payer_name AS payerName, amount, occurred_at AS occurredAt FROM collection_entries WHERE synced = 0 AND reversed = 0 ORDER BY occurred_at ASC, id ASC LIMIT ?',
+    'SELECT id, COALESCE(idempotency_key, fingerprint) AS idempotencyKey, source, event_type AS eventType, payer_name AS payerName, amount, occurred_at AS occurredAt FROM collection_entries WHERE synced = 0 AND reversed = 0 AND viewer=? ORDER BY occurred_at ASC, id ASC LIMIT ?',
+    await shopViewer(db),
     limit,
   );
 }
@@ -1267,15 +1331,16 @@ export async function markCollectionSynced(id: number, serverId?: string | null)
 export async function getCollectionEntry(id: number): Promise<CollectionEntry | null> {
   const db = await getDb();
   return db.getFirstAsync<CollectionEntry>(
-    'SELECT id, fingerprint, source, event_type AS eventType, payer_name AS payerName, amount, occurred_at AS occurredAt, synced, server_id AS serverId FROM collection_entries WHERE id = ? AND reversed = 0',
-    id,
+    'SELECT id, fingerprint, source, note, added_by AS addedBy, event_type AS eventType, payer_name AS payerName, amount, occurred_at AS occurredAt, synced, server_id AS serverId FROM collection_entries WHERE id = ? AND reversed = 0 AND viewer=?',
+    id, await shopViewer(db),
   );
 }
 
 /** Hides an entry from the list, the totals and the sync queue. The server keeps its own record. */
 export async function markCollectionReversed(id: number): Promise<void> {
   const db = await getDb();
-  await db.runAsync('UPDATE collection_entries SET reversed = 1, updated_at = ?, daily_synced = 0 WHERE id = ?', Date.now(), id);
+  await db.runAsync('UPDATE collection_entries SET reversed = 1, updated_at = MAX(updated_at+1,?), deleted_at=?, daily_synced = 0 WHERE id = ? AND viewer=?', Date.now(), Date.now(), id, await shopViewer(db));
+  notifyLocalChange();
 }
 
 /** Changes an entry that has not reached the ledger yet. It stays waiting to sync with the new values. */
@@ -1293,7 +1358,8 @@ export async function updatePendingCollectionEntry(id: number, payerName: string
 /** Stores a row the server already has (for example the corrected version of an entry). */
 export async function addSyncedCollectionEntry(e: {
   fingerprint: string;
-  source: 'paytm_business' | 'manual';
+  source: string;
+  note?: string;
   eventType: string;
   payerName: string;
   amount: number;
@@ -1330,7 +1396,7 @@ export async function bumpCollectionAttempt(id: number): Promise<void> {
 export async function countCollectionOutbox(): Promise<{ pending: number; rejected: number }> {
   const db = await getDb();
   const row = await db.getFirstAsync<{ pending: number | null; rejected: number | null }>(
-    'SELECT SUM(CASE WHEN synced = 0 THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN synced = 2 THEN 1 ELSE 0 END) AS rejected FROM collection_entries',
+    'SELECT SUM(CASE WHEN synced = 0 THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN synced = 2 THEN 1 ELSE 0 END) AS rejected FROM collection_entries WHERE viewer=? AND reversed=0', await shopViewer(db),
   );
   return { pending: row?.pending ?? 0, rejected: row?.rejected ?? 0 };
 }
@@ -1344,6 +1410,12 @@ export async function wipeAllLocalData(): Promise<void> {
       'categories',
       'payee_names',
       'collection_entries',
+      'collection_sources',
+      'search_messages',
+      'search_authors',
+      'daily_income',
+      'income_sources',
+      'income_outbox',
       'sync_meta',
       'imported_sms',
       'notification_candidates',
@@ -1401,10 +1473,13 @@ export async function countLocalTransactions(): Promise<number> {
 // ---------- Cloud sync for Daily collection and captured payments ----------
 
 export type DailyOutboxRow = {
+  added_by: string | null;
+  amount_paise: number;
   id: number;
   client_id: string;
   fingerprint: string;
-  source: 'paytm_business' | 'manual';
+  source: string;
+  note?: string;
   event_type: string;
   payer_name: string;
   amount: number;
@@ -1417,7 +1492,8 @@ export type DailyOutboxRow = {
 export async function listDailyOutbox(limit: number): Promise<DailyOutboxRow[]> {
   const db = await getDb();
   return db.getAllAsync<DailyOutboxRow>(
-    'SELECT id, client_id, fingerprint, source, event_type, payer_name, amount, occurred_at, reversed, updated_at FROM collection_entries WHERE daily_synced = 0 AND client_id IS NOT NULL ORDER BY updated_at ASC, id ASC LIMIT ?',
+    'SELECT id, client_id, fingerprint, source, note, added_by, amount_paise, event_type, payer_name, amount, occurred_at, reversed, updated_at FROM collection_entries WHERE daily_synced = 0 AND client_id IS NOT NULL AND viewer=? ORDER BY updated_at ASC, id ASC LIMIT ?',
+    await shopViewer(db),
     limit,
   );
 }
@@ -1464,9 +1540,11 @@ export async function markCaptureUploaded(id: number, updatedAt: number): Promis
  * money and no personal total reads it.
  */
 export async function applyDailyFromServer(r: {
+  addedBy?: string;
   clientId: string;
   fingerprint: string;
-  source: 'paytm_business' | 'manual';
+  source: string;
+  note?: string;
   eventType: string;
   payerName: string;
   amount: number;
@@ -1475,40 +1553,32 @@ export async function applyDailyFromServer(r: {
   deleted: boolean;
 }): Promise<void> {
   const db = await getDb();
-  const existing = await db.getFirstAsync<{ id: number; updated_at: number }>(
-    'SELECT id, updated_at FROM collection_entries WHERE fingerprint = ?',
-    r.fingerprint,
-  );
+  const viewer = await shopViewer(db);
+  const key = viewer + ':' + r.fingerprint;
+  const paise = Math.round(r.amount * 100);
+  const existing = await db.getFirstAsync<{id:number; updated_at:number}>(
+    'SELECT id,updated_at FROM collection_entries WHERE viewer=? AND (client_id=? OR fingerprint=?)',
+    viewer, r.clientId, key);
+  if (existing && r.updatedAt < existing.updated_at && !r.deleted) return;
+  const values = [r.source, r.eventType, r.payerName, r.amount, paise, r.occurredAt, r.updatedAt,
+    r.deleted ? 1 : 0, r.deleted ? r.updatedAt : null, r.note ?? '', r.addedBy ?? viewer, r.clientId];
   if (existing) {
-    if (r.updatedAt <= existing.updated_at) return;
-    await db.runAsync(
-      'UPDATE collection_entries SET client_id = ?, source = ?, event_type = ?, payer_name = ?, amount = ?, occurred_at = ?, updated_at = ?, reversed = ?, daily_synced = 1 WHERE id = ?',
-      r.clientId,
-      r.source,
-      r.eventType,
-      r.payerName,
-      r.amount,
-      r.occurredAt,
-      r.updatedAt,
-      r.deleted ? 1 : 0,
-      existing.id,
-    );
-    return;
+    await db.runAsync(`UPDATE collection_entries SET source=?,event_type=?,payer_name=?,amount=?,amount_paise=?,
+      occurred_at=?,updated_at=?,reversed=?,deleted_at=?,note=?,added_by=?,client_id=?,daily_synced=1
+      WHERE id=? AND (updated_at<=? OR ?=1)`, ...values, existing.id, r.updatedAt, Number(r.deleted));
+  } else {
+    await db.runAsync(`INSERT OR IGNORE INTO collection_entries(source,event_type,payer_name,amount,amount_paise,
+      occurred_at,updated_at,reversed,deleted_at,note,added_by,client_id,viewer,fingerprint,created_at,synced,daily_synced)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,1)`, ...values, viewer, key, Date.now());
   }
-  if (r.deleted) return;
-  await db.runAsync(
-    'INSERT OR IGNORE INTO collection_entries (fingerprint, source, event_type, payer_name, amount, occurred_at, created_at, synced, idempotency_key, client_id, updated_at, daily_synced, reversed) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 1, 0)',
-    r.fingerprint,
-    r.source,
-    r.eventType,
-    r.payerName,
-    r.amount,
-    r.occurredAt,
-    Date.now(),
-    r.fingerprint,
-    r.clientId,
-    r.updatedAt,
-  );
+}
+
+export async function editIncome(id:number, source:string, payer:string, note:string, paise:number, time:number) {
+  const db = await getDb();
+  await db.runAsync(`UPDATE collection_entries SET source=?,payer_name=?,note=?,amount_paise=?,amount=?,occurred_at=?,
+    event_type=?,updated_at=MAX(updated_at+1,?),daily_synced=0 WHERE id=? AND viewer=? AND reversed=0 AND source!='paytm_business'`,
+    source,payer,note,paise,paise/100,time,source==='CASH'?'CASH_SALE':'UPI_SALE',Date.now(),id,await shopViewer(db));
+  notifyLocalChange();
 }
 
 /** Applies one captured payment from the server. Same rule as applyDailyFromServer. */
@@ -1556,10 +1626,19 @@ export async function applyCaptureFromServer(r: {
 }
 
 /** Number of Daily collection and captured payment rows not yet on the server. */
+export async function countDailyPending():Promise<number> {
+  const db = await getDb();
+  const viewer = await shopViewer(db);
+  const row = await db.getFirstAsync<{c:number}>(`SELECT
+    (SELECT COUNT(*) FROM collection_entries WHERE viewer=? AND daily_synced=0) +
+    (SELECT COUNT(*) FROM collection_sources WHERE viewer=? AND pending=1) AS c`,viewer,viewer);
+  return row?.c ?? 0;
+}
+
 export async function countCloudPending(): Promise<number> {
   const db = await getDb();
   const row = await db.getFirstAsync<{ c: number }>(
-    'SELECT (SELECT COUNT(*) FROM collection_entries WHERE daily_synced = 0) + (SELECT COUNT(*) FROM notification_candidates WHERE daily_synced = 0) AS c',
+    'SELECT (SELECT COUNT(*) FROM collection_entries WHERE daily_synced = 0 AND viewer=?) + (SELECT COUNT(*) FROM collection_sources WHERE pending=1 AND viewer=?) + (SELECT COUNT(*) FROM notification_candidates WHERE daily_synced = 0) AS c', await shopViewer(db), await collectionViewer(),
   );
   return row?.c ?? 0;
 }
@@ -1587,7 +1666,7 @@ export async function localCollectionTotals(): Promise<{
 }> {
   const db = await getDb();
   const daily = await db.getFirstAsync<{ c: number; s: number }>(
-    'SELECT COUNT(*) AS c, COALESCE(SUM(amount), 0) AS s FROM collection_entries WHERE reversed = 0',
+    'SELECT COUNT(*) AS c, COALESCE(SUM(amount), 0) AS s FROM collection_entries WHERE reversed = 0 AND viewer=?', await shopViewer(db),
   );
   const cap = await db.getFirstAsync<{ c: number }>(
     'SELECT COUNT(*) AS c FROM notification_candidates WHERE deleted = 0',
@@ -1596,4 +1675,67 @@ export async function localCollectionTotals(): Promise<{
     dailyCollection: { count: daily?.c ?? 0, sum: daily?.s ?? 0 },
     capturedPayments: { count: cap?.c ?? 0 },
   };
+}
+
+export type ShopSource = {clientId:string; name:string; icon:string; color:string; updatedAt:number; deleted:number};
+
+export async function shopSources(pending=false) {
+  const db = await getDb();
+  return db.getAllAsync<ShopSource>(`SELECT clientId,name,icon,color,updatedAt,deleted FROM collection_sources
+    WHERE viewer=? AND ${pending?'pending=1':'deleted=0'} ORDER BY updatedAt ${pending?'LIMIT 500':''}`, await collectionViewer());
+}
+
+export async function saveShopSource(s:ShopSource, remote=false) {
+  const db = await getDb();
+  await db.runAsync(`INSERT INTO collection_sources(viewer,clientId,name,icon,color,updatedAt,deleted,pending)
+    VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(viewer,clientId) DO UPDATE SET name=excluded.name,icon=excluded.icon,
+    color=excluded.color,updatedAt=excluded.updatedAt,deleted=excluded.deleted,pending=excluded.pending
+    WHERE excluded.updatedAt>=collection_sources.updatedAt`,await collectionViewer(),s.clientId,s.name,s.icon,s.color,
+    s.updatedAt,s.deleted,remote?0:1);
+  if (!remote) notifyLocalChange();
+}
+
+export async function indexMessages(rows:{smsId:string;sender?:string;merchant:string;amount:number;date:string}[]){
+  const db=await getDb();
+  const viewer=await collectionViewer();
+  await db.withTransactionAsync(async()=>{
+    for(const r of rows) await db.runAsync('INSERT OR REPLACE INTO search_messages VALUES(?,?,?,?,?,?)',
+      viewer,r.smsId,r.sender??'',r.merchant,r.amount,r.date);
+  });
+}
+
+export async function searchLocal(scope:string):Promise<import('./search').Hit[]>{
+  const db=await getDb();
+  const viewer=await collectionViewer();
+  switch(scope){
+    case 'Transactions': return db.getAllAsync(`SELECT 'Transactions' scope,t.uuid id,t.id localId,
+      t.category title,trim(coalesce(t.note,'')||' '||coalesce(p.display_name,'')||' '||t.type) detail,t.amount,t.date
+      FROM transactions t LEFT JOIN payee_names p ON lower(t.note)=lower(p.raw_name)
+      WHERE t.deleted=0 ORDER BY t.date DESC,t.id DESC`);
+    case 'Categories':return db.getAllAsync("SELECT 'Categories' scope,uuid id,name title,type detail FROM categories WHERE deleted=0 ORDER BY name");
+    case 'Payees':return db.getAllAsync("SELECT 'Payees' scope,raw_key id,display_name title,raw_name detail FROM payee_names ORDER BY display_name");
+    case 'Messages':return db.getAllAsync(`SELECT 'Messages' scope,client_id id,merchant title,'' detail,amount,date FROM notification_candidates WHERE deleted=0
+      UNION ALL SELECT 'Messages',sms_id,merchant,sender,amount,date FROM search_messages WHERE viewer=? ORDER BY date DESC`,viewer);
+    case 'Shop':return searchShop();
+    default:return [];
+  }
+}
+
+export async function searchShop():Promise<import('./search').Hit[]>{
+  const db=await getDb();
+  const viewer=await shopViewer(db);
+  return db.getAllAsync(`SELECT 'Shop' scope,e.client_id id,e.id localId,
+      coalesce(s.name,case e.source when 'paytm_business' then 'Paytm' when 'manual' then 'Cash' else replace(e.source,'_',' ') end) title,
+      trim(e.payer_name||' '||coalesce(e.note,'')||' '||coalesce(b.name,'')||' '||coalesce(e.added_by,'')) detail,
+      e.amount_paise/100.0 amount,date(e.occurred_at/1000,'unixepoch','+330 minutes') date
+      FROM collection_entries e LEFT JOIN collection_sources s ON s.viewer=e.viewer AND e.source=s.clientId
+      LEFT JOIN search_authors b ON b.viewer=e.viewer AND b.author=e.added_by
+      WHERE e.viewer=? AND e.reversed=0 ORDER BY e.occurred_at DESC`,viewer);
+}
+
+export async function indexAuthors(viewer:string,authors:Record<string,string>){
+  const db=await getDb();
+  for(const [id,name] of Object.entries(authors)){
+    await db.runAsync('INSERT OR REPLACE INTO search_authors VALUES(?,?,?)',viewer,id,name);
+  }
 }

@@ -9,6 +9,7 @@ import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
+import { fonts } from '../theme';
 import { canDeleteAccount, runAccountDeletion } from '../accountDeletion';
 import { realDeleteFlowDeps } from '../accountWipe';
 import { fetchBackupJson } from '../api/account';
@@ -132,30 +133,30 @@ export default function DeleteAccountScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, gap: 12, paddingBottom: 40 },
-  warning: { backgroundColor: colors.expensePale, borderRadius: 14, padding: 14, gap: 6 },
+  content: { padding: 16, gap: 16, paddingBottom: 40 },
+  warning: { backgroundColor: colors.expensePale, borderRadius: 20, padding: 16, gap: 8, borderWidth: 1, borderColor: colors.cardBorder },
   warningHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  warningTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.textPrimary },
-  warningText: { fontSize: 13, color: colors.textPrimary, marginTop: 2 },
+  warningTitle: { flex: 1, fontSize: 16, fontFamily: fonts.semiBold, color: colors.textPrimary },
+  warningText: { fontSize: 13, color: colors.textPrimary, marginTop: 4 },
   bulletRow: { flexDirection: 'row', gap: 8, paddingRight: 8 },
   bullet: { fontSize: 14, color: colors.textPrimary },
-  bulletText: { flex: 1, fontSize: 14, color: colors.textPrimary },
-  warningStrong: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, marginTop: 4 },
-  errorBox: { backgroundColor: colors.expensePale, borderRadius: 12, padding: 12, gap: 8 },
-  errorText: { color: colors.textPrimary, fontSize: 14 },
+  bulletText: { flex: 1, fontSize: 14, color: colors.textPrimary, lineHeight: 20 },
+  warningStrong: { fontSize: 14, fontFamily: fonts.semiBold, color: colors.expense, marginTop: 4 },
+  errorBox: { backgroundColor: colors.expensePale, borderRadius: 16, padding: 16, gap: 8 },
+  errorText: { color: colors.textPrimary, fontSize: 14, lineHeight: 20 },
   retryBtn: {
     alignSelf: 'flex-start',
     minHeight: 44,
     paddingHorizontal: 16,
-    borderRadius: 22,
+    borderRadius: 16,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.expense,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  retryText: { color: colors.expense, fontWeight: '700' },
-  deleteBtn: { minHeight: 52, borderRadius: 12, backgroundColor: colors.expense, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  retryText: { color: colors.expense, fontFamily: fonts.semiBold },
+  deleteBtn: { height: 52, borderRadius: 16, backgroundColor: colors.expense, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   deleteBtnDisabled: { opacity: 0.4 },
-  deleteText: { color: colors.onPrimary, fontWeight: '700', fontSize: 16 },
+  deleteText: { color: colors.white, fontFamily: fonts.semiBold, fontSize: 16 },
 });

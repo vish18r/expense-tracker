@@ -1,3 +1,6 @@
+import { setAddOpen } from '../addOpenStore';
+import SearchBar,{Highlight} from '../components/SearchBar';
+import {matcher} from '../search';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -17,7 +20,7 @@ import {
 import { formatMoney, PAYMENT_METHODS, todayISO } from '../format';
 import CategoryGlyph from '../ui/CategoryGlyph';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 import { parseQuickEntry } from '../quickEntry';
 import SegmentedControl from '../components/insights/SegmentedControl';
 import PressableScale from '../ui/PressableScale';
@@ -29,12 +32,25 @@ import { haptic } from '../ui/motion';
 
 const GRID_COLUMNS = 4;
 const GRID_GAP = 8;
+const SIDE_PADDING = 16;
 
 function isPdf(uri: string): boolean {
   return uri.split('.').pop()?.split('?')[0]?.toLowerCase() === 'pdf';
 }
 
+/** The day before an ISO date (YYYY-MM-DD), computed in UTC so the time zone cannot shift it. */
+function previousDayISO(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
 export default function AddScreen() {
+  useEffect(() => {
+    setAddOpen(true);
+    return () => setAddOpen(false);
+  }, []);
+  const [query,setQuery]=useState('');
+  const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const params = useLocalSearchParams<{
@@ -53,8 +69,8 @@ export default function AddScreen() {
   }>();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
-  // Exactly four tiles per row: screen width minus side padding (2 x 20) minus three gaps of 8.
-  const tileWidth = Math.floor((windowWidth - 40 - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS);
+  // Exactly four tiles per row: screen width minus side padding (2 x 16) minus three gaps of 8.
+  const tileWidth = Math.floor((windowWidth - SIDE_PADDING * 2 - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS);
   const editingId = params.id ? Number(params.id) : undefined;
 
   const [type, setType] = useState<TxType>(params.prefillType ?? 'expense');
@@ -199,16 +215,19 @@ export default function AddScreen() {
     ]);
   };
 
+  const today = todayISO();
+  const yesterday = previousDayISO(today);
+
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
           <PressableScale accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} style={styles.headerBtn}>
-            <Ionicons name="close" size={22} color={colors.textPrimary} />
+            <Ionicons name="close" size={24} color={colors.textPrimary} />
           </PressableScale>
           <Text style={styles.headerTitle} accessibilityRole="header">
             {editingId ? 'Edit Transaction' : 'Add Transaction'}
@@ -219,7 +238,7 @@ export default function AddScreen() {
             onPress={() => router.push('/scan-receipt')}
             style={styles.headerBtn}
           >
-            <Ionicons name="scan-outline" size={22} color={colors.textPrimary} />
+            <Ionicons name="scan-outline" size={24} color={colors.textPrimary} />
           </PressableScale>
         </View>
 
@@ -244,7 +263,7 @@ export default function AddScreen() {
               keyboardType="decimal-pad"
               placeholder="0"
               placeholderTextColor={colors.textSecondary}
-              style={[styles.amountInput, { width: Math.max(amount.length, 1) * 29 + 6 }]}
+              style={[styles.amountInput, { width: Math.max(amount.length, 1) * 22 + 8 }]}
               accessibilityLabel="Amount"
             />
           </View>
@@ -258,7 +277,7 @@ export default function AddScreen() {
               }}
               style={styles.detectChip}
             >
-              <Ionicons name="sparkles" size={14} color={colors.primary} />
+              <Ionicons name="sparkles" size={16} color={colors.primary} />
               <Text style={styles.detectText}>Auto-detected: {detectedCategory}</Text>
             </PressableScale>
           ) : null}
@@ -266,8 +285,9 @@ export default function AddScreen() {
 
         <View>
           <Text style={styles.sectionLabel}>Category</Text>
+          <SearchBar onChange={setQuery} label="Search categories" empty={!categories.some(x=>matches(x.name))}/>
           <View style={styles.categoryGrid}>
-            {categories.map((c) => {
+            {categories.filter(c=>matches(c.name)).map((c) => {
               const active = category === c.name;
               return (
                 <PressableScale
@@ -279,7 +299,7 @@ export default function AddScreen() {
                     haptic.light();
                     setCategory(c.name);
                   }}
-                  style={[styles.categoryTile, { width: tileWidth }, active && { backgroundColor: colors.trackBg, borderColor: categoryStyle(c.name).color }]}
+                  style={[styles.categoryTile, { width: tileWidth }, active && { backgroundColor: colors.primaryPale, borderColor: categoryStyle(c.name).color }]}
                 >
                   <CategoryGlyph name={c.name} size={24} />
                   <Text
@@ -288,7 +308,7 @@ export default function AddScreen() {
                     adjustsFontSizeToFit
                     minimumFontScale={0.7}
                   >
-                    {c.name}
+                    <Highlight query={query} text={c.name}/>
                   </Text>
                 </PressableScale>
               );
@@ -296,9 +316,17 @@ export default function AddScreen() {
           </View>
         </View>
 
+        <View>
+          <Text style={styles.sectionLabel}>Date</Text>
+          <View style={styles.dateChips}>
+            <Chip label="Today" selected={date === today} onPress={() => setDate(today)} />
+            <Chip label="Yesterday" selected={date === yesterday} onPress={() => setDate(yesterday)} />
+          </View>
+        </View>
+
         <View style={styles.rows}>
           <View style={styles.infoRow}>
-            <Ionicons name="calendar-outline" size={18} color={colors.textSecondary} />
+            <Ionicons name="calendar-outline" size={20} color={colors.textSecondary} />
             <TextInput
               value={date}
               onChangeText={setDate}
@@ -309,7 +337,7 @@ export default function AddScreen() {
             />
           </View>
           <View style={styles.infoRow}>
-            <Ionicons name="card-outline" size={18} color={colors.textSecondary} />
+            <Ionicons name="card-outline" size={20} color={colors.textSecondary} />
             <View style={styles.chips}>
               {PAYMENT_METHODS.map((p) => (
                 <Chip key={p} label={p} selected={payment === p} onPress={() => setPayment(p)} />
@@ -317,7 +345,7 @@ export default function AddScreen() {
             </View>
           </View>
           <View style={styles.infoRow}>
-            <Ionicons name="document-text-outline" size={18} color={colors.textSecondary} />
+            <Ionicons name="document-text-outline" size={20} color={colors.textSecondary} />
             <TextInput
               value={note}
               onChangeText={setNote}
@@ -375,67 +403,69 @@ export default function AddScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.screenBg },
-  content: { paddingHorizontal: 20, gap: 16 },
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { paddingHorizontal: SIDE_PADDING, gap: 24 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
-  amountBlock: { alignItems: 'center', paddingVertical: 8 },
-  amountLabel: { fontSize: 13, color: colors.textSecondary },
-  amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  amountPrefix: { fontSize: 40, fontWeight: '800', color: colors.textPrimary, marginRight: 6 },
-  amountInput: { fontSize: 48, fontWeight: '800', color: colors.textPrimary, textAlign: 'left', padding: 0 },
+  headerBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  amountBlock: { alignItems: 'center', gap: 4, paddingVertical: 8 },
+  amountLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  amountPrefix: { fontFamily: fonts.bold, fontSize: 34, color: colors.textPrimary, marginRight: 6 },
+  amountInput: { fontFamily: fonts.bold, fontSize: 34, color: colors.textPrimary, textAlign: 'left', padding: 0, fontVariant: ['tabular-nums'] },
   detectChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     minHeight: 44,
-    paddingHorizontal: 14,
-    marginTop: 6,
-    borderRadius: 22,
-    backgroundColor: colors.trackBg,
+    paddingHorizontal: 16,
+    marginTop: 8,
+    borderRadius: 999,
+    backgroundColor: colors.primaryPale,
   },
-  detectText: { fontSize: 13, fontWeight: '600', color: colors.primary },
-  sectionLabel: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, marginBottom: 10 },
-  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
+  detectText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.primary },
+  sectionLabel: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary, marginBottom: 8 },
+  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP, marginTop: 8 },
   categoryTile: {
     minHeight: 72,
     paddingHorizontal: 4,
-    backgroundColor: colors.cardBg,
-    borderRadius: 14,
-    paddingVertical: 10,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
   },
-  categoryTileIcon: { fontSize: 22 },
-  categoryTileText: { fontSize: 11, color: colors.textSecondary, fontWeight: '600' },
-  categoryTileTextActive: { color: colors.primary },
-  rows: { gap: 10 },
+  categoryTileText: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  categoryTileTextActive: { fontFamily: fonts.semiBold, color: colors.primary },
+  dateChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+  rows: { gap: 8 },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    minHeight: 52,
-    backgroundColor: colors.cardBg,
-    borderRadius: 14,
-    paddingHorizontal: 14,
+    gap: 12,
+    minHeight: 56,
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    paddingHorizontal: 16,
   },
-  rowInput: { flex: 1, fontSize: 15, color: colors.textPrimary, minHeight: 44, padding: 0 },
-  chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 6 },
-  error: { color: colors.expenseRed },
-  receiptButtonsRow: { flexDirection: 'row', gap: 10 },
-  receiptBtn: { flex: 1, minHeight: 48, backgroundColor: colors.cardBg, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  receiptBtnText: { color: colors.textPrimary, fontWeight: '600' },
-  receiptPreviewWrap: { alignItems: 'flex-start' },
-  receiptPreview: { width: 140, height: 140, borderRadius: 12, backgroundColor: colors.trackBg },
+  rowInput: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary, minHeight: 44, padding: 0 },
+  chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 8 },
+  error: { fontFamily: fonts.medium, fontSize: 13, color: colors.expense },
+  receiptButtonsRow: { flexDirection: 'row', gap: 8 },
+  receiptBtn: { flex: 1, minHeight: 52, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
+  receiptBtnText: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary },
+  receiptPreviewWrap: { alignItems: 'flex-start', gap: 4 },
+  receiptPreview: { width: 140, height: 140, borderRadius: 16, backgroundColor: colors.primaryPale },
   receiptPdfPlaceholder: { alignItems: 'center', justifyContent: 'center' },
-  receiptPdfText: { fontSize: 13, color: colors.textSecondary, textAlign: 'center' },
+  receiptPdfText: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, textAlign: 'center' },
   receiptRemoveBtn: { minHeight: 44, justifyContent: 'center' },
-  receiptRemoveText: { color: colors.expenseRed, fontWeight: '600' },
-  receiptScanningText: { color: colors.textSecondary, fontSize: 12, marginTop: 6 },
+  receiptRemoveText: { fontFamily: fonts.semiBold, color: colors.expense },
+  receiptScanningText: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 12, marginTop: 4 },
   deleteBtn: { alignItems: 'center', minHeight: 44, justifyContent: 'center' },
-  deleteText: { color: colors.expenseRed, fontWeight: '600' },
+  deleteText: { fontFamily: fonts.semiBold, color: colors.expense },
 });

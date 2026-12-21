@@ -15,6 +15,8 @@ export type CollectionRow = {
   serverId?: string | null;
   /** 'paytm_business' or 'manual'. */
   source?: string;
+  note?: string;
+  addedBy?: string;
 };
 
 /** Only these count as sales; settlements and refunds are shown but never added to the sales total. */
@@ -52,12 +54,12 @@ export function shiftDay(key: string, delta: number): string {
 }
 
 export function salesTotal(rows: CollectionRow[]): number {
-  return rows.filter(isSale).reduce((s, r) => s + r.amount, 0);
+  return rows.filter(isSale).reduce((s, r) => s + Math.round(r.amount*100), 0)/100;
 }
 
 export function summarizeDay(rows: CollectionRow[]): { total: number; count: number; average: number } {
   const sales = rows.filter(isSale);
-  const total = sales.reduce((s, r) => s + r.amount, 0);
+  const total = salesTotal(sales);
   return { total, count: sales.length, average: sales.length ? total / sales.length : 0 };
 }
 
@@ -147,7 +149,7 @@ export function findPossibleDuplicates(rows: CollectionRow[]): Set<number> {
 }
 
 /** Plain-text receipt for one entry, for sharing. */
-export function receiptText(r: CollectionRow, money: (n: number) => string): string {
+export function receiptText(r: CollectionRow, money: (n: number) => string, channel?:string): string {
   const ref = r.serverId ? r.serverId.slice(0, 8) : r.synced === 0 ? 'not sent yet' : 'this phone';
   const type = r.eventType === 'UPI_SALE' ? 'UPI' : r.eventType === 'CASH_SALE' ? 'Cash' : r.eventType;
   return [
@@ -156,7 +158,30 @@ export function receiptText(r: CollectionRow, money: (n: number) => string): str
     `From: ${r.payerName}`,
     `Date: ${formatDateIST(r.occurredAt)}`,
     `Time: ${formatTimeIST(r.occurredAt)}`,
-    `Type: ${type}`,
+    `Type: ${channel ?? type}`,
     `Ref: ${ref}`,
   ].join('\n');
+}
+
+export function sourceKey(row: CollectionRow) {
+  return row.source === 'paytm_business' ? 'PAYTM' : !row.source || row.source === 'manual' ? 'CASH' : row.source;
+}
+
+export function breakdown(rows: CollectionRow[]) {
+  const groups = new Map<string,{paise:number;count:number}>();
+  for (const row of rows.filter(isSale)) {
+    const key = sourceKey(row);
+    const group = groups.get(key) ?? {paise:0,count:0};
+    group.paise += Math.round(row.amount * 100);
+    group.count++;
+    groups.set(key,group);
+  }
+  return groups;
+}
+
+export function shopQuestion(text:string) {
+  const q = text.trim().toLowerCase().replace(/[?.!]+$/, '');
+  if (/^(?:shop )?cash today$/.test(q)) return 'cash';
+  if (/^(?:today['’]?s (?:shop )?collection|(?:shop )?collection today)$/.test(q)) return 'total';
+  return null;
 }

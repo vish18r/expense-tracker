@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useEffect, useRef } from 'react';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useAnimationsOn } from '../ui/useMotionOn';
+import { loadReduceAnimations } from '../motionPrefs';
 import { router, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as NavigationBar from 'expo-navigation-bar';
-import { Platform, StyleSheet } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 import { MOTION } from '../motion';
 import { standardEasing } from '../ui/useMotion';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -58,22 +60,31 @@ function ThemedRoot() {
     return () => subscription.remove();
   }, []);
 
-  // Cross-fade on a theme change: the old background fades out over the new screen (instant with reduce motion).
-  const reduceMotion = useReducedMotion();
+  // Circular reveal on a theme change: the new background grows out from the top-right corner.
+  // Instant when animations are off.
+  const reduceMotion = !useAnimationsOn();
+  const { width: winW, height: winH } = useWindowDimensions();
   const lastBackground = useRef(palette.background);
-  const [fadeFrom, setFadeFrom] = useState<string | null>(null);
-  const fade = useSharedValue(0);
+  const reveal = useSharedValue(0);
+  const revealOn = useSharedValue(0);
   useEffect(() => {
     if (lastBackground.current === palette.background) return;
-    const previous = lastBackground.current;
     lastBackground.current = palette.background;
     if (reduceMotion) return;
-    setFadeFrom(previous);
-    fade.value = 1;
-    fade.value = withTiming(0, { duration: MOTION.base, easing: standardEasing });
+    reveal.value = 0.001;
+    revealOn.value = 1;
+    reveal.value = withTiming(1, { duration: MOTION.slow, easing: standardEasing }, (finished) => {
+      if (finished) revealOn.value = 0;
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [palette.background, reduceMotion]);
-  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
+  const revealRadius = Math.hypot(winW, winH);
+  const revealStyle = useAnimatedStyle(() => ({ opacity: revealOn.value, transform: [{ scale: reveal.value }] }));
+
+  // Load the saved "Reduce animations" choice once at start.
+  useEffect(() => {
+    void loadReduceAnimations();
+  }, []);
 
   // Wait for the saved theme before the first frame, so dark mode never flashes white.
   if (!ready) return null;
@@ -112,6 +123,9 @@ function ThemedRoot() {
         <Stack.Screen name="savings-goals" options={{ headerShown: false }} />
         <Stack.Screen name="categories" options={{ title: 'Categories', headerLeft: () => <HamburgerButton /> }} />
         <Stack.Screen name="settings" options={{ title: 'Settings', headerLeft: () => <HamburgerButton /> }} />
+        <Stack.Screen name="design-preview" options={{ title: 'Design preview' }} />
+        <Stack.Screen name="search" options={{headerShown:false}}/>
+        <Stack.Screen name="admin-daily" options={{headerShown:false}}/>
         <Stack.Screen name="admin" options={{ headerShown: false }} />
         <Stack.Screen name="admin-ledger" options={{ headerShown: false }} />
         <Stack.Screen name="admin-summary" options={{ headerShown: false }} />
@@ -119,6 +133,8 @@ function ThemedRoot() {
         <Stack.Screen name="admin-audit" options={{ headerShown: false }} />
         <Stack.Screen name="restore" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="set-password" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="daily-income" options={{headerShown:false}}/>
+        <Stack.Screen name="admin-income" options={{headerShown:false}}/>
         <Stack.Screen name="daily-collection" options={{ headerShown: false }} />
         <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
         <Stack.Screen name="capture-health" options={{ headerShown: false }} />
@@ -128,12 +144,21 @@ function ThemedRoot() {
       </Stack>
       <SideMenuHost />
       <AppLockGate />
-      {fadeFrom ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: fadeFrom }, fadeStyle]}
-        />
-      ) : null}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          {
+            position: 'absolute',
+            left: winW - revealRadius,
+            top: -revealRadius,
+            width: 2 * revealRadius,
+            height: 2 * revealRadius,
+            borderRadius: revealRadius,
+            backgroundColor: palette.background,
+          },
+          revealStyle,
+        ]}
+      />
     </FontLoadedContext.Provider>
     </ThemeProvider>
     </GestureHandlerRootView>

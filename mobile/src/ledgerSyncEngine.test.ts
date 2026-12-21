@@ -168,17 +168,17 @@ test('failure classification', () => {
 test('the same key never creates two local rows: the key is made once, before saving', async () => {
   let n = 0;
   const draft = prepareManualEntry(() => `uuid-${++n}`);
-  const store = new Map<string, number>(); // mimics UNIQUE fingerprint + INSERT OR IGNORE
+  const store = new Map<string, number>(); // mimics unique manual ID + INSERT OR IGNORE
   const insert = async () => {
     await Promise.resolve();
-    if (!store.has(draft.fingerprint)) store.set(draft.fingerprint, 1);
+    if (!store.has(draft.clientId)) store.set(draft.clientId, 1);
   };
   const save = singleFlight(insert);
   await Promise.all([save(), save(), save()]);
   await save();
   assert.equal(store.size, 1);
   assert.equal(n, 1, 'one key generated for the whole form');
-  assert.equal(draft.fingerprint, draft.idempotencyKey);
+  assert.equal('manual:' + draft.clientId, draft.idempotencyKey);
 });
 
 test('singleFlight runs the action once for rapid repeated calls and allows a later one', async () => {

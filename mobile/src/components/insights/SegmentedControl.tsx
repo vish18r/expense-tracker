@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useStyles } from '../../themeMode';
-import type { Palette } from '../../theme';
+import { fonts, type Palette } from '../../theme';
 import { DURATION, haptic } from '../../ui/motion';
 
 type Props<T extends string> = { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void };
@@ -46,9 +46,9 @@ export default function SegmentedControl<T extends string>({ options, value, onC
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  track: { flexDirection: 'row', backgroundColor: colors.trackBg, borderRadius: 24, padding: 4 },
-  pill: { position: 'absolute', top: 4, left: 4, bottom: 4, borderRadius: 20, backgroundColor: colors.primaryButton },
+  track: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 24, borderWidth: 1, borderColor: colors.cardBorder, padding: 4 },
+  pill: { position: 'absolute', top: 4, left: 4, bottom: 4, borderRadius: 20, backgroundColor: colors.primary },
   option: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  text: { fontSize: 14, fontWeight: '600', color: colors.textSecondary },
-  textActive: { color: colors.onPrimary },
+  text: { fontFamily: fonts.medium, fontSize: 15, color: colors.textSecondary },
+  textActive: { fontFamily: fonts.semiBold, color: colors.onPrimary },
 });

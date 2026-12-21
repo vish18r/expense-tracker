@@ -1,0 +1,13 @@
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE INDEX find_transactions_note ON transactions USING gin (translate(lower(note), 'áàâäãåéèêëíìîïóòôöõúùûüñçýÿ', 'aaaaaaeeeeiiiiooooouuuuncyy') gin_trgm_ops);
+CREATE INDEX find_categories_name ON categories USING gin (translate(lower(name), 'áàâäãåéèêëíìîïóòôöõúùûüñçýÿ', 'aaaaaaeeeeiiiiooooouuuuncyy') gin_trgm_ops);
+CREATE INDEX find_payee_names_display_name ON payee_names USING gin (translate(lower(display_name), 'áàâäãåéèêëíìîïóòôöõúùûüñçýÿ', 'aaaaaaeeeeiiiiooooouuuuncyy') gin_trgm_ops);
+CREATE INDEX find_captured_payments_merchant ON captured_payments USING gin (translate(lower(merchant), 'áàâäãåéèêëíìîïóòôöõúùûüñçýÿ', 'aaaaaaeeeeiiiiooooouuuuncyy') gin_trgm_ops);
+CREATE INDEX find_daily_collection_payer_name ON daily_collection USING gin (translate(lower(payer_name), 'áàâäãåéèêëíìîïóòôöõúùûüñçýÿ', 'aaaaaaeeeeiiiiooooouuuuncyy') gin_trgm_ops);
+CREATE INDEX find_daily_collection_note ON daily_collection USING gin (translate(lower(note), 'áàâäãåéèêëíìîïóòôöõúùûüñçýÿ', 'aaaaaaeeeeiiiiooooouuuuncyy') gin_trgm_ops);
+CREATE INDEX find_daily_collection_source ON daily_collection USING gin (translate(lower(source), 'áàâäãåéèêëíìîïóòôöõúùûüñçýÿ', 'aaaaaaeeeeiiiiooooouuuuncyy') gin_trgm_ops);
+CREATE INDEX find_collection_sources_name ON collection_sources USING gin (translate(lower(name), 'áàâäãåéèêëíìîïóòôöõúùûüñçýÿ', 'aaaaaaeeeeiiiiooooouuuuncyy') gin_trgm_ops);
+CREATE INDEX find_notifications_title ON notifications USING gin (translate(lower(title), 'áàâäãåéèêëíìîïóòôöõúùûüñçýÿ', 'aaaaaaeeeeiiiiooooouuuuncyy') gin_trgm_ops);
+CREATE INDEX find_users_first_name ON users USING gin (translate(lower(first_name), 'áàâäãåéèêëíìîïóòôöõúùûüñçýÿ', 'aaaaaaeeeeiiiiooooouuuuncyy') gin_trgm_ops);
+CREATE INDEX find_users_last_name ON users USING gin (translate(lower(last_name), 'áàâäãåéèêëíìîïóòôöõúùûüñçýÿ', 'aaaaaaeeeeiiiiooooouuuuncyy') gin_trgm_ops);
+CREATE INDEX find_ai_messages_content ON ai_messages USING gin (translate(lower(content), 'áàâäãåéèêëíìîïóòôöõúùûüñçýÿ', 'aaaaaaeeeeiiiiooooouuuuncyy') gin_trgm_ops);

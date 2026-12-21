@@ -42,7 +42,7 @@ export default function Confetti({ count = 40 }: { count?: number }) {
   const reduce = useReducedMotion();
   const pieces = useMemo<PieceSpec[]>(
     () => {
-      const palette = [colors.primary, colors.income, colors.warning, colors.expense, colors.primaryLight];
+      const palette = [colors.primary, colors.incomeFill, colors.accent, colors.expenseFill, colors.primaryLight];
       return Array.from({ length: count }, (_, i) => ({
         angle: -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.6,
         distance: 90 + Math.random() * 150,

@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
+import { fonts } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
 import Button from '../components/Button';
 import { markOnboardingSeen } from '../onboarding';
@@ -132,26 +133,28 @@ export default function OnboardingScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  deletedBanner: { marginHorizontal: 16, marginTop: 8, minHeight: 44, borderRadius: 12, backgroundColor: colors.incomePale, paddingHorizontal: 14, justifyContent: 'center' },
-  deletedBannerText: { color: colors.textPrimary, fontSize: 14, fontWeight: '600' },
+  deletedBanner: { marginHorizontal: 16, marginTop: 8, minHeight: 44, borderRadius: 16, backgroundColor: colors.incomePale, paddingHorizontal: 16, justifyContent: 'center' },
+  deletedBannerText: { color: colors.textPrimary, fontSize: 14, fontFamily: fonts.semiBold },
   screen: { flex: 1, backgroundColor: colors.background },
   skip: { position: 'absolute', top: 48, right: 12, zIndex: 2, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   skipText: { color: colors.textSecondary, fontSize: 14 },
-  slide: { flex: 1, alignItems: 'center', paddingHorizontal: 28, paddingTop: 24 },
+  slide: { flex: 1, alignItems: 'center', paddingHorizontal: 32, paddingTop: 24 },
   logoSlot: { height: 120, justifyContent: 'center', marginTop: 16 },
   iconCircle: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: colors.card,
+    width: 160,
+    height: 160,
+    borderRadius: 40,
+    backgroundColor: colors.primaryPale,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 24,
+    marginTop: 32,
     alignSelf: 'center',
   },
-  title: { fontSize: 26, color: colors.textPrimary, textAlign: 'center', marginTop: 32 },
+  title: { fontSize: 24, color: colors.textPrimary, textAlign: 'center', marginTop: 40 },
   text: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginTop: 12, lineHeight: 22 },
-  dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginVertical: 18 },
+  dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginVertical: 24 },
   dot: { height: 8, borderRadius: 4 },
-  actions: { paddingHorizontal: 24, paddingBottom: 12 },
+  actions: { paddingHorizontal: 24, paddingBottom: 16, gap: 8 },
 });

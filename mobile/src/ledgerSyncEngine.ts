@@ -51,7 +51,7 @@ export function toLedgerRequest(row: PendingCollectionRow): LedgerRequest {
   const req: LedgerRequest = {
     eventType: row.eventType,
     amount: row.amount,
-    payerName: row.payerName,
+    payerName: row.payerName || 'Shop sale',
     occurredAt: new Date(row.occurredAt).toISOString(),
     source: row.source === 'paytm_business' ? 'PAYTM_BUSINESS' : 'MANUAL',
     idempotencyKey: row.idempotencyKey,

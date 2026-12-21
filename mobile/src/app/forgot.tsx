@@ -75,9 +75,8 @@ export default function ForgotPasswordScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  body: { padding: 20, paddingTop: 28 },
-  title: { fontSize: 24, color: colors.navy, textAlign: 'center', marginBottom: 8 },
-  subtitle: { fontSize: 13, color: colors.helperGrey, textAlign: 'center', marginBottom: 28 },
-  sentText: { fontSize: 13, color: colors.green, textAlign: 'center', marginTop: 16 },
-  backLink: { fontSize: 13, color: colors.navy, textAlign: 'center', marginTop: 24, textDecorationLine: 'underline' },
+  body: { paddingHorizontal: 24, paddingTop: 32 },
+  title: { fontSize: 24, color: colors.textPrimary, textAlign: 'center', marginBottom: 8 },
+  subtitle: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginBottom: 32, lineHeight: 22 },
+  sentText: { fontSize: 13, color: colors.income, textAlign: 'center', marginTop: 16 },  backLink: { fontSize: 14, color: colors.primary, textAlign: 'center', marginTop: 24, textDecorationLine: 'underline' },
 });

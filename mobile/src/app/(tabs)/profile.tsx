@@ -1,3 +1,5 @@
+import SearchBar,{Highlight} from '../../components/SearchBar';
+import {matcher} from '../../search';
 import { useCallback, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { Alert, Image, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
@@ -20,7 +22,7 @@ import {
 import { allTimeTotals, monthSummary } from '../../db';
 import { currentMonth, formatMoney } from '../../format';
 import { useStyles, useTheme } from '../../themeMode';
-import type { Palette } from '../../theme';
+import { fonts, type Palette } from '../../theme';
 import Button from '../../components/Button';
 import { CoinMark, LogoHorizontal } from '../../ui/Logo';
 import PressableScale from '../../ui/PressableScale';
@@ -38,16 +40,17 @@ function initialsOf(name: string): string {
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?';
 }
 
-type RowProps = { icon: keyof typeof Ionicons.glyphMap; label: string; detail?: string; onPress?: () => void; right?: React.ReactNode };
-function Row({ icon, label, detail, onPress, right }: RowProps) {
+type RowProps = { query:string; icon: keyof typeof Ionicons.glyphMap; label: string; detail?: string; onPress?: () => void; right?: React.ReactNode };
+function Row({ query,icon, label, detail, onPress, right }: RowProps) {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
+  if(!matcher(query)(label))return null;
   return (
     <PressableScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.row}>
       <View style={styles.rowIcon}>
-        <Ionicons name={icon} size={18} color={colors.textPrimary} />
+        <Ionicons name={icon} size={20} color={colors.primary} />
       </View>
-      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={styles.rowLabel}><Highlight text={label} query={query}/></Text>
       {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
       {right ?? <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />}
     </PressableScale>
@@ -55,6 +58,7 @@ function Row({ icon, label, detail, onPress, right }: RowProps) {
 }
 
 export default function ProfileScreen() {
+  const [query,setQuery]=useState("");
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -221,6 +225,7 @@ export default function ProfileScreen() {
   return (
     <View style={styles.screen}>
       <OfflineBanner />
+      <SearchBar onChange={setQuery}/>
       <ScrollView contentContainerStyle={{ paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
         <View style={[styles.hero, { paddingTop: insets.top + 12 }]}>
           <HamburgerButton style={{ position: 'absolute', left: 16, top: insets.top + 8 }} />
@@ -272,27 +277,27 @@ export default function ProfileScreen() {
         </Stagger>
 
         <Stagger index={1} style={styles.list}>
-          <Row icon="person-outline" label="Personal information" onPress={() => { setNameDraft(displayName); setEditOpen(true); }} />
-          <Row icon="notifications-outline" label="Notifications" onPress={() => router.push('/notifications')} />
-          <Row
+          <Row query={query}  icon="person-outline" label="Personal information" onPress={() => { setNameDraft(displayName); setEditOpen(true); }} />
+          <Row query={query}  icon="notifications-outline" label="Notifications" onPress={() => router.push('/notifications')} />
+          <Row query={query}
             icon="shield-checkmark-outline"
             label="Security and app lock"
             right={<Switch value={biometric} onValueChange={toggleBiometric} trackColor={{ true: colors.primary }} accessibilityLabel="App lock" />}
           />
-          <Row
+          <Row query={query}
             icon="sparkles-outline"
             label="AI preferences"
             right={<Switch value={aiOn} onValueChange={toggleAi} trackColor={{ true: colors.primary }} accessibilityLabel="AI suggestions" />}
           />
-          <Row icon="pie-chart-outline" label="Budget planner" onPress={() => router.push('/budget-planner')} />
-          <Row icon="flag-outline" label="Savings goals" onPress={() => router.push('/savings-goals')} />
-          <Row icon="options-outline" label="Settings" onPress={() => router.push('/settings')} />
-          <Row
+          <Row query={query}  icon="pie-chart-outline" label="Budget planner" onPress={() => router.push('/budget-planner')} />
+          <Row query={query}  icon="flag-outline" label="Savings goals" onPress={() => router.push('/savings-goals')} />
+          <Row query={query}  icon="options-outline" label="Settings" onPress={() => router.push('/settings')} />
+          <Row query={query}
             icon="help-circle-outline"
             label="Help and support"
             onPress={() => Alert.alert('Help and support', 'Having a problem? Open Settings to check your server address and sync status, or contact the person who set up Expense Tracker for you.')}
           />
-          <Row icon="information-circle-outline" label="About" detail={`v${version}`} onPress={() => router.push('/settings')} />
+          <Row query={query}  icon="information-circle-outline" label="About" detail={`v${version}`} onPress={() => router.push('/settings')} />
         </Stagger>
 
         <View style={styles.about}>
@@ -330,35 +335,35 @@ export default function ProfileScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.screenBg },
-  hero: { alignItems: 'center', paddingBottom: 56, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-  avatarWrap: { width: 84, height: 84, marginTop: 12 },
-  editBadge: { position: 'absolute', right: -6, bottom: -6, width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.background, alignItems: 'center', justifyContent: 'center' },
-  avatar: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.primaryPale, borderWidth: 3, borderColor: colors.background, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  avatarImg: { width: 84, height: 84 },
-  avatarText: { color: colors.primaryDark, fontSize: 28, fontWeight: '700' },
-  name: { color: colors.textPrimary, fontSize: 20, fontWeight: '700', marginTop: 10 },
-  retry: { marginTop: 8, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
-  retryText: { color: colors.primaryDark, fontSize: 12 },
-  email: { color: colors.textSecondary, fontSize: 13, marginTop: 2 },
-  statsRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 16, marginTop: -34 },
-  stat: { flex: 1, backgroundColor: colors.card, borderRadius: 18, padding: 14 },
+  screen: { flex: 1, backgroundColor: colors.background },
+  hero: { alignItems: 'center', paddingBottom: 56, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, backgroundColor: colors.surface },
+  avatarWrap: { width: 96, height: 96, marginTop: 16 },
+  editBadge: { position: 'absolute', right: -6, bottom: -6, width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 96, height: 96, borderRadius: 32, backgroundColor: colors.primaryPale, borderWidth: 3, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatarImg: { width: 96, height: 96 },
+  avatarText: { color: colors.primary, fontSize: 28, fontFamily: fonts.bold },
+  name: { color: colors.textPrimary, fontSize: 24, fontFamily: fonts.semiBold, marginTop: 12 },
+  retry: { marginTop: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  retryText: { color: colors.primary, fontSize: 12, fontFamily: fonts.medium },
+  email: { color: colors.textSecondary, fontSize: 14, marginTop: 4 },
+  statsRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 16, marginTop: -32 },
+  stat: { flex: 1, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16 },
   statLabel: { color: colors.textSecondary, fontSize: 12 },
-  statValue: { color: colors.textPrimary, fontSize: 18, fontWeight: '700', marginTop: 4 },
-  list: { margin: 16, backgroundColor: colors.card, borderRadius: 20, paddingVertical: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 14, gap: 12 },
-  rowIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.screenBg, alignItems: 'center', justifyContent: 'center' },
-  rowLabel: { flex: 1, fontSize: 14, color: colors.textPrimary, fontWeight: '500' },
+  statValue: { color: colors.textPrimary, fontSize: 18, fontFamily: fonts.semiBold, marginTop: 4 },
+  list: { marginHorizontal: 16, marginTop: 24, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, paddingVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 16, gap: 12 },
+  rowIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  rowLabel: { flex: 1, fontSize: 15, color: colors.textPrimary, fontFamily: fonts.medium },
   rowDetail: { fontSize: 12, color: colors.textSecondary },
-  about: { alignItems: 'center', marginTop: 4, marginBottom: 8 },
-  aboutText: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  logout: { marginHorizontal: 16, marginTop: 8, width: undefined },
+  about: { alignItems: 'center', marginTop: 24, marginBottom: 8 },
+  aboutText: { fontSize: 12, color: colors.textSecondary, marginTop: 4 },
+  logout: { marginHorizontal: 16, marginTop: 16 },
   backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, padding: 20 },
-  modalTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: 12 },
-  modalInput: { minHeight: 48, borderRadius: 12, backgroundColor: colors.card, paddingHorizontal: 14, color: colors.textPrimary, fontSize: 15 },
-  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 16 },
-  modalCancel: { minHeight: 44, paddingHorizontal: 18, justifyContent: 'center' },
-  modalCancelText: { color: colors.textSecondary, fontWeight: '600' },
+  modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24 },
+  modalTitle: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary, marginBottom: 16 },
+  modalInput: { minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.inputBackground, paddingHorizontal: 16, color: colors.textPrimary, fontSize: 15 },
+  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12, marginTop: 20 },
+  modalCancel: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
+  modalCancelText: { color: colors.textSecondary, fontFamily: fonts.semiBold },
   modalSave: { flex: 1 },
 });

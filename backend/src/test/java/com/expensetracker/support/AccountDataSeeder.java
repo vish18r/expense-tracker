@@ -96,6 +96,12 @@ public class AccountDataSeeder {
                     .detail("reset for a named person").ipAddress("10.0.0.2").build());
 
             Instant now = Instant.now();
+            jdbc.update("insert into daily_income(id,user_id,shop_id,client_id,source_id,amount_paise,occurred_at,added_by,created_at,updated_at) "+
+                    "values(?,?,?,?,'CASH',100,current_timestamp,?,current_timestamp,current_timestamp)",UUID.randomUUID(),id,id,UUID.randomUUID(),id);
+            jdbc.update("insert into income_sources(id,user_id,shop_id,client_id,name,icon,color,sort,updated_at) "+
+                    "values(?,?,?,?,'Sample','X','#112233',0,current_timestamp)",UUID.randomUUID(),id,id,UUID.randomUUID());
+            jdbc.update("INSERT INTO collection_sources(user_id,client_id,name,icon,color,updated_at) "
+                    + "VALUES(?,?,'Example','X','#125789',current_timestamp)", id, UUID.randomUUID());
             em.persist(new DailyCollectionEntity(id, UUID.randomUUID(), "seed-" + UUID.randomUUID(), "PAYTM",
                     2000L, "ASHA", "PAYMENT_RECEIVED", now, now));
             em.persist(new CapturedPaymentEntity(id, UUID.randomUUID(), "seed-" + UUID.randomUUID(), "expense",

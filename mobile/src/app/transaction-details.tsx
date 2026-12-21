@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Image, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   deleteTransaction,
   findDuplicateGroup,
@@ -18,10 +19,12 @@ import { displayNameFor } from '../utils/payee';
 import { formatMoney, monthLabel } from '../format';
 import CategoryGlyph from '../ui/CategoryGlyph';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 import { formatDayLabel } from '../utils/groupByDay';
 import PressableScale from '../ui/PressableScale';
 import Stagger from '../ui/Stagger';
+import Button from '../components/Button';
+import { Card } from '../ui/kit';
 import { haptic } from '../ui/motion';
 
 const reference = (id: number) => `#TX-${String(id).padStart(6, '0')}`;
@@ -29,6 +32,7 @@ const reference = (id: number) => `#TX-${String(id).padStart(6, '0')}`;
 export default function TransactionDetailsScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const transactionId = Number(id);
   const [transaction, setTransaction] = useState<Transaction | null>(null);
@@ -109,87 +113,87 @@ export default function TransactionDetailsScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.heroBand}>
-        <View style={styles.topRow}>
-          <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.iconBtn}>
-            <Ionicons name="arrow-back" size={20} color={colors.textPrimary} />
-          </PressableScale>
-          <Text style={styles.heroTitle} accessibilityRole="header">Details</Text>
-          <PressableScale accessibilityRole="button" accessibilityLabel="Share transaction" onPress={share} style={styles.iconBtn}>
-            <Ionicons name="share-outline" size={20} color={colors.textPrimary} />
-          </PressableScale>
-        </View>
-
-        <Stagger index={0} style={styles.heroCenter}>
-          <View style={styles.avatarWrap}>
-            <CategoryGlyph name={transaction.category} size={34} />
-          </View>
-          <Text
-            style={styles.category}
-            numberOfLines={1}
-            onLongPress={transaction.note ? () => openRename(transaction.note) : undefined}
-          >
-            {title}
-          </Text>
-          {transaction.note ? <Text style={styles.merchant}>{transaction.category}</Text> : null}
-          <Text style={styles.amount} accessibilityLabel={`${isExpense ? 'Expense' : 'Income'} ${formatMoney(transaction.amount)}`}>
-            {isExpense ? '-' : '+'}
-            {formatMoney(transaction.amount)}
-          </Text>
-          <View style={styles.statusPill}>
-            <Ionicons name="checkmark" size={12} color={colors.incomeGreen} />
-            <Text style={styles.statusText}>Completed</Text>
-          </View>
-        </Stagger>
+      <View style={[styles.topRow, { paddingTop: insets.top + 8 }]}>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.iconBtn}>
+          <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
+        </PressableScale>
+        <Text style={styles.heroTitle} accessibilityRole="header">Details</Text>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Share transaction" onPress={share} style={styles.iconBtn}>
+          <Ionicons name="share-outline" size={22} color={colors.textPrimary} />
+        </PressableScale>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Stagger index={0}>
+          <Card style={styles.hero}>
+            <View style={styles.avatarWrap}>
+              <CategoryGlyph name={transaction.category} size={32} />
+            </View>
+            <Text
+              style={styles.category}
+              numberOfLines={1}
+              onLongPress={transaction.note ? () => openRename(transaction.note) : undefined}
+            >
+              {title}
+            </Text>
+            {transaction.note ? <Text style={styles.merchant}>{transaction.category}</Text> : null}
+            <Text
+              style={[styles.amount, { color: isExpense ? colors.expense : colors.income }]}
+              accessibilityLabel={`${isExpense ? 'Expense' : 'Income'} ${formatMoney(transaction.amount)}`}
+            >
+              {isExpense ? '-' : '+'}
+              {formatMoney(transaction.amount)}
+            </Text>
+            <View style={styles.statusPill}>
+              <Ionicons name="checkmark" size={12} color={colors.income} />
+              <Text style={styles.statusText}>Completed</Text>
+            </View>
+          </Card>
+        </Stagger>
+
         <Stagger index={1}>
-          <View style={styles.card}>
+          <Card style={styles.detailCard}>
             <DetailRow label="Category" value={transaction.category} />
             {renamed ? <DetailRow label="Original name" value={transaction.note} /> : null}
             <DetailRow label="Date" value={formatDayLabel(transaction.date)} />
             <DetailRow label="Payment" value={transaction.payment} />
             <DetailRow label="Reference" value={reference(transaction.id)} />
             <DetailRow label="Note" value={transaction.note || '—'} last />
-          </View>
+          </Card>
         </Stagger>
 
         {transaction.receiptUri ? (
           <Stagger index={2}>
-            <View style={styles.card}>
+            <Card>
               <Text style={styles.receiptLabel}>Receipt</Text>
               <Image source={{ uri: transaction.receiptUri }} style={styles.receiptImage} resizeMode="contain" />
-            </View>
+            </Card>
           </Stagger>
         ) : null}
 
         {tip ? (
           <Stagger index={3}>
             <View style={styles.tipCard}>
-              <Ionicons name="bulb-outline" size={20} color={colors.primaryLight} />
+              <Ionicons name="bulb-outline" size={20} color={colors.primary} />
               <Text style={styles.tipText}>{tip}</Text>
             </View>
           </Stagger>
         ) : null}
 
         {duplicates.length > 1 ? (
-          <PressableScale accessibilityRole="button" onPress={merge} style={styles.mergeBtn}>
-            <Ionicons name="git-merge-outline" size={18} color={colors.primary} />
-            <Text style={styles.mergeText}>Merge duplicates ({duplicates.length - 1})</Text>
-          </PressableScale>
+          <Button variant="outline" label={`Merge duplicates (${duplicates.length - 1})`} onPress={merge} />
         ) : null}
 
         <View style={styles.actionsRow}>
           <PressableScale accessibilityRole="button" accessibilityLabel="Delete transaction" onPress={remove} style={styles.deleteBtn}>
-            <Ionicons name="trash-outline" size={22} color={colors.expenseRed} />
+            <Ionicons name="trash-outline" size={22} color={colors.expense} />
           </PressableScale>
           <PressableScale
             accessibilityRole="button"
             onPress={() => router.push({ pathname: '/add', params: { id: String(transaction.id) } })}
             style={styles.editBtn}
           >
-            <Ionicons name="pencil" size={16} color={colors.onPrimary} />
+            <Ionicons name="pencil" size={18} color={colors.onPrimary} />
             <Text style={styles.editText}>Edit transaction</Text>
           </PressableScale>
         </View>
@@ -209,33 +213,29 @@ function DetailRow({ label, value, last }: { label: string; value: string; last?
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.screenBg },
-  heroBand: { paddingTop: 52, paddingBottom: 26, paddingHorizontal: 20, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  heroTitle: { color: colors.textPrimary, fontSize: 16, fontWeight: '700' },
-  heroCenter: { alignItems: 'center', marginTop: 8 },
-  avatarWrap: { width: 68, height: 68, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-  avatarIcon: { fontSize: 32 },
-  category: { color: colors.textPrimary, fontSize: 18, fontWeight: '700', maxWidth: '90%' },
-  merchant: { color: colors.textSecondary, fontSize: 13, marginTop: 2 },
-  amount: { color: colors.textPrimary, fontSize: 34, fontWeight: '800', marginTop: 12 },
-  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.incomePale, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, marginTop: 10 },
-  statusText: { fontSize: 12, fontWeight: '700', color: colors.incomeGreen },
-  content: { padding: 16, paddingBottom: 40 },
-  card: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 16, marginBottom: 14 },
-  detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.trackBg },
+  screen: { flex: 1, backgroundColor: colors.background },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
+  heroTitle: { fontFamily: fonts.semiBold, color: colors.textPrimary, fontSize: 18 },
+  content: { paddingHorizontal: 16, paddingBottom: 40, gap: 16 },
+  hero: { alignItems: 'center', paddingVertical: 24, paddingHorizontal: 16 },
+  avatarWrap: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  category: { fontFamily: fonts.semiBold, color: colors.textPrimary, fontSize: 18, maxWidth: '90%' },
+  merchant: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 12, marginTop: 2 },
+  amount: { fontFamily: fonts.bold, fontSize: 34, marginTop: 12, fontVariant: ['tabular-nums'] },
+  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.incomePale, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginTop: 12 },
+  statusText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.income },
+  detailCard: { paddingHorizontal: 16, paddingVertical: 0 },
+  detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
   detailRowLast: { borderBottomWidth: 0 },
-  detailLabel: { fontSize: 13, color: colors.textSecondary },
-  detailValue: { fontSize: 13, color: colors.textPrimary, fontWeight: '600', maxWidth: '60%', textAlign: 'right' },
-  receiptLabel: { fontSize: 13, color: colors.textSecondary, marginBottom: 8, fontWeight: '600' },
-  receiptImage: { width: '100%', height: 200, borderRadius: 12, backgroundColor: colors.trackBg },
-  tipCard: { flexDirection: 'row', gap: 12, backgroundColor: colors.primaryPale, borderRadius: 20, padding: 16, marginBottom: 14, alignItems: 'center' },
-  tipText: { flex: 1, color: colors.textPrimary, fontSize: 13, lineHeight: 19 },
-  mergeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: colors.primary, marginBottom: 12 },
-  mergeText: { color: colors.primary, fontWeight: '700' },
-  actionsRow: { flexDirection: 'row', gap: 12, alignItems: 'center', marginTop: 6 },
+  detailLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  detailValue: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary, flexShrink: 1, textAlign: 'right' },
+  receiptLabel: { fontFamily: fonts.medium, fontSize: 12, color: colors.textSecondary, marginBottom: 12 },
+  receiptImage: { width: '100%', height: 200, borderRadius: 16, backgroundColor: colors.surface },
+  tipCard: { flexDirection: 'row', gap: 12, backgroundColor: colors.primaryPale, borderRadius: 20, padding: 16, alignItems: 'center' },
+  tipText: { flex: 1, fontFamily: fonts.regular, color: colors.textPrimary, fontSize: 15, lineHeight: 22 },
+  actionsRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   deleteBtn: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.expensePale, alignItems: 'center', justifyContent: 'center' },
-  editBtn: { flex: 1, minHeight: 52, flexDirection: 'row', gap: 8, backgroundColor: colors.primary, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  editText: { color: colors.onPrimary, fontWeight: '700', fontSize: 15 },
+  editBtn: { flex: 1, minHeight: 52, flexDirection: 'row', gap: 8, backgroundColor: colors.primary, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  editText: { fontFamily: fonts.semiBold, color: colors.onPrimary, fontSize: 15 },
 });

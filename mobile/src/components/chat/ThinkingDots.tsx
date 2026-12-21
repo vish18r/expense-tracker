@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { useAnimationsOn } from '../../ui/useMotionOn';
 import { useStyles } from '../../themeMode';
-import type { Palette } from '../../theme';
+import { fonts, type Palette } from '../../theme';
 import { CoinMark } from '../../ui/Logo';
 import { AI_NAME } from '../../brand';
 
 function Dot({ delay }: { delay: number }) {
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   const styles = useStyles(makeStyles);
   const o = useSharedValue(0.3);
   useEffect(() => {
@@ -21,6 +22,7 @@ function Dot({ delay }: { delay: number }) {
   return <Animated.View style={[styles.dot, a]} />;
 }
 
+/** Typing indicator: the Munshi mark, a caption and three pulsing dots, shown inside a card-style pill. */
 export default function ThinkingDots() {
   const styles = useStyles(makeStyles);
   return (
@@ -35,7 +37,7 @@ export default function ThinkingDots() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
-  text: { color: colors.textSecondary, fontSize: 13 },
+  row: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 8, marginVertical: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
+  text: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 12 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
 });

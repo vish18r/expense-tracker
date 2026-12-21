@@ -1,0 +1,150 @@
+// Hidden design preview (Settings → About, tap the version 7 times). Shows both palettes in light and dark.
+// It reads colours from explicit palette objects, so it looks the same whichever palette is active.
+import { useMemo } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { designPalettes, fonts, type Palette } from '../theme';
+
+type Panel = { title: string; palette: Palette };
+
+const PANELS: Panel[] = [
+  { title: 'A · Emerald · Light', palette: designPalettes.emerald.light },
+  { title: 'A · Emerald · Dark', palette: designPalettes.emerald.dark },
+  { title: 'B · Indigo · Light', palette: designPalettes.indigo.light },
+  { title: 'B · Indigo · Dark', palette: designPalettes.indigo.dark },
+];
+
+export default function DesignPreview() {
+  return (
+    <ScrollView contentContainerStyle={{ padding: 16, gap: 24, backgroundColor: designPalettes.emerald.dark.surface }}>
+      {PANELS.map((p) => (
+        <Sample key={p.title} title={p.title} palette={p.palette} />
+      ))}
+    </ScrollView>
+  );
+}
+
+function Sample({ title, palette: p }: Panel) {
+  const s = useMemo(() => makeStyles(p), [p]);
+  const bars = [0.45, 0.7, 0.35, 0.9, 0.6, 0.8, 0.5];
+  const barColors = [p.primary, p.incomeFill, p.accent, p.info, p.expenseFill, p.primary, p.incomeFill];
+  return (
+    <View style={s.frame}>
+      <Text style={s.frameTitle}>{title}</Text>
+
+      <View style={s.header}>
+        <View>
+          <Text style={s.greeting}>Good evening</Text>
+          <Text style={s.name}>Home</Text>
+        </View>
+        <View style={s.avatar}><Text style={s.avatarText}>VR</Text></View>
+      </View>
+
+      {/* Hero card in Ink */}
+      <View style={s.hero}>
+        <Text style={s.heroLabel}>Balance this month</Text>
+        <Text style={s.heroAmount}>₹ 1,24,500</Text>
+        <View style={s.heroRow}>
+          <View>
+            <Text style={s.heroLabel}>Income</Text>
+            <Text style={[s.heroSmall, { color: p.incomeFill }]}>+ ₹ 2,40,000</Text>
+          </View>
+          <View>
+            <Text style={s.heroLabel}>Expense</Text>
+            <Text style={[s.heroSmall, { color: p.expenseFill }]}>− ₹ 1,15,500</Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Chips */}
+      <View style={s.chips}>
+        <View style={[s.chip, s.chipOn]}><Text style={s.chipOnText}>This month</Text></View>
+        <View style={s.chip}><Text style={s.chipText}>3 months</Text></View>
+        <View style={s.chip}><Text style={s.chipText}>Groceries</Text></View>
+      </View>
+
+      {/* Card with rows */}
+      <View style={s.card}>
+        <Row s={s} name="Groceries" note="Cash · Today" amount="− ₹ 1,850" color={p.expense} />
+        <View style={s.divider} />
+        <Row s={s} name="Salary" note="Bank · Yesterday" amount="+ ₹ 90,000" color={p.income} />
+      </View>
+
+      {/* Buttons */}
+      <View style={s.buttons}>
+        <View style={s.btnPrimary}><Text style={s.btnPrimaryText}>Save entry</Text></View>
+        <View style={s.btnOutline}><Text style={s.btnOutlineText}>Cancel</Text></View>
+        <View style={s.btnGhost}><Text style={s.btnGhostText}>Later</Text></View>
+      </View>
+
+      {/* Chart */}
+      <View style={s.card}>
+        <Text style={s.cardTitle}>Last 7 days</Text>
+        <View style={s.bars}>
+          {bars.map((h, i) => (
+            <View key={i} style={s.barWrap}>
+              <View style={[s.bar, { height: 110 * h, backgroundColor: barColors[i] }]} />
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {/* Floating add button in the accent colour */}
+      <View style={s.fab}><Text style={s.fabText}>+</Text></View>
+    </View>
+  );
+}
+
+function Row({ s, name, note, amount, color }: { s: ReturnType<typeof makeStyles>; name: string; note: string; amount: string; color: string }) {
+  return (
+    <View style={s.row}>
+      <View style={s.rowAvatar} />
+      <View style={{ flex: 1 }}>
+        <Text style={s.rowName}>{name}</Text>
+        <Text style={s.rowNote}>{note}</Text>
+      </View>
+      <Text style={[s.rowAmount, { color }]}>{amount}</Text>
+    </View>
+  );
+}
+
+function makeStyles(p: Palette) {
+  return StyleSheet.create({
+    frame: { backgroundColor: p.background, borderRadius: 20, padding: 16, gap: 14 },
+    frameTitle: { fontFamily: fonts.semiBold, fontSize: 12, color: p.textSecondary, letterSpacing: 0.4 },
+    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    greeting: { fontFamily: fonts.regular, fontSize: 12, color: p.textSecondary },
+    name: { fontFamily: fonts.bold, fontSize: 24, color: p.textPrimary },
+    avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: p.primaryPale, alignItems: 'center', justifyContent: 'center' },
+    avatarText: { fontFamily: fonts.semiBold, color: p.primary },
+    hero: { backgroundColor: p.ink, borderRadius: 20, padding: 18, gap: 6 },
+    heroLabel: { fontFamily: fonts.regular, fontSize: 12, color: p.onInkMuted },
+    heroAmount: { fontFamily: fonts.bold, fontSize: 34, color: p.onInk, fontVariant: ['tabular-nums'] },
+    heroRow: { flexDirection: 'row', gap: 32, marginTop: 6 },
+    heroSmall: { fontFamily: fonts.semiBold, fontSize: 15, fontVariant: ['tabular-nums'] },
+    chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+    chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: p.surface, borderWidth: 1, borderColor: p.border },
+    chipOn: { backgroundColor: p.primaryPale, borderColor: p.primaryPale },
+    chipText: { fontFamily: fonts.medium, fontSize: 13, color: p.textSecondary },
+    chipOnText: { fontFamily: fonts.semiBold, fontSize: 13, color: p.primary },
+    card: { backgroundColor: p.card, borderRadius: 20, borderWidth: 1, borderColor: p.cardBorder, padding: 14, gap: 12 },
+    cardTitle: { fontFamily: fonts.semiBold, fontSize: 15, color: p.textPrimary },
+    divider: { height: 1, backgroundColor: p.border },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    rowAvatar: { width: 36, height: 36, borderRadius: 12, backgroundColor: p.surface },
+    rowName: { fontFamily: fonts.medium, fontSize: 15, color: p.textPrimary },
+    rowNote: { fontFamily: fonts.regular, fontSize: 12, color: p.textSecondary, marginTop: 2 },
+    rowAmount: { fontFamily: fonts.semiBold, fontSize: 15, fontVariant: ['tabular-nums'] },
+    buttons: { gap: 10 },
+    btnPrimary: { height: 52, borderRadius: 16, backgroundColor: p.primary, alignItems: 'center', justifyContent: 'center' },
+    btnPrimaryText: { fontFamily: fonts.semiBold, fontSize: 15, color: p.onButton },
+    btnOutline: { height: 52, borderRadius: 16, borderWidth: 1.5, borderColor: p.primary, alignItems: 'center', justifyContent: 'center' },
+    btnOutlineText: { fontFamily: fonts.semiBold, fontSize: 15, color: p.primary },
+    btnGhost: { height: 44, alignItems: 'center', justifyContent: 'center' },
+    btnGhostText: { fontFamily: fonts.medium, fontSize: 15, color: p.primary },
+    bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 120 },
+    barWrap: { flex: 1, justifyContent: 'flex-end' },
+    bar: { borderRadius: 8 },
+    fab: { alignSelf: 'flex-end', width: 56, height: 56, borderRadius: 28, backgroundColor: p.accent, alignItems: 'center', justifyContent: 'center' },
+    fabText: { fontFamily: fonts.bold, fontSize: 28, color: p.onAccent, marginTop: -2 },
+  });
+}

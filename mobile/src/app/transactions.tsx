@@ -1,19 +1,22 @@
+import SearchResults from '../components/SearchResults';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, SectionList, StyleSheet, Text, View } from 'react-native';
 import Chip from '../ui/Chip';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { deleteTransaction, listRecentTransactions, monthSummary, type Transaction } from '../db';
 import { currentMonth, formatMoney, monthLabel } from '../format';
 import { syncNow } from '../sync';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 import { groupByDay } from '../utils/groupByDay';
 import TxRow from '../components/home/TxRow';
 import PressableScale from '../ui/PressableScale';
 import Skeleton from '../ui/Skeleton';
 import Stagger from '../ui/Stagger';
+import { Amount, Card, EmptyState } from '../ui/kit';
 import { haptic } from '../ui/motion';
 
 type Filter = 'all' | 'income' | 'expense' | 'Bills' | 'Shopping';
@@ -52,7 +55,7 @@ const SwipeRow = memo(function SwipeRow({ item, onDelete }: { item: Transaction;
           onPress={() => onDelete(item, () => ref.current?.close())}
           style={styles.deleteAction}
         >
-          <Ionicons name="trash-outline" size={22} color={colors.white} />
+          <Ionicons name="trash-outline" size={22} color={colors.onButton} />
           <Text style={styles.deleteText}>Delete</Text>
         </PressableScale>
       )}
@@ -63,8 +66,10 @@ const SwipeRow = memo(function SwipeRow({ item, onDelete }: { item: Transaction;
 });
 
 export default function TransactionsScreen() {
+  const [searching,setSearching]=useState(false);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ category?: string }>();
   const category = typeof params.category === 'string' && params.category ? params.category : undefined;
   const [all, setAll] = useState<Transaction[]>([]);
@@ -113,9 +118,11 @@ export default function TransactionsScreen() {
     [load],
   );
 
+  const net = income - expense;
+
   return (
     <View style={styles.screen}>
-      <View style={styles.top}>
+      <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
         <View style={styles.navRow}>
           <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.navBtn}>
             <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
@@ -125,22 +132,22 @@ export default function TransactionsScreen() {
         </View>
 
         <Stagger index={0}>
-          <View style={styles.flowCard}>
+          <Card style={styles.flowCard}>
             <Text style={styles.flowLabel}>{monthLabel(month)} cash flow</Text>
             <Text style={styles.flowAmount} numberOfLines={1} adjustsFontSizeToFit>
-              {formatMoney(income - expense)}
+              {formatMoney(net)}
             </Text>
             <View style={styles.flowTiles}>
               <View style={styles.flowTile}>
                 <Text style={styles.flowTileLabel}>Income</Text>
-                <Text style={styles.flowTileValue}>{formatMoney(income)}</Text>
+                <Amount kind="income" text={formatMoney(income)} />
               </View>
               <View style={styles.flowTile}>
                 <Text style={styles.flowTileLabel}>Expenses</Text>
-                <Text style={styles.flowTileValue}>{formatMoney(expense)}</Text>
+                <Amount kind="expense" text={formatMoney(expense)} />
               </View>
             </View>
-          </View>
+          </Card>
         </Stagger>
 
         <View style={styles.chips}>
@@ -154,15 +161,17 @@ export default function TransactionsScreen() {
         {category ? (
           <PressableScale accessibilityRole="button" accessibilityLabel={`Clear ${category} filter`} onPress={() => router.setParams({ category: '' })} style={styles.catPill}>
             <Text style={styles.catPillText}>Category: {category}</Text>
-            <Ionicons name="close" size={14} color={colors.primaryDark} />
+            <Ionicons name="close" size={14} color={colors.primaryPressed} />
           </PressableScale>
         ) : null}
       </View>
 
+      <SearchResults scope="Transactions" active={setSearching}/>
+      {!searching&&<>
       {loading ? (
         <View style={styles.skeletons}>
           {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} height={48} radius={12} style={{ marginBottom: 12 }} />
+            <Skeleton key={i} height={56} radius={16} style={{ marginBottom: 12 }} />
           ))}
         </View>
       ) : (
@@ -173,35 +182,35 @@ export default function TransactionsScreen() {
           contentContainerStyle={styles.list}
           initialNumToRender={12}
           windowSize={9}
+          showsVerticalScrollIndicator={false}
           renderSectionHeader={({ section }) => <Text style={styles.sectionHeader}>{section.title.toUpperCase()}</Text>}
           renderItem={({ item }) => <SwipeRow item={item} onDelete={confirmDelete} />}
-          ListEmptyComponent={<Text style={styles.empty}>No transactions match this filter.</Text>}
+          ListEmptyComponent={<EmptyState icon="receipt-outline" title="No transactions match this filter." />}
         />
       )}
+      </>}
     </View>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.screenBg },
-  top: { paddingTop: 52, paddingHorizontal: 16 },
+  screen: { flex: 1, backgroundColor: colors.background },
+  top: { paddingHorizontal: 16 },
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  navTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
-  flowCard: { backgroundColor: colors.card, borderRadius: 24, padding: 18, marginTop: 14 },
-  flowLabel: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
-  flowAmount: { color: colors.textPrimary, fontSize: 32, fontWeight: '800', marginTop: 4 },
-  flowTiles: { flexDirection: 'row', gap: 8, marginTop: 14 },
-  flowTile: { flex: 1, backgroundColor: colors.background, borderRadius: 14, padding: 12 },
-  flowTileLabel: { color: colors.textSecondary, fontSize: 11 },
-  flowTileValue: { color: colors.textPrimary, fontSize: 14, fontWeight: '700', marginTop: 2 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
-  catPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12, marginTop: 4 },
-  catPillText: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },
+  navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
+  navTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  flowCard: { marginTop: 16, padding: 20 },
+  flowLabel: { fontFamily: fonts.medium, color: colors.textSecondary, fontSize: 12 },
+  flowAmount: { fontFamily: fonts.bold, color: colors.textPrimary, fontSize: 34, marginTop: 4, fontVariant: ['tabular-nums'] },
+  flowTiles: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  flowTile: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 4 },
+  flowTileLabel: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+  catPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16, marginTop: 4, borderRadius: 999, backgroundColor: colors.primaryPale },
+  catPillText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.primaryPressed },
   list: { paddingHorizontal: 16, paddingBottom: 40, paddingTop: 8 },
   skeletons: { padding: 16 },
-  sectionHeader: { fontSize: 11, fontWeight: '700', color: colors.textSecondary, letterSpacing: 0.6, marginTop: 14, marginBottom: 4 },
-  deleteAction: { width: 84, backgroundColor: colors.expenseRed, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  deleteText: { color: colors.white, fontSize: 11, fontWeight: '700' },
-  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 32 },
+  sectionHeader: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.textSecondary, letterSpacing: 0.6, marginTop: 16, marginBottom: 4 },
+  deleteAction: { width: 84, backgroundColor: colors.expenseFill, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 16 },
+  deleteText: { color: colors.onButton, fontSize: 12, fontFamily: fonts.semiBold },
 });

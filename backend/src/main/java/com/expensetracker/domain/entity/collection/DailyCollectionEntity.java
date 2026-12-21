@@ -11,8 +11,8 @@ import java.util.UUID;
 
 /**
  * One payment in the shop's daily collection (a Paytm for Business payment or a cash sale).
- * Identity: (userId, fingerprint). Soft delete via deletedAt, so deletes sync to other devices.
- * Schema is managed by Flyway V11.
+ * Manual identity: (userId, clientId). Soft delete via deletedAt, so deletes sync to other devices.
+ * Schema is managed by Flyway V11 and V14.
  */
 @Entity
 @Table(name = "daily_collection",
@@ -35,7 +35,7 @@ public class DailyCollectionEntity {
     @Column(nullable = false, length = 200)
     private String fingerprint;
 
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, length = 64)
     private String source;
 
     @Column(nullable = false)
@@ -57,6 +57,40 @@ public class DailyCollectionEntity {
     private Instant updatedAt;
 
     private Instant deletedAt;
+    private Instant editedAt;
+    private Instant voidedAt;
+    private UUID voidedBy;
+    @Column(length=200)
+    private String voidReason;
+
+    public void edited(Instant at) { editedAt = at; }
+
+    public void setVoid(UUID actor, String reason, Instant at, boolean restore) {
+        updatedAt = at;
+        deletedAt = restore ? null : at;
+        voidedAt = deletedAt;
+        voidedBy = restore ? null : actor;
+        voidReason = restore ? null : reason;
+    }
+    private UUID addedBy;
+    private UUID ledgerId;
+
+    public UUID getLedgerId() { return ledgerId; }
+    public void linkLedger(UUID id) { ledgerId = id; }
+    @Column(length = 500)
+    private String note;
+
+    public UUID getAddedBy() { return addedBy == null ? userId : addedBy; }
+    public String getNote() { return note; }
+    public void annotate(UUID actor, String note) {
+        if (addedBy == null) addedBy = actor;
+        this.note = note;
+    }
+
+    public void reverse(Instant when) {
+        deletedAt = when;
+        updatedAt = when;
+    }
 
     public DailyCollectionEntity() {
     }

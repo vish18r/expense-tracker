@@ -1,3 +1,5 @@
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import SearchResults from '../../components/SearchResults';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Alert, FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -23,12 +25,14 @@ import ReminderBanner from '../../components/ReminderBanner';
 import QuickEntryBar from '../../components/QuickEntryBar';
 import HomeHeader from '../../components/home/HomeHeader';
 import { openSideMenu } from '../../sideMenuStore';
+import { EmptyState } from '../../ui/kit';
 import BalanceCard from '../../components/home/BalanceCard';
 import WeekSpendCard from '../../components/home/WeekSpendCard';
 import BudgetCard from '../../components/home/BudgetCard';
-import CollectionCard from '../../components/home/CollectionCard';
 import TxRow from '../../components/home/TxRow';
-import Animated, { FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeOut, LinearTransition, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, interpolate, Extrapolation } from 'react-native-reanimated';
+import BrandRefresh from '../../ui/BrandRefresh';
+import { useAnimationsOn } from '../../ui/useMotionOn';
 import RefreshStatus from '../../components/RefreshStatus';
 import FreshHighlight from '../../ui/FreshHighlight';
 import { pullToRefresh } from '../../pullRefresh';
@@ -68,7 +72,11 @@ function buildWeek(rows: Transaction[]): WeekData {
   return { days, lastWeekTotal };
 }
 
+const AnimatedFlatList = Animated.createAnimatedComponent(FlatList) as unknown as typeof FlatList;
+
 export default function HomeScreen() {
+  const safe=useSafeAreaInsets();
+  const [searching,setSearching]=useState(false);
   const { resolvedDark } = useThemeMode();
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -90,7 +98,16 @@ export default function HomeScreen() {
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [freshIds, setFreshIds] = useState<Set<string>>(() => new Set());
   const seenIds = useRef<Set<string> | null>(null);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = !useAnimationsOn();
+  // Scroll position drives the collapsing header: it moves up and fades as the list scrolls.
+  const scrollY = useSharedValue(0);
+  const scrollHandler = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+  const headerStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, 120], [1, 0], Extrapolation.CLAMP),
+    transform: [{ translateY: interpolate(scrollY.value, [0, 120], [0, -32], Extrapolation.CLAMP) }],
+  }));
 
   const thisMonth = currentMonth();
   const isCurrentMonth = month === thisMonth;
@@ -243,9 +260,6 @@ export default function HomeScreen() {
           </>
         )}
 
-        <Stagger index={3} style={{ marginTop: 14 }}>
-          <CollectionCard />
-        </Stagger>
 
 
         <View style={styles.sectionRow}>
@@ -262,7 +276,13 @@ export default function HomeScreen() {
   return (
     <>
       <OfflineBanner />
-      <FlatList
+      <BrandRefresh visible={refreshing} />
+      <View style={{height:safe.top}}/>
+      <SearchResults scope="Transactions" active={setSearching}/>
+      {!searching&&<>
+      <AnimatedFlatList
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
         style={styles.screen}
         contentContainerStyle={styles.content}
         data={loading ? [] : recent}
@@ -270,11 +290,11 @@ export default function HomeScreen() {
         ListHeaderComponent={
           <View>
             <RefreshStatus error={refreshError} />
-            {header}
+            <Animated.View style={headerStyle}>{header}</Animated.View>
           </View>
         }
         extraData={freshIds}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="transparent" colors={['transparent']} />}
         renderItem={({ item }) => (
           // Deleted rows fade out and the list closes the gap; reduce motion turns both off.
           <Animated.View
@@ -283,7 +303,7 @@ export default function HomeScreen() {
             layout={reduceMotion ? undefined : LinearTransition.duration(MOTION.base)}
           >
             <FreshHighlight active={freshIds.has(String(item.id))} />
-            <TxRow transaction={item} onLongPress={confirmDelete} />
+            <TxRow transaction={item} onLongPress={confirmDelete} onSwipeDelete={confirmDelete} />
           </Animated.View>
         )}
         ListEmptyComponent={
@@ -294,13 +314,14 @@ export default function HomeScreen() {
               <Skeleton height={44} radius={12} style={{ marginVertical: 8 }} />
             </View>
           ) : (
-            <Text style={styles.empty}>No entries yet for {monthLabel(month)}.</Text>
+            <EmptyState icon="receipt-outline" title={`No entries yet for ${monthLabel(month)}`} body="Tap + to add your first entry." />
           )
         }
         keyboardShouldPersistTaps="handled"
         initialNumToRender={8}
         windowSize={7}
       />
+      </>}
 
       <Modal visible={monthPickerVisible} transparent animationType="fade" onRequestClose={() => setMonthPickerVisible(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setMonthPickerVisible(false)}>

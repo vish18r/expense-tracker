@@ -1,3 +1,6 @@
+import SearchBar,{Highlight} from '../components/SearchBar';
+import {matcher} from '../search';
+import {useState as useQueryState} from 'react';
 import { useCallback, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -6,7 +9,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { contributeToGoal, createGoal, deleteGoal, fetchGoals, goalEmoji, GOAL_ICONS, updateGoal, type Goal, type GoalsResponse } from '../api/goals';
 import { formatMoney } from '../format';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 import Button from '../components/Button';
 import PressableScale from '../ui/PressableScale';
 import Skeleton from '../ui/Skeleton';
@@ -58,6 +61,8 @@ function Ring({ percent, saved, target }: { percent: number; saved: number; targ
 type Sheet = null | { kind: 'form'; goal: Goal | null } | { kind: 'actions'; goal: Goal } | { kind: 'contribute'; goal: Goal };
 
 export default function SavingsGoalsScreen() {
+  const [query,setQuery]=useQueryState('');
+  const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [data, setData] = useState<GoalsResponse | null>(null);
@@ -177,6 +182,7 @@ export default function SavingsGoalsScreen() {
         </PressableScale>
       </View>
 
+      <SearchBar onChange={setQuery} empty={!goals.some(x=>matches(x.name))}/>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {loading ? (
           <>
@@ -223,7 +229,7 @@ export default function SavingsGoalsScreen() {
                 <Text style={styles.messageText}>No goals yet. Create one to start saving towards it.</Text>
               </View>
             ) : (
-              goals.map((g, i) => {
+              goals.filter(x=>matches(x.name)).map((g, i) => {
                 const pct = g.targetAmount > 0 ? Math.min(100, Math.round((g.savedAmount / g.targetAmount) * 100)) : 0;
                 return (
                   <Stagger key={g.id} index={i + 2}>
@@ -238,7 +244,7 @@ export default function SavingsGoalsScreen() {
                           <Text style={{ fontSize: 20 }}>{goalEmoji(g.icon)}</Text>
                         </View>
                         <View style={{ flex: 1 }}>
-                          <Text style={styles.cardName}>{g.name}</Text>
+                          <Text style={styles.cardName}><Highlight query={query} text={g.name}/></Text>
                           <Text style={styles.cardSub}>Target · {dateLabel(g.targetDate)}</Text>
                         </View>
                         <Text style={styles.cardPct}>{pct}%</Text>
@@ -269,7 +275,7 @@ export default function SavingsGoalsScreen() {
               <Button label="Add money" onPress={() => openContribute(sheet.goal)} style={styles.gap} />
               <Button label="Edit" variant="outline" onPress={() => openForm(sheet.goal)} style={styles.gap} />
               <PressableScale accessibilityRole="button" onPress={() => confirmDelete(sheet.goal)} style={[styles.sheetBtn, styles.sheetCancel, styles.gap]}>
-                <Text style={[styles.sheetCancelText, { color: colors.expenseRed }]}>Delete</Text>
+                <Text style={[styles.sheetCancelText, { color: colors.expense }]}>Delete</Text>
               </PressableScale>
               <PressableScale accessibilityRole="button" onPress={() => setSheet(null)} style={[styles.sheetBtn, styles.gap]}>
                 <Text style={styles.cancelPlain}>Cancel</Text>
@@ -324,50 +330,50 @@ export default function SavingsGoalsScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.screenBg, paddingTop: 52 },
+  screen: { flex: 1, backgroundColor: colors.background, paddingTop: 52 },
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
-  navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' },
-  navTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
+  navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
+  navTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
   content: { padding: 16, paddingBottom: 40 },
-  hero: { backgroundColor: colors.cardBg, borderRadius: 24, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 18 },
+  hero: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 20, flexDirection: 'row', alignItems: 'center', gap: 16 },
   ringWrap: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
   ringCenter: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  ringPct: { fontSize: 24, fontWeight: '800', color: colors.textPrimary },
-  heroLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
-  heroAmount: { fontSize: 26, fontWeight: '800', color: colors.textPrimary, marginTop: 2 },
-  heroSub: { fontSize: 13, color: colors.textSecondary, marginTop: 2 },
-  tiles: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  tile: { flex: 1, backgroundColor: colors.cardBg, borderRadius: 16, padding: 12 },
-  tileValue: { fontSize: 17, fontWeight: '800', color: colors.primary },
-  tileLabel: { fontSize: 11, color: colors.textSecondary, marginTop: 2 },
-  card: { backgroundColor: colors.cardBg, borderRadius: 18, padding: 14, marginTop: 12 },
+  ringPct: { fontFamily: fonts.bold, fontSize: 24, color: colors.textPrimary },
+  heroLabel: { fontFamily: fonts.medium, fontSize: 12, color: colors.textSecondary },
+  heroAmount: { fontFamily: fonts.bold, fontSize: 26, color: colors.textPrimary, marginTop: 2, fontVariant: ['tabular-nums'] },
+  heroSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  tiles: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  tile: { flex: 1, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, padding: 12 },
+  tileValue: { fontFamily: fonts.bold, fontSize: 15, color: colors.primary, fontVariant: ['tabular-nums'] },
+  tileLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, marginTop: 8 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconBubble: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.trackBg, alignItems: 'center', justifyContent: 'center' },
-  cardName: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
-  cardSub: { fontSize: 12, color: colors.textSecondary },
-  cardPct: { fontSize: 15, fontWeight: '800', color: colors.primary },
-  track: { height: 8, borderRadius: 4, backgroundColor: colors.trackBg, marginTop: 12, overflow: 'hidden' },
+  iconBubble: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  cardName: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary },
+  cardSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, fontVariant: ['tabular-nums'] },
+  cardPct: { fontFamily: fonts.bold, fontSize: 15, color: colors.primary },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.primaryPale, marginTop: 16, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
   cardBottom: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  saved: { fontSize: 12, fontWeight: '700', color: colors.incomeGreen },
-  createBtn: { marginTop: 20 },
+  saved: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.income, fontVariant: ['tabular-nums'] },
+  createBtn: { marginTop: 24 },
   retryBtn: { width: undefined, paddingHorizontal: 20 },
   half: { flex: 1, width: undefined },
-  message: { alignItems: 'center', gap: 10, padding: 24 },
-  messageText: { fontSize: 14, color: colors.textSecondary, textAlign: 'center' },
-  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 20 },
-  sheet: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 18 },
-  sheetTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
-  fieldLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, marginTop: 14, marginBottom: 6 },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: colors.textPrimary },
-  iconRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  iconChoice: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.trackBg, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
-  iconChoiceActive: { borderColor: colors.primary },
-  formError: { color: colors.expenseRed, fontSize: 12, marginTop: 10 },
-  sheetActions: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  sheetBtn: { height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  gap: { marginTop: 10 },
-  sheetCancel: { backgroundColor: colors.trackBg },
-  sheetCancelText: { color: colors.primaryDark, fontWeight: '700' },
-  cancelPlain: { color: colors.textSecondary, fontWeight: '600' },
+  message: { alignItems: 'center', gap: 12, padding: 24 },
+  messageText: { fontFamily: fonts.regular, fontSize: 15, color: colors.textSecondary, textAlign: 'center' },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 16 },
+  sheet: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24 },
+  sheetTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  fieldLabel: { fontFamily: fonts.medium, fontSize: 12, color: colors.textSecondary, marginTop: 16, marginBottom: 8 },
+  input: { backgroundColor: colors.inputBackground, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary },
+  iconRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  iconChoice: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
+  iconChoiceActive: { borderColor: colors.primary, backgroundColor: colors.primaryPale },
+  formError: { fontFamily: fonts.medium, color: colors.expense, fontSize: 12, marginTop: 12 },
+  sheetActions: { flexDirection: 'row', gap: 8, marginTop: 24 },
+  sheetBtn: { height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  gap: { marginTop: 8 },
+  sheetCancel: { backgroundColor: colors.surface },
+  sheetCancelText: { fontFamily: fonts.semiBold, color: colors.expense, fontSize: 15 },
+  cancelPlain: { fontFamily: fonts.semiBold, color: colors.textSecondary, fontSize: 15 },
 });

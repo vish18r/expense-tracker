@@ -1,3 +1,7 @@
+import SearchResults from '../components/SearchResults';
+import SearchBar,{Highlight} from '../components/SearchBar';
+import {matcher} from '../search';
+import {useState as useQueryState} from 'react';
 import { useCallback, useState } from 'react';
 import RoleGuard from '../components/RoleGuard';
 import {
@@ -32,7 +36,8 @@ import Button from '../components/Button';
 import Chip from '../ui/Chip';
 import { categoryStyle } from '../categoryStyle';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
+import { SectionTitle } from '../ui/kit';
 
 type Section = { title: string; type: TxType; data: Category[] };
 
@@ -62,6 +67,9 @@ function IconPicker({ name, selected, onPick }: { name: string; selected: GlyphN
 }
 
 function CategoriesScreenInner() {
+  const [payees,setPayees]=useState(false);
+  const [query,setQuery]=useQueryState('');
+  const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [sections, setSections] = useState<Section[]>([]);
@@ -138,12 +146,18 @@ function CategoriesScreenInner() {
     load();
   };
 
+  const found=sections.map(g=>({...g,data:g.data.filter(x=>matches(x.name))})).filter(g=>g.data.length);
   return (
     <KeyboardAvoidingView
       style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
     >
+      <View style={{flexDirection:'row',gap:10,padding:12}}>
+        <Chip label="Categories" selected={!payees} onPress={()=>setPayees(false)}/>
+        <Chip label="Payees" selected={payees} onPress={()=>setPayees(true)}/>
+      </View>
+      {payees?<SearchResults scope="Payees" browse/>:<>
       <View style={styles.addBox}>
         <View style={styles.addRow}>
           <CategoryGlyph name={name} size={26} />
@@ -166,18 +180,21 @@ function CategoriesScreenInner() {
         <IconPicker name={name} selected={categoryGlyphName(name, newIcon)} onPick={setNewIcon} />
       </View>
 
+      <SearchBar onChange={setQuery} empty={!found.length}/>
       <SectionList
-        sections={sections}
+        sections={found}
         keyExtractor={(c) => String(c.id)}
         contentContainerStyle={{ padding: 16, paddingTop: 0 }}
         keyboardShouldPersistTaps="handled"
         renderSectionHeader={({ section }) => (
-          <Text style={styles.sectionTitle}>{section.title}</Text>
+          <SectionTitle>{section.title}</SectionTitle>
         )}
         renderItem={({ item }) => (
           <View style={styles.row}>
-            <CategoryGlyph name={item.name} size={22} />
-            <Text style={[styles.rowText, { marginLeft: 10 }]}>{item.name}</Text>
+            <View style={styles.avatar}>
+              <CategoryGlyph name={item.name} size={22} />
+            </View>
+            <Text style={[styles.rowText, { marginLeft: 10 }]}><Highlight query={query} text={item.name}/></Text>
             <View style={styles.rowActions}>
               <Pressable
                 onPress={() => startEdit(item)}
@@ -227,51 +244,53 @@ function CategoriesScreenInner() {
           </View>
         </View>
       </Modal>
+      </>}
     </KeyboardAvoidingView>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  addBox: { gap: 8, padding: 16 },
+  addBox: { gap: 12, margin: 16, padding: 16, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder },
   addRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  pickerLabel: { fontSize: 12, color: colors.textSecondary },
+  pickerLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
   picker: { flexGrow: 0 },
   pickerItem: {
     width: 44,
     height: 44,
-    borderRadius: 10,
+    borderRadius: 14,
     marginRight: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.card,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.cardBorder,
   },
   input: {
     flex: 1,
-    backgroundColor: colors.card,
-    borderRadius: 10,
+    backgroundColor: colors.inputBackground,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 10,
+    fontFamily: fonts.regular,
     fontSize: 15,
     color: colors.textPrimary,
   },
-  modalInput: { backgroundColor: colors.card, borderRadius: 10, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, minHeight: 48, fontSize: 15, color: colors.textPrimary },
+  modalInput: { backgroundColor: colors.inputBackground, borderRadius: 12, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 12, minHeight: 48, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary },
   addBtn: { width: undefined, height: 44, paddingHorizontal: 14 },
-  sectionTitle: { fontWeight: '700', color: colors.textSecondary, marginTop: 16, marginBottom: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.card, borderRadius: 10, paddingLeft: 12, paddingRight: 4, minHeight: 52, marginBottom: 6 },
-  rowText: { flex: 1, fontSize: 15, color: colors.textPrimary },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, paddingLeft: 12, paddingRight: 4, minHeight: 64, marginBottom: 8 },
+  avatar: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  rowText: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary },
   rowActions: { flexDirection: 'row' },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, padding: 20 },
-  modalTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginBottom: 12 },
-  modalHint: { fontSize: 12, color: colors.textSecondary, marginTop: 8 },
-  error: { color: colors.expense, fontSize: 13, marginTop: 6 },
-  modalActions: { gap: 10, marginTop: 16 },
+  modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24 },
+  modalTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary, marginBottom: 16 },
+  modalHint: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 8 },
+  error: { fontFamily: fonts.medium, color: colors.expense, fontSize: 13, marginTop: 6 },
+  modalActions: { gap: 8, marginTop: 16 },
 });
 
 export default function CategoriesScreen() {

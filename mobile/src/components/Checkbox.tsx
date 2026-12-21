@@ -24,19 +24,19 @@ export default function Checkbox({ checked, onToggle, children }: Props) {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   box: {
     width: 20,
     height: 20,
-    borderRadius: 4,
+    borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: colors.navy,
-    backgroundColor: colors.background,
+    borderColor: colors.primary,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
   },
-  boxChecked: { backgroundColor: colors.navy },
-  mark: { color: colors.onPrimary, fontSize: 12, fontWeight: '700' },
-  text: { flex: 1, fontSize: 12, color: colors.charcoal, lineHeight: 18 },
+  boxChecked: { backgroundColor: colors.primary },
+  mark: { color: colors.onButton, fontSize: 12, fontWeight: '700' },
+  text: { flex: 1, fontSize: 13, color: colors.textSecondary, lineHeight: 20 },
 });

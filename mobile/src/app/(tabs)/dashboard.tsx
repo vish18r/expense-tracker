@@ -1,3 +1,9 @@
+import DonutChart from '../../components/insights/DonutChart';
+import { categoryStyle } from '../../categoryStyle';
+import BrandRefresh from '../../ui/BrandRefresh';
+import SearchBar,{Highlight} from '../../components/SearchBar';
+import {matcher} from '../../search';
+import {useState as useQueryState} from 'react';
 import { useCallback, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -16,7 +22,8 @@ import RangeChips from '../../components/insights/RangeChips';
 import CategoryBar from '../../components/insights/CategoryBar';
 import { formatMoney, todayISO } from '../../format';
 import { useStyles, useTheme } from '../../themeMode';
-import type { Palette } from '../../theme';
+import { fonts, type Palette } from '../../theme';
+import { Amount, Card } from '../../ui/kit';
 import AnimatedNumber from '../../ui/AnimatedNumber';
 import PressableScale from '../../ui/PressableScale';
 import Skeleton from '../../ui/Skeleton';
@@ -66,6 +73,8 @@ async function fetchFresh(t: InsightType, r: InsightRange): Promise<InsightsData
 }
 
 function InsightsScreenInner() {
+  const [query,setQuery]=useQueryState('');
+  const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -129,9 +138,11 @@ function InsightsScreenInner() {
         </PressableScale>
       </View>
 
+      <SearchBar onChange={setQuery} empty={!data?.categories.some(c=>matches(c.category,c.amount))}/>
+      <BrandRefresh visible={refreshing} />
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="transparent" colors={['transparent']} />}
         showsVerticalScrollIndicator={false}
       >
         <RefreshStatus error={refreshError} />
@@ -161,8 +172,10 @@ function InsightsScreenInner() {
           {isOffline ? <Text style={styles.offline}>{pending > 0 ? `Showing data stored on this phone (${pending} change${pending > 1 ? 's' : ''} not synced yet)` : 'Offline — showing data stored on this phone'}</Text> : null}
         </Stagger>
 
-        <Stagger index={2} style={styles.chartCard}>
-          {data ? <LineChart points={data.series} color={accent} /> : <Skeleton height={190} radius={16} />}
+        <Stagger index={2}>
+          <Card style={styles.chartCard}>
+            {data ? <LineChart points={data.series} color={accent} /> : <Skeleton height={190} radius={16} />}
+          </Card>
         </Stagger>
 
         <Stagger index={3}>
@@ -173,10 +186,15 @@ function InsightsScreenInner() {
           <Text style={styles.sectionTitle}>{type === 'EXPENSE' ? 'Spending by category' : 'Income by category'}</Text>
         </Stagger>
 
+        {data && data.categories.length > 0 ? (
+          <DonutChart
+            slices={data.categories.slice(0, 6).map((c) => ({ label: c.category, value: c.amount, color: categoryStyle(c.category).color }))}
+          />
+        ) : null}
         {data ? (
           data.categories.length > 0 ? (
-            data.categories.map((c, i) => (
-              <CategoryBar
+            data.categories.filter(c=>matches(c.category,c.amount)).map((c, i) => (
+              <CategoryBar query={query}
                 key={`${type}-${range}-${c.category}`}
                 category={c.category}
                 amount={c.amount}
@@ -193,10 +211,12 @@ function InsightsScreenInner() {
         )}
 
         {compare.length > 0 ? (
-          <Stagger index={5} style={styles.chartCard}>
-            <Text style={styles.sectionTitle}>This period vs before</Text>
-            <View style={{ height: 10 }} />
-            <GroupedBarChart rows={compare} currentLabel="This period" previousLabel="Previous period" />
+          <Stagger index={5}>
+            <Card style={styles.chartCard}>
+              <Text style={styles.sectionTitle}>This period vs before</Text>
+              <View style={{ height: 12 }} />
+              <GroupedBarChart rows={compare} currentLabel="This period" previousLabel="Previous period" />
+            </Card>
           </Stagger>
         ) : null}
 
@@ -207,20 +227,20 @@ function InsightsScreenInner() {
         {days.length === 0 ? (
           data ? <Text style={styles.empty}>No {type === 'EXPENSE' ? 'spending' : 'income'} on any day in this range.</Text> : null
         ) : (
-          days.map((day) => (
-            <View key={day.date} style={styles.dayCard}>
+          days.filter(d=>d.categories.some(c=>matches(c.category,c.amount,d.date))).map((day) => (
+            <Card key={day.date} style={styles.dayCard}>
               <View style={styles.dayHeader}>
                 <Text style={styles.dayDate}>{dayLabel(day.date)}</Text>
-                <Text style={styles.dayTotal}>{formatMoney(day.total)}</Text>
+                <Amount text={formatMoney(day.total)} kind={type === 'INCOME' ? 'income' : 'expense'} />
               </View>
               <View style={styles.dayChips}>
-                {day.categories.map((c) => (
+                {day.categories.filter(c=>matches(c.category,c.amount,day.date)).map((c) => (
                   <Text key={c.category} style={styles.dayChip}>
-                    {c.category} {formatMoney(c.amount)}
+                    <Highlight text={c.category} query={query}/> {formatMoney(c.amount)}
                   </Text>
                 ))}
               </View>
-            </View>
+            </Card>
           ))
         )}
         {days.length >= DAY_LIMIT ? <Text style={styles.offline}>Showing the latest {DAY_LIMIT} days.</Text> : null}
@@ -230,25 +250,24 @@ function InsightsScreenInner() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.screenBg },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 12 },
+  screen: { flex: 1, backgroundColor: colors.background },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { fontSize: 26, fontWeight: '700', color: colors.textPrimary },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' },
-  content: { paddingHorizontal: 20, paddingBottom: 120, gap: 16 },
+  title: { fontFamily: fonts.bold, fontSize: 24, color: colors.textPrimary },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: 16, paddingBottom: 120, gap: 16 },
   totalBlock: { gap: 4 },
-  rangeTitle: { fontSize: 13, color: colors.textSecondary },
-  total: { fontSize: 36, fontWeight: '700', color: colors.textPrimary },
-  offline: { fontSize: 12, color: colors.expenseRed },
-  chartCard: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 14, overflow: 'hidden' },
-  sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary, marginTop: 4 },
-  empty: { color: colors.textSecondary, textAlign: 'center', paddingVertical: 24 },
-  dayCard: { backgroundColor: colors.cardBg, borderRadius: 16, padding: 14, gap: 10 },
+  rangeTitle: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  total: { fontFamily: fonts.bold, fontSize: 34, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  offline: { fontFamily: fonts.regular, fontSize: 12, color: colors.expense },
+  chartCard: { overflow: 'hidden' },
+  sectionTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary, marginTop: 8 },
+  empty: { fontFamily: fonts.regular, fontSize: 15, color: colors.textSecondary, textAlign: 'center', paddingVertical: 24 },
+  dayCard: { gap: 12 },
   dayHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  dayDate: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
-  dayTotal: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
-  dayChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  dayChip: { fontSize: 12, color: colors.textSecondary, backgroundColor: colors.card, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, overflow: 'hidden' },
+  dayDate: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary },
+  dayChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  dayChip: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, overflow: 'hidden' },
 });
 
 export default function InsightsScreen() {

@@ -1,8 +1,14 @@
+import SearchResults from '../components/SearchResults';
+import {indexMessages} from '../db';
+import SearchBar,{Highlight} from '../components/SearchBar';
+import {matcher} from '../search';
+import {useState as useQueryState} from 'react';
 import { useCallback, useState } from 'react';
 import RoleGuard from '../components/RoleGuard';
 import Button from '../components/Button';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { filterAlreadyImportedSmsIds, listImportedRefIds, markSmsImported, saveTransaction } from '../db';
 import { listRecentSms, requestSmsPermission } from '../sms';
 import { parseSms, type ParsedSmsTransaction } from '../smsParser';
@@ -10,9 +16,12 @@ import { filterNewSmsCandidates } from '../smsImportDedup';
 import { formatMoney } from '../format';
 import { formatScanSummary, scanTodaySms } from '../smsScanToday';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 
 function ImportSmsScreenInner() {
+  const [searching,setSearching]=useState(false);
+  const [query,setQuery]=useQueryState('');
+  const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [loading, setLoading] = useState(false);
@@ -50,6 +59,7 @@ function ImportSmsScreenInner() {
       const parsed = smsList
         .map(parseSms)
         .filter((p): p is ParsedSmsTransaction => p !== null);
+      await indexMessages(parsed);
       const alreadyImported = await filterAlreadyImportedSmsIds(parsed.map((p) => p.smsId));
       const importedRefIds = await listImportedRefIds();
       const fresh = filterNewSmsCandidates(parsed, alreadyImported, importedRefIds);
@@ -100,7 +110,8 @@ function ImportSmsScreenInner() {
 
   return (
     <View style={styles.screen}>
-      {!scanned ? (
+      {!scanned?<SearchResults scope="Messages" active={setSearching}/>:<SearchBar onChange={setQuery} empty={!candidates.filter(x=>matches(x.merchant+' '+(x.sender??''),x.amount,x.date)).length}/>}
+      {!scanned ? searching?null:(
         <View style={styles.intro}>
           <Text style={styles.introText}>
             Scan your SMS inbox for PhonePe / UPI payment alerts and import them as transactions.
@@ -118,7 +129,7 @@ function ImportSmsScreenInner() {
         </View>
       ) : (
         <FlatList
-          data={candidates}
+          data={candidates.filter(x=>matches(x.merchant+' '+(x.sender??''),x.amount,x.date))}
           keyExtractor={(c) => c.smsId}
           contentContainerStyle={styles.list}
           ListHeaderComponent={
@@ -135,12 +146,15 @@ function ImportSmsScreenInner() {
                 onPress={() => toggle(item.smsId)}
                 style={[styles.row, isSelected && styles.rowSelected]}
               >
+                <View style={[styles.check, isSelected && styles.checkOn]}>
+                  {isSelected ? <Ionicons name="checkmark" size={16} color={colors.onPrimary} /> : null}
+                </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.rowTitle}>{item.merchant}</Text>
-                  <Text style={styles.rowMeta}>{item.date} · {item.type === 'expense' ? 'Paid' : 'Received'}</Text>
+                  <Text style={styles.rowTitle} numberOfLines={1}><Highlight query={query} text={item.merchant}/></Text>
+                  <Text style={styles.rowMeta}><Highlight text={item.sender??""} query={query}/> · {item.date} · {item.type === 'expense' ? 'Paid' : 'Received'}</Text>
                 </View>
                 <Text style={[styles.rowAmount, { color: item.type === 'income' ? colors.income : colors.expense }]}>
-                  {item.type === 'income' ? '+' : '-'}{formatMoney(item.amount)}
+                  {item.type === 'income' ? '+' : '-'}<Highlight query={query} text={formatMoney(item.amount)}/>
                 </Text>
               </Pressable>
             );
@@ -163,25 +177,29 @@ function ImportSmsScreenInner() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  intro: { padding: 20 },
-  introText: { fontSize: 14, color: colors.textSecondary, marginBottom: 20, lineHeight: 20 },
-  list: { padding: 16 },
-  headerText: { fontSize: 13, color: colors.textSecondary, marginBottom: 12 },
+  // Intro card with the two scan actions.
+  intro: { margin: 16, padding: 16, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
+  introText: { fontFamily: fonts.regular, fontSize: 14, color: colors.textSecondary, lineHeight: 22 },
+  list: { padding: 16, paddingBottom: 40 },
+  headerText: { fontFamily: fonts.regular, fontSize: 13, color: colors.textSecondary, marginBottom: 16, lineHeight: 20 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
     backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: 12,
+    borderRadius: 20,
+    padding: 16,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.cardBorder,
   },
-  rowSelected: { borderColor: colors.primaryButton, backgroundColor: colors.primaryPale },
-  rowTitle: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
-  rowMeta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  rowAmount: { fontSize: 15, fontWeight: '700', marginLeft: 8 },
-  ctaSpacing: { marginTop: 12 },
+  rowSelected: { borderColor: colors.primary, backgroundColor: colors.primaryPale },
+  check: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  checkOn: { backgroundColor: colors.primaryButton, borderColor: colors.primaryButton },
+  rowTitle: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary },
+  rowMeta: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  rowAmount: { fontFamily: fonts.semiBold, fontSize: 15, fontVariant: ['tabular-nums'] },
+  ctaSpacing: { marginTop: 16 },
 });
 
 export default function ImportSmsScreen() {

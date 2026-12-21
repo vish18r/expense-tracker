@@ -1,3 +1,5 @@
+import SearchBar,{Highlight} from '../components/SearchBar';
+import {matcher} from '../search';
 import { useCallback, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -11,6 +13,7 @@ import { getNotificationPermissionStatus, requestNotificationPermission } from '
 import { markPermissionsPrompted } from '../permissionsSetup';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
+import { fonts } from '../theme';
 import Button from '../components/Button';
 import { CoinMark } from '../ui/Logo';
 import PressableScale from '../ui/PressableScale';
@@ -19,6 +22,8 @@ import { haptic } from '../ui/motion';
 type Status = 'unknown' | 'granted' | 'denied';
 
 export default function PermissionsScreen() {
+  const [query,setQuery]=useState('');
+  const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -88,15 +93,18 @@ export default function PermissionsScreen() {
         <CoinMark size={56} />
         <Text style={styles.title} accessibilityRole="header">Allow permissions</Text>
         <Text style={styles.sub}>Turn these on once so reminders, SMS import, payment capture and receipt scanning work.</Text>
-        {rows.map((r) => (
+        <SearchBar onChange={setQuery} empty={!rows.some(r=>matches(r.title))}/>
+        {rows.filter(r=>matches(r.title)).map((r) => (
           <View key={r.title} style={styles.card}>
-            <Ionicons name={r.icon} size={22} color={colors.primary} />
+            <View style={[styles.iconBadge, { backgroundColor: colors.primaryPale }]}>
+              <Ionicons name={r.icon} size={20} color={colors.primary} />
+            </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.cardTitle}>{r.title}</Text>
+              <Text style={styles.cardTitle}><Highlight text={r.title} query={query}/></Text>
               <Text style={styles.cardWhy}>{r.why}</Text>
             </View>
             {r.status === 'granted' ? (
-              <Ionicons name="checkmark-circle" size={26} color={colors.incomeGreen} accessibilityLabel={`${r.title} allowed`} />
+              <Ionicons name="checkmark-circle" size={24} color={colors.income} accessibilityLabel={`${r.title} allowed`} />
             ) : (
               <PressableScale accessibilityRole="button" accessibilityLabel={`Allow ${r.title}`} onPress={r.onPress} style={styles.allowBtn}>
                 <Text style={styles.allowText}>{r.status === 'denied' ? 'Retry' : 'Allow'}</Text>
@@ -112,13 +120,14 @@ export default function PermissionsScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 20 },
+  screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 16 },
   content: { alignItems: 'center', paddingBottom: 16, gap: 12 },
-  title: { color: colors.textPrimary, fontSize: 22, fontWeight: '700', marginTop: 8 },
-  sub: { color: colors.textSecondary, fontSize: 13, textAlign: 'center', marginBottom: 8 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 16, padding: 14, alignSelf: 'stretch' },
-  cardTitle: { color: colors.textPrimary, fontWeight: '600', fontSize: 14 },
-  cardWhy: { color: colors.textSecondary, fontSize: 12, marginTop: 2 },
-  allowBtn: { minHeight: 44, minWidth: 64, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14 },
-  allowText: { color: colors.onPrimary, fontWeight: '700' },
+  title: { color: colors.textPrimary, fontSize: 24, fontFamily: fonts.semiBold, marginTop: 16 },
+  sub: { color: colors.textSecondary, fontSize: 15, lineHeight: 22, textAlign: 'center', marginBottom: 8 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, alignSelf: 'stretch' },
+  cardTitle: { color: colors.textPrimary, fontFamily: fonts.medium, fontSize: 15 },
+  cardWhy: { color: colors.textSecondary, fontSize: 12, marginTop: 2, lineHeight: 18 },
+  allowBtn: { minHeight: 40, minWidth: 72, borderRadius: 999, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  allowText: { color: colors.onButton, fontFamily: fonts.semiBold, fontSize: 13 },
+  iconBadge: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });

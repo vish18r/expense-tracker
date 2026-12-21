@@ -28,7 +28,7 @@ export default function PhoneField({ value, onChangeText, error }: Props) {
           value={value}
           onChangeText={onChangeText}
           placeholder="Enter your mobile number"
-          placeholderTextColor={colors.helperGrey}
+          placeholderTextColor={colors.textSecondary}
           keyboardType="phone-pad"
           maxLength={10}
           style={[styles.input, { fontFamily: regularFont }]}
@@ -40,33 +40,33 @@ export default function PhoneField({ value, onChangeText, error }: Props) {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  container: { marginBottom: 14 },
-  label: { fontSize: 14, color: colors.charcoal, marginBottom: 6 },
+  container: { marginBottom: 16 },
+  label: { fontSize: 14, color: colors.textPrimary, marginBottom: 8 },
   row: { flexDirection: 'row', gap: 8 },
   countryCode: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 10,
-    height: 48,
+    paddingHorizontal: 12,
+    height: 52,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 6,
-    backgroundColor: colors.background,
+    borderColor: colors.cardBorder,
+    borderRadius: 16,
+    backgroundColor: colors.inputBackground,
   },
   flag: { fontSize: 16 },
-  codeText: { fontSize: 15, color: colors.charcoal },
-  chevron: { fontSize: 10, color: colors.helperGrey },
+  codeText: { fontSize: 15, color: colors.textPrimary },
+  chevron: { fontSize: 10, color: colors.textSecondary },
   input: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.inputBackground,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 6,
-    height: 48,
-    paddingHorizontal: 14,
+    borderColor: colors.cardBorder,
+    borderRadius: 16,
+    height: 52,
+    paddingHorizontal: 16,
     fontSize: 15,
-    color: colors.charcoal,
+    color: colors.textPrimary,
   },
-  error: { fontSize: 12, color: colors.red, marginTop: 4 },
+  error: { fontSize: 12, color: colors.expense, marginTop: 4 },
 });

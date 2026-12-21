@@ -1,5 +1,7 @@
-import { apiFetch, isLoggedIn } from './api/client';
+import {pendingIncome,acknowledgeIncome,mergeIncomePage,type RemoteChange} from './incomeStore';
+import { apiFetch, isLoggedIn, collectionViewer } from './api/client';
 import {
+  indexAuthors, shopSources, saveShopSource, type ShopSource,
   applyCaptureFromServer,
   applyDailyFromServer,
   getSyncMeta,
@@ -23,8 +25,10 @@ const BATCH = 500;
 
 type DailyItem = {
   clientId: string;
-  fingerprint: string;
-  source: 'PAYTM' | 'CASH' | 'MANUAL';
+  fingerprint?: string;
+  source: string;
+  note?: string;
+  addedBy?: string | null;
   amountPaise: number;
   payerName: string;
   eventType: string;
@@ -51,9 +55,11 @@ type CapturePage = { items: CaptureItem[]; nextCursor: string | null };
 function toDailyItem(r: DailyOutboxRow): DailyItem {
   return {
     clientId: r.client_id,
-    fingerprint: r.fingerprint,
-    source: r.source === 'paytm_business' ? 'PAYTM' : 'MANUAL',
-    amountPaise: Math.round(r.amount * 100),
+    fingerprint: r.source === 'paytm_business' ? r.fingerprint.slice(r.fingerprint.indexOf(':') + 1) : undefined,
+    source: r.source === 'paytm_business' ? 'PAYTM' : r.source === 'manual' ? 'CASH' : r.source,
+    note: r.note,
+    addedBy: r.added_by,
+    amountPaise: r.amount_paise,
     payerName: r.payer_name.slice(0, 200),
     eventType: r.event_type.slice(0, 40),
     occurredAt: new Date(r.occurred_at).toISOString(),
@@ -109,13 +115,23 @@ async function pushCaptures(): Promise<void> {
 async function pullPaged<T extends { clientId: string }>(
   path: string,
   resumeKey: string,
-  apply: (item: T) => Promise<void>,
+  apply: ((item: T) => Promise<void>) | null,
+  applyPage?: (viewer:string,items:T[])=>Promise<void>,
 ): Promise<void> {
+  const viewer = await collectionViewer();
+  resumeKey += ':' + viewer;
   let cursor = (await getSyncMeta(resumeKey)) || null;
   for (;;) {
     const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-    const page = await apiFetch<{ items: T[]; nextCursor: string | null }>(`${path}${query}`);
-    for (const item of page.items) await apply(item);
+    const page = await apiFetch<{ items: T[]; nextCursor: string | null; authors?:Record<string,string> }>(`${path}${query}`);
+    if(page.authors)await indexAuthors(viewer,page.authors);
+    if(applyPage){
+      if(viewer!==await collectionViewer())throw new Error('Session changed');
+      await applyPage(viewer,page.items);
+    } else if(apply)for (const item of page.items) {
+      if (viewer !== await collectionViewer()) throw new Error('Session changed');
+      await apply(item);
+    }
     if (!page.nextCursor) {
       await setSyncMeta(resumeKey, '');
       return;
@@ -129,8 +145,10 @@ async function pullDaily(): Promise<void> {
   await pullPaged<DailyItem>('/api/daily-collection/pull', 'daily_pull_resume', (i) =>
     applyDailyFromServer({
       clientId: i.clientId,
-      fingerprint: i.fingerprint,
-      source: i.source === 'PAYTM' ? 'paytm_business' : 'manual',
+      fingerprint: i.source === 'PAYTM' ? i.fingerprint! : 'manual:' + i.clientId,
+      source: i.source === 'PAYTM' ? 'paytm_business' : i.source === 'MANUAL' ? 'CASH' : i.source,
+      note: i.note,
+      addedBy: i.addedBy ?? undefined,
       eventType: i.eventType,
       payerName: i.payerName,
       amount: i.amountPaise / 100,
@@ -158,12 +176,34 @@ async function pullCaptures(): Promise<void> {
 }
 
 /** Best effort: upload then pull. Never throws; the next sync retries whatever did not finish. */
-export async function syncDailyCloudBestEffort(): Promise<void> {
+let running: Promise<void> | undefined;
+let requested = false;
+export function syncDailyCloudBestEffort(): Promise<void> {
+  requested = true;
+  if (!running) {
+    running = (async () => {
+      while (requested) {
+        requested = false;
+        await syncOnce();
+      }
+    })().finally(()=>{running=undefined;});
+  }
+  return running;
+}
+
+async function syncOnce(): Promise<void> {
+  await syncIncome();
   try {
     if (!(await isLoggedIn())) return;
     await pushDaily();
-    await pushCaptures();
     await pullDaily();
+    await syncSources();
+  } catch {
+    // Keep the shop outbox pending without delaying personal capture backup.
+  }
+  try {
+    if (!(await isLoggedIn())) return;
+    await pushCaptures();
     await pullCaptures();
   } catch {
     // Left pending; retried on the next sync. The error text may contain personal data, so it is not logged.
@@ -215,4 +255,51 @@ export async function verifyCloudBackup(
     compare('Daily collection', collection.dailyCollection.count, server.dailyCollection.count, collection.dailyCollection.sum, server.dailyCollection.sum),
     compare('Captured payments', collection.capturedPayments.count, server.capturedPayments?.count ?? 0, null, null),
   ];
+}
+
+async function syncSources() {
+  const path = '/api/daily-collection/sources';
+  for (;;) {
+    const pending = await shopSources(true);
+    if (!pending.length) break;
+    await apiFetch(path + '/push', {method:'POST', body:JSON.stringify({items:pending.map(s=>({
+      ...s, updatedAt:new Date(s.updatedAt).toISOString(), deleted:!!s.deleted,
+    }))})});
+    for (const s of pending) await saveShopSource(s,true);
+  }
+  type Remote = Omit<ShopSource,'updatedAt'|'deleted'> & {updatedAt:string;deleted:boolean};
+  await pullPaged<Remote>(path + '/pull','source_pull_resume',s =>
+    saveShopSource({...s,updatedAt:Date.parse(s.updatedAt),deleted:Number(s.deleted)},true));
+}
+
+let syncingIncome:Promise<boolean>|undefined;
+let incomeRequested=false;
+
+export function syncIncome():Promise<boolean>{
+  incomeRequested=true;
+  if(!syncingIncome)syncingIncome=(async()=>{
+    try{
+      if(!await isLoggedIn())return false;
+      const viewer=await collectionViewer();
+      const path='/api/daily-income';
+      while(incomeRequested){
+        incomeRequested=false;
+        for(const kind of ['sources','entries'] as const){
+          const prefix=kind==='sources'?path+'/sources':path;
+          for(;;){
+            const rows=await pendingIncome(viewer,kind);
+            if(!rows.length)break;
+            if(viewer!==await collectionViewer())return false;
+            await apiFetch(prefix+'/push',{method:'POST',body:JSON.stringify({items:rows.map(r=>JSON.parse(r.payload))})});
+            await acknowledgeIncome(viewer,rows.map(r=>r.seq));
+          }
+          await pullPaged<RemoteChange>(prefix+'/pull','income_'+kind+'_resume',null,mergeIncomePage);
+        }
+      }
+      return true;
+    }catch{
+      return false;
+    }
+  })().finally(()=>{syncingIncome=undefined;});
+  return syncingIncome;
 }

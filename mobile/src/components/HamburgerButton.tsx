@@ -28,5 +28,5 @@ export default function HamburgerButton({ style }: Props) {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  btn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
+  btn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
 });

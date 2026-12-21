@@ -34,7 +34,7 @@ export default function TextField({ label, helperText, error, rightElement, left
       <Animated.View style={[styles.inputRow, shake]}>
         {leftIcon ? <View style={styles.leftElement}>{leftIcon}</View> : null}
         <TextInput
-          placeholderTextColor={colors.helperGrey}
+          placeholderTextColor={colors.textSecondary}
           style={[
             styles.input,
             { fontFamily: regularFont },
@@ -62,26 +62,26 @@ export default function TextField({ label, helperText, error, rightElement, left
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  container: { marginBottom: 14 },
-  labelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 6 },
-  label: { fontSize: 14, color: colors.charcoal },
-  helper: { fontSize: 11, color: colors.helperGrey },
+  container: { marginBottom: 16 },
+  labelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 8 },
+  label: { fontSize: 14, color: colors.textPrimary },
+  helper: { fontSize: 12, color: colors.textSecondary },
   inputRow: { position: 'relative', justifyContent: 'center' },
   input: {
     backgroundColor: colors.inputBackground,
-    borderWidth: 1.5,
-    borderColor: colors.inputBackground,
-    borderRadius: 12,
-    height: 48,
-    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    borderRadius: 16,
+    height: 52,
+    paddingHorizontal: 16,
     fontSize: 15,
-    color: colors.charcoal,
+    color: colors.textPrimary,
   },
-  inputFocused: { borderColor: colors.primary, backgroundColor: colors.background },
+  inputFocused: { borderColor: colors.primary, backgroundColor: colors.card },
   inputError: { borderColor: colors.expense },
-  inputWithRightElement: { paddingRight: 38 },
-  inputWithLeftElement: { paddingLeft: 40 },
-  rightElement: { position: 'absolute', right: 10 },
-  leftElement: { position: 'absolute', left: 12, zIndex: 1 },
-  error: { fontSize: 12, color: colors.red, marginTop: 4 },
+  inputWithRightElement: { paddingRight: 44 },
+  inputWithLeftElement: { paddingLeft: 44 },
+  rightElement: { position: 'absolute', right: 14 },
+  leftElement: { position: 'absolute', left: 16, zIndex: 1 },
+  error: { fontSize: 12, color: colors.expense, marginTop: 4 },
 });

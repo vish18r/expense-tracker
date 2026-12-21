@@ -9,7 +9,7 @@ import Confetti from '../components/add/Confetti';
 
 import { formatMoney, monthLabel, todayISO } from '../format';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 import AnimatedNumber from '../ui/AnimatedNumber';
 import PressableScale from '../ui/PressableScale';
 import Stagger from '../ui/Stagger';
@@ -91,12 +91,12 @@ export default function SuccessScreen() {
             <View style={styles.budget}>
               <View style={styles.budgetTop}>
                 <Text style={styles.rowLabel}>{cat} budget left</Text>
-                <Text style={[styles.rowValueBold, over && { color: colors.expenseRed }]}>
+                <Text style={[styles.rowValueBold, over && { color: colors.expense }]}>
                   {over ? 'Over budget' : formatMoney(budget.remaining)}
                 </Text>
               </View>
               <View style={styles.track}>
-                <Animated.View style={[styles.fill, over && { backgroundColor: colors.expenseRed }, bar]} />
+                <Animated.View style={[styles.fill, over && { backgroundColor: colors.expenseFill }, bar]} />
               </View>
             </View>
           ) : null}
@@ -126,27 +126,27 @@ function Row({ label, right }: { label: string; right: React.ReactNode }) {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.screenBg },
+  screen: { flex: 1, backgroundColor: colors.background },
   hero: { height: 260, alignItems: 'center', justifyContent: 'center' },
   close: { position: 'absolute', left: 16 },
-  closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   circleWrap: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center' },
   circle: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.primary, borderWidth: 4, borderColor: colors.onPrimaryMuted, alignItems: 'center', justifyContent: 'center' },
-  body: { paddingHorizontal: 20, gap: 20, marginTop: -8 },
-  title: { fontSize: 24, fontWeight: '700', color: colors.textPrimary, textAlign: 'center' },
-  subtitle: { fontSize: 14, color: colors.textSecondary, textAlign: 'center', marginTop: 6 },
-  card: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 16, gap: 14 },
+  body: { paddingHorizontal: 16, gap: 24, marginTop: -8 },
+  title: { fontFamily: fonts.bold, fontSize: 24, color: colors.textPrimary, textAlign: 'center' },
+  subtitle: { fontFamily: fonts.regular, fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginTop: 8 },
+  card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 16 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  rowLabel: { fontSize: 13, color: colors.textSecondary },
-  rowValue: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
-  rowValueBold: { fontSize: 15, fontWeight: '700', color: colors.textPrimary },
-  budget: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.trackBg, paddingTop: 14, gap: 8 },
+  rowLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  rowValue: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary },
+  rowValueBold: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  budget: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.cardBorder, paddingTop: 16, gap: 8 },
   budgetTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  track: { height: 8, borderRadius: 4, backgroundColor: colors.trackBg, overflow: 'hidden' },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.primaryPale, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
   actions: { gap: 8 },
-  primaryBtn: { minHeight: 52, borderRadius: 26, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { color: colors.onPrimary, fontSize: 16, fontWeight: '700' },
+  primaryBtn: { minHeight: 52, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  primaryText: { fontFamily: fonts.semiBold, color: colors.onPrimary, fontSize: 15 },
   linkBtn: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  linkText: { color: colors.primary, fontSize: 14, fontWeight: '600' },
+  linkText: { fontFamily: fonts.semiBold, color: colors.primary, fontSize: 15 },
 });

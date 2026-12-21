@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { darkPalette, lightPalette, type Palette } from './theme';
+import { designPalettes, type Palette } from './theme';
 import { remoteIsNewer, resolveDark } from './themeChoice';
 
 // WCAG 2.x relative luminance and contrast ratio for #RRGGBB colours.
@@ -16,32 +16,39 @@ function ratio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-// Text and background pairs that must reach WCAG AA (4.5:1) in both modes.
+// Text and background pairs that must reach WCAG AA (4.5:1) in every palette, in both modes.
 const TEXT_PAIRS: [keyof Palette, keyof Palette][] = [
   ['textPrimary', 'background'],
   ['textPrimary', 'card'],
+  ['textPrimary', 'surface'],
   ['textSecondary', 'background'],
   ['textSecondary', 'card'],
-  ['primaryButton', 'background'],
-  ['expense', 'background'],
+  ['textSecondary', 'surface'],
+  ['primary', 'background'],
   ['income', 'background'],
+  ['expense', 'background'],
+  ['onButton', 'primaryButton'],
+  ['onInk', 'ink'],
+  ['onAccent', 'accent'],
   ['primaryDark', 'primaryPale'],
-  ['onPrimary', 'primaryButton'],
 ];
 
-for (const [name, p] of [['light', lightPalette], ['dark', darkPalette]] as const) {
-  test(`${name} mode: text pairs pass WCAG AA (4.5:1)`, () => {
-    for (const [fg, bg] of TEXT_PAIRS) {
-      const r = ratio(p[fg] as string, p[bg] as string);
-      assert.ok(r >= 4.5, `${name}: ${fg} on ${bg} is ${r.toFixed(2)}:1`);
-    }
-  });
+for (const variant of ['emerald', 'indigo'] as const) {
+  for (const mode of ['light', 'dark'] as const) {
+    test(`${variant} ${mode}: text pairs pass WCAG AA (4.5:1)`, () => {
+      const p = designPalettes[variant][mode];
+      for (const [fg, bg] of TEXT_PAIRS) {
+        const r = ratio(p[fg] as string, p[bg] as string);
+        assert.ok(r >= 4.5, `${variant} ${mode}: ${fg} on ${bg} is ${r.toFixed(2)}:1`);
+      }
+    });
+  }
 }
 
 test('dark palette is the dark one and light is not', () => {
-  assert.equal(darkPalette.isDark, true);
-  assert.equal(lightPalette.isDark, false);
-  assert.equal(darkPalette.background, '#0B1220');
+  assert.equal(designPalettes.emerald.dark.isDark, true);
+  assert.equal(designPalettes.emerald.light.isDark, false);
+  assert.equal(designPalettes.emerald.dark.background, '#0A111B');
 });
 
 test('System follows the phone; Light and Dark ignore it', () => {

@@ -1,4 +1,9 @@
-import { useCallback, useState } from 'react';
+import {useLocalSearchParams} from 'expo-router';
+import {settings,settingText} from '../search';
+import SearchBar,{Highlight} from '../components/SearchBar';
+import {matcher} from '../search';
+import {useState as useQueryState} from 'react';
+import { useCallback, useRef, useState } from 'react';
 import RoleGuard from '../components/RoleGuard';
 import Button from '../components/Button';
 import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View, Pressable } from 'react-native';
@@ -8,6 +13,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import Constants from 'expo-constants';
 import { LogoHorizontal } from '../ui/Logo';
+import { Card, SectionTitle } from '../ui/kit';
 import { clearToken, getServerAddress, isLoggedIn, setServerAddress } from '../api/client';
 import {
   getNotificationPermissionStatus,
@@ -22,6 +28,7 @@ import {
   scheduleDailyReminder,
 } from '../reminders';
 import { useStyles, useThemeMode, type ThemeChoice } from '../themeMode';
+import { setReduceAnimations, useReduceAnimationsPref } from '../motionPrefs';
 import { darkPalette, lightPalette, type Palette } from '../theme';
 import { countPendingChanges, getLastSyncedAt, localCollectionTotals, localPersonalTotals } from '../db';
 import { verifyCloudBackup } from '../dailyCloudSync';
@@ -63,8 +70,24 @@ function AppearanceSwatch({ mode }: { mode: ThemeChoice }) {
 }
 
 function SettingsScreenInner() {
+  // Seven quick taps on the version open the hidden design preview.
+  const versionTaps = useRef(0);
+  const versionTapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onVersionTap = useCallback(() => {
+    versionTaps.current += 1;
+    if (versionTapTimer.current) clearTimeout(versionTapTimer.current);
+    versionTapTimer.current = setTimeout(() => { versionTaps.current = 0; }, 2000);
+    if (versionTaps.current >= 7) {
+      versionTaps.current = 0;
+      router.push('/design-preview');
+    }
+  }, []);
+  const {setting}=useLocalSearchParams<{setting?:string}>();
+  const [query,setQuery]=useQueryState(setting??'');
+  const matches=matcher(query);
   const styles = useStyles(makeStyles);
   const { choice, setChoice } = useThemeMode();
+  const reduceAnimations = useReduceAnimationsPref();
   const [serverAddress, setServerAddressInput] = useState('');
   const [lastSynced, setLastSynced] = useState<string | null>(null);
   const [unsyncedCount, setUnsyncedCount] = useState(0);
@@ -191,7 +214,10 @@ function SettingsScreenInner() {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
     >
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Text style={styles.sectionTitle}>Profile photo</Text>
+      <SearchBar initial={setting} onChange={setQuery} empty={!settings.some(x=>matches(settingText(x)))}/>
+      {matches(settingText("Profile photo"))&&<>
+      <SectionTitle><Highlight query={query} text="Profile photo"/></SectionTitle>
+      <Card style={styles.group}>
       <View style={styles.avatarRow}>
         {profilePhoto ? (
           <Image source={{ uri: profilePhoto }} style={styles.avatar} />
@@ -215,7 +241,11 @@ function SettingsScreenInner() {
         </View>
       </View>
 
-      <Text style={styles.sectionTitle}>Appearance</Text>
+      </Card>
+      </>}
+      {matches(settingText("Appearance"))&&<>
+      <SectionTitle><Highlight query={query} text="Appearance"/></SectionTitle>
+      <Card style={styles.group}>
       <View style={styles.appearanceRow}>
         {APPEARANCE_OPTIONS.map((opt) => {
           const selected = choice === opt.key;
@@ -234,10 +264,29 @@ function SettingsScreenInner() {
           );
         })}
       </View>
+      <View style={styles.reduceRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.reduceTitle}>Reduce animations</Text>
+          <Text style={styles.reduceHint}>Turns off most motion in the app. The phone's own reduce-motion setting also applies.</Text>
+        </View>
+        <Switch
+          value={reduceAnimations}
+          onValueChange={(on) => setReduceAnimations(on)}
+          accessibilityLabel="Reduce animations"
+        />
+      </View>
 
-      <Text style={styles.sectionTitle}>Cloud backup</Text>
+      </Card>
+      </>}
+      {matches(settingText("Cloud backup"))&&<>
+      <SectionTitle><Highlight query={query} text="Cloud backup"/></SectionTitle>
+      <Card style={styles.group}>
       <Button label="Verify cloud backup" variant="outline" onPress={() => void verifyCloudAndShow()} style={styles.ctaSpacing} />
-      <Text style={styles.sectionTitle}>Auto-capture PhonePe/UPI payments</Text>
+      </Card>
+      </>}
+      {matches(settingText("Auto-capture PhonePe/UPI payments"))&&<>
+      <SectionTitle><Highlight query={query} text="Auto-capture PhonePe/UPI payments"/></SectionTitle>
+      <Card style={styles.group}>
       <Text style={styles.statusText}>
         {notifStatus === 'authorized'
           ? 'Notification access is enabled. Credited/debited amounts from PhonePe will be captured automatically.'
@@ -256,7 +305,11 @@ function SettingsScreenInner() {
       <Button label="Capture debug (Paytm for Business)" variant="outline" onPress={() => router.push('/capture-debug')} style={styles.ctaSpacing} />
       <Button label="Capture health" variant="outline" onPress={() => router.push('/capture-health')} style={styles.ctaSpacing} />
 
-      <Text style={styles.sectionTitle}>Reminders</Text>
+      </Card>
+      </>}
+      {matches(settingText("Reminders"))&&<>
+      <SectionTitle><Highlight query={query} text="Reminders"/></SectionTitle>
+      <Card style={styles.group}>
       <View style={styles.reminderRow}>
         <Text style={styles.label}>Daily reminder</Text>
         <Switch value={reminderEnabled} onValueChange={toggleReminder} />
@@ -278,7 +331,11 @@ function SettingsScreenInner() {
         />
       ) : null}
 
-      <Text style={styles.sectionTitle}>Sync</Text>
+      </Card>
+      </>}
+      {matches(settingText("Sync"))&&<>
+      <SectionTitle><Highlight query={query} text="Sync"/></SectionTitle>
+      <Card style={styles.group}>
       <Text style={styles.label}>
         Last synced: {lastSynced ? new Date(lastSynced).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'never'}
       </Text>
@@ -298,7 +355,11 @@ function SettingsScreenInner() {
         style={styles.ctaSpacing}
       />
 
-      <Text style={styles.sectionTitle}>Server</Text>
+      </Card>
+      </>}
+      {matches(settingText("Server"))&&<>
+      <SectionTitle><Highlight query={query} text="Server"/></SectionTitle>
+      <Card style={styles.group}>
       {__DEV__ ? (
         <>
           <Text style={styles.label}>Server address</Text>
@@ -317,7 +378,11 @@ function SettingsScreenInner() {
         </>
       ) : null}
 
-      <Text style={styles.sectionTitle}>Account</Text>
+      </Card>
+      </>}
+      {matches(settingText("Account"))&&<>
+      <SectionTitle><Highlight query={query} text="Account"/></SectionTitle>
+      <Card style={styles.group}>
       {loggedIn ? (
         <View>
           <Text style={styles.statusText}>You are logged in and synced with the server.</Text>
@@ -331,14 +396,20 @@ function SettingsScreenInner() {
           <Button label="Go to login" onPress={() => router.push('/login')} style={styles.ctaSpacing} />
         </View>
       )}
-      <Text style={styles.sectionTitle}>About</Text>
+      </Card>
+      </>}
+      {matches(settingText("About"))&&<>
+      <SectionTitle><Highlight query={query} text="About"/></SectionTitle>
+      <Card style={styles.group}>
       <View style={styles.aboutRow}>
         <LogoHorizontal height={48} />
-        <Text style={styles.aboutVersion}>Version {Constants.expoConfig?.version ?? '1.0.0'}</Text>
+        <Pressable onPress={onVersionTap} accessibilityRole="button" accessibilityLabel="App version"><Text style={styles.aboutVersion}>Version {Constants.expoConfig?.version ?? '1.0.0'}</Text></Pressable>
       </View>
-      {loggedIn ? (
-        <>
-          <Text style={styles.sectionTitle}>Danger zone</Text>
+      </Card>
+      </>}
+      {loggedIn&&matches(settingText("Danger zone"))&&<>
+      <SectionTitle><Highlight query={query} text="Danger zone"/></SectionTitle>
+      <Card style={styles.group}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Delete account"
@@ -348,8 +419,8 @@ function SettingsScreenInner() {
             <Text style={styles.dangerText}>Delete account</Text>
           </Pressable>
           <Text style={styles.hint}>Permanently deletes your account and all your data.</Text>
-        </>
-      ) : null}
+      </Card>
+      </>}
     </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -358,7 +429,7 @@ function SettingsScreenInner() {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: 16 },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.textPrimary, marginTop: 16, marginBottom: 8 },
+  group: { gap: 12 },
   reminderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   label: { fontSize: 13, color: colors.textSecondary, marginBottom: 4 },
   hint: { fontSize: 12, color: colors.textSecondary, marginTop: 6 },
@@ -417,6 +488,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   appearanceCardSelected: { borderColor: colors.primary },
   appearanceLabel: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
   appearanceLabelSelected: { color: colors.primary, fontWeight: '700' },
+  reduceRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, marginBottom: 8 },
+  reduceTitle: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
+  reduceHint: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   swatch: {
     width: 64,
     height: 44,

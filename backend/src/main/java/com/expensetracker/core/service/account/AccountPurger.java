@@ -139,6 +139,10 @@ public class AccountPurger {
         // 4. Personal data.
         update("DELETE FROM TransactionEntity t WHERE t.userId = :id", userId);
         update("DELETE FROM CategoryEntity c WHERE c.userId = :id", userId);
+        update("DELETE FROM DailyIncomeEntity i WHERE i.userId = :id OR i.shopId = :id", userId);
+        update("DELETE FROM IncomeSourceEntity s WHERE s.userId = :id OR s.shopId = :id", userId);
+        update("DELETE FROM ClosingCashEntity c WHERE c.shopId = :id", userId);
+        update("DELETE FROM CollectionSourceEntity s WHERE s.userId = :id", userId);
         update("DELETE FROM DailyCollectionEntity d WHERE d.userId = :id", userId);
         update("DELETE FROM CapturedPaymentEntity c WHERE c.userId = :id", userId);
         update("DELETE FROM UserSettingsEntity s WHERE s.userId = :id", userId);

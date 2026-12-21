@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSyncStatus } from '../useSyncStatus';
 import { formatUpdatedAgo } from '../pullRefresh';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 
 /** Shows the real reason when the last pull-to-refresh failed, otherwise "Updated just now" style text. */
 export default function RefreshStatus({ error }: { error: string | null }) {
@@ -31,10 +31,11 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    borderRadius: 12,
-    padding: 10,
-    marginBottom: 10,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    marginBottom: 16,
   },
-  bannerText: { flex: 1, color: colors.textPrimary, fontSize: 13 },
-  updated: { color: colors.textSecondary, fontSize: 12, marginBottom: 8, textAlign: 'right' },
+  bannerText: { flex: 1, color: colors.textPrimary, fontSize: 13, fontFamily: fonts.medium },
+  updated: { color: colors.textSecondary, fontSize: 12, fontFamily: fonts.regular, marginBottom: 8, textAlign: 'right' },
 });

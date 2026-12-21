@@ -1,3 +1,6 @@
+import SearchBar,{Highlight} from '../components/SearchBar';
+import {matcher} from '../search';
+import {useState as useQueryState} from 'react';
 import { memo, ReactNode, useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -14,17 +17,20 @@ import { validatePasswordRules } from '../passwordRules';
 import { roleLabel } from '../menuItems';
 import type { AdminUser } from '../adminTypes';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 import Button from '../components/Button';
+import { Card, EmptyState } from '../ui/kit';
 
 type Dialog = { kind: 'add' } | { kind: 'reset'; user: AdminUser } | { kind: 'delete'; user: AdminUser } | null;
 
 const UserRow = memo(function UserRow({
+  query,
   user,
   onToggle,
   onReset,
   onDelete,
 }: {
+  query:string;
   user: AdminUser;
   onToggle: (u: AdminUser) => void;
   onReset: (u: AdminUser) => void;
@@ -34,17 +40,17 @@ const UserRow = memo(function UserRow({
   const isAdmin = user.role === 'SUPER_ADMIN';
   const locked = user.lockedUntil && Date.parse(user.lockedUntil) > Date.now();
   return (
-    <View style={[styles.row, !user.enabled && styles.rowDisabled]}>
+    <Card style={[styles.row, !user.enabled && styles.rowDisabled]}>
       <View style={styles.rowTop}>
         <Text style={styles.name} numberOfLines={1}>
-          {user.name || user.email}
+          <Highlight query={query} text={user.name || user.email}/>
         </Text>
         <View style={styles.roleBadge}>
           <Text style={styles.roleText}>{roleLabel(user.role)}</Text>
         </View>
       </View>
       <Text style={styles.meta} numberOfLines={1}>
-        {user.email}
+        <Highlight query={query} text={user.email}/>
         {user.phone ? `  ${user.phone}` : ''}
       </Text>
       <View style={styles.flags}>
@@ -59,7 +65,7 @@ const UserRow = memo(function UserRow({
           {user.role === 'STAFF' ? <ActionButton label="Delete" danger onPress={() => onDelete(user)} /> : null}
         </View>
       )}
-    </View>
+    </Card>
   );
 });
 
@@ -86,7 +92,7 @@ function FormModal({ title, onClose, children }: { title: string; onClose: () =>
               <Ionicons name="close" size={22} color={colors.textPrimary} />
             </PressableScale>
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
             {children}
           </ScrollView>
         </View>
@@ -101,6 +107,8 @@ function SubmitButton({ label, onPress, disabled, busy, danger }: { label: strin
 }
 
 export default function AdminUsersScreen() {
+  const [query,setQuery]=useQueryState('');
+  const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -165,16 +173,21 @@ export default function AdminUsersScreen() {
       }
     >
       {error ? <ErrorNote message={error.text} expired={error.expired} onRetry={() => load(true)} /> : null}
+      <View style={styles.search}>
+        <SearchBar onChange={setQuery} empty={!users.filter(x=>matches(Object.values(x).join(' '))).length}/>
+      </View>
       <FlatList
-        data={users}
+        data={users.filter(x=>matches(Object.values(x).join(' ')))}
         keyExtractor={(u) => u.id}
         renderItem={({ item }) => (
-          <UserRow user={item} onToggle={toggle} onReset={(u) => setDialog({ kind: 'reset', user: u })} onDelete={(u) => setDialog({ kind: 'delete', user: u })} />
+          <UserRow query={query} user={item} onToggle={toggle} onReset={(u) => setDialog({ kind: 'reset', user: u })} onDelete={(u) => setDialog({ kind: 'delete', user: u })} />
         )}
         contentContainerStyle={styles.list}
         refreshing={loading && users.length === 0}
         onRefresh={() => load(true)}
-        ListEmptyComponent={loading ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.empty}>No users.</Text>}
+        ListEmptyComponent={
+          loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : <EmptyState icon="people-outline" title="No users" body="Staff accounts you add will show up here." />
+        }
         ListFooterComponent={
           hasNext ? (
             <Button label={loading ? 'Loading...' : 'Load more'} variant="outline" onPress={() => load(false, page + 1)} style={styles.more} />
@@ -296,31 +309,31 @@ function DeleteDialog({ user, onClose, onDone }: { user: AdminUser; onClose: () 
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  list: { padding: 16, gap: 10, paddingBottom: 40 },
-  row: { backgroundColor: colors.card, borderRadius: 14, padding: 12, gap: 6 },
+  search: { paddingHorizontal: 16 },
+  list: { paddingHorizontal: 16, paddingTop: 8, gap: 12, paddingBottom: 40 },
+  row: { padding: 16, gap: 8 },
   rowDisabled: { opacity: 0.7 },
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  name: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.textPrimary },
-  roleBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: colors.primaryPale },
-  roleText: { fontSize: 11, fontWeight: '700', color: colors.primaryDark },
-  meta: { fontSize: 12, color: colors.textSecondary },
+  name: { flex: 1, fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary },
+  roleBadge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.primaryPale },
+  roleText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.primaryDark },
+  meta: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
   flags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  flag: { fontSize: 11, color: colors.textSecondary, backgroundColor: colors.inputBackground, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' },
+  flag: { fontFamily: fonts.medium, fontSize: 12, color: colors.textSecondary, backgroundColor: colors.surface, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
   flagBad: { color: colors.expense, backgroundColor: colors.expensePale },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  action: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  action: { minHeight: 44, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   actionDanger: { backgroundColor: colors.expensePale },
-  actionText: { fontSize: 13, fontWeight: '700', color: colors.primaryDark },
+  actionText: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.primaryDark },
   addBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
-  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
   more: { marginTop: 8 },
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 20 },
-  sheet: { backgroundColor: colors.background, borderRadius: 20, padding: 16, maxHeight: '90%' },
+  sheet: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, maxHeight: '90%' },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 },
-  sheetTitle: { flex: 1, fontSize: 17, fontWeight: '700', color: colors.textPrimary },
+  sheetTitle: { flex: 1, fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
   closeBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   submitDanger: { backgroundColor: colors.expense },
-  hint: { fontSize: 12, color: colors.textSecondary },
-  error: { fontSize: 13, color: colors.expense },
-  warn: { fontSize: 13, color: colors.textPrimary, backgroundColor: colors.expensePale, padding: 10, borderRadius: 10 },
+  hint: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  error: { fontFamily: fonts.regular, fontSize: 13, color: colors.expense },
+  warn: { fontFamily: fonts.regular, fontSize: 13, color: colors.textPrimary, backgroundColor: colors.expensePale, padding: 12, borderRadius: 16 },
 });

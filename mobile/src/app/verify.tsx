@@ -6,6 +6,7 @@ import AuthHeaderBand from '../components/AuthHeaderBand';
 import { verifyEmail } from '../api/client';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
+import { fonts } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
 
 const CODE_LENGTH = 6;
@@ -132,21 +133,22 @@ export default function VerifyScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  body: { padding: 20, paddingTop: 28 },
-  title: { fontSize: 24, color: colors.navy, textAlign: 'center', marginBottom: 8 },
-  subtitle: { fontSize: 13, color: colors.helperGrey, textAlign: 'center', marginBottom: 28 },
-  codeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 28 },
+  body: { paddingHorizontal: 24, paddingTop: 32 },
+  title: { fontSize: 24, color: colors.textPrimary, textAlign: 'center', marginBottom: 8 },
+  subtitle: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginBottom: 32, lineHeight: 22 },
+  codeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 32 },
   codeBox: {
     width: 44,
     height: 52,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 6,
+    borderColor: colors.cardBorder,
+    borderRadius: 16,
     textAlign: 'center',
     fontSize: 20,
-    color: colors.charcoal,
+    color: colors.textPrimary,
+    backgroundColor: colors.inputBackground,
   },
   resendRow: { alignItems: 'center', marginTop: 16 },
-  resendText: { fontSize: 13, color: colors.helperGrey },
-  resendLink: { fontSize: 13, color: colors.green, fontWeight: '600', textDecorationLine: 'underline' },
+  resendText: { fontSize: 14, color: colors.textSecondary },
+  resendLink: { fontSize: 14, color: colors.primary, fontFamily: fonts.semiBold, textDecorationLine: 'underline' },
 });

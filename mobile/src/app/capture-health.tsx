@@ -1,3 +1,6 @@
+import SearchBar,{Highlight} from '../components/SearchBar';
+import {matcher} from '../search';
+import {useState as useQueryState} from 'react';
 import { useCallback, useState } from 'react';
 import { Alert, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -7,16 +10,17 @@ import { getCaptureHealth, isSeenPackagesOn, setSeenPackagesOn } from '../captur
 import type { CounterSummary } from '../captureCounters';
 import { clearTrace, readTrace } from '../captureTrace';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 import PressableScale from '../ui/PressableScale';
 
 const when = (t: number | null) => (t === null ? 'never' : new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }));
 
-function Row({ label, value }: { label: string; value: string | number }) {
+function Row({ label, value,query }: {query:string; label: string; value: string | number }) {
   const styles = useStyles(makeStyles);
+  if(!matcher(query)(label))return null;
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}><Highlight query={query} text={label}/></Text>
       <Text style={styles.value}>{value}</Text>
     </View>
   );
@@ -24,6 +28,8 @@ function Row({ label, value }: { label: string; value: string | number }) {
 
 /** Counters only: no names, amounts or notification text are shown or stored here. */
 export default function CaptureHealthScreen() {
+  const [query,setQuery]=useQueryState('');
+  const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -75,6 +81,7 @@ export default function CaptureHealthScreen() {
         <View style={styles.navBtn} />
       </View>
 
+      <SearchBar onChange={setQuery} empty={false}/>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 24 }}>
         <Text style={styles.note}>
           The phone doesn't tell the app when the listener connects, so this shows when a notification last arrived and
@@ -85,21 +92,21 @@ export default function CaptureHealthScreen() {
           <>
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Last 24 hours</Text>
-              <Row label="Notifications seen (all apps)" value={summary.seen} />
-              <Row label="From Paytm for Business" value={summary.seenPaytm} />
-              <Row label="Parsed successfully" value={summary.parsedOk} />
-              <Row label="Parse failed (dropped)" value={summary.parseFailed} />
+              <Row query={query} label="Notifications seen (all apps)" value={summary.seen} />
+              <Row query={query} label="From Paytm for Business" value={summary.seenPaytm} />
+              <Row query={query} label="Parsed successfully" value={summary.parsedOk} />
+              <Row query={query} label="Parse failed (dropped)" value={summary.parseFailed} />
               {Object.entries(summary.failReasons).map(([code, n]) => (
-                <Row key={code} label={`  reason: ${code}`} value={n} />
+                <Row query={query} key={code} label={`  reason: ${code}`} value={n} />
               ))}
-              <Row label="Saved to Daily collection" value={summary.saved} />
-              <Row label="Skipped as duplicates" value={summary.duplicate} />
+              <Row query={query} label="Saved to Daily collection" value={summary.saved} />
+              <Row query={query} label="Skipped as duplicates" value={summary.duplicate} />
             </View>
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Timing</Text>
-              <Row label="Last notification seen" value={when(summary.lastSeenAt)} />
-              <Row label="Last saved" value={when(summary.lastSavedAt)} />
-              <Row label="Last background run" value={when(summary.lastHeadlessAt)} />
+              <Row query={query} label="Last notification seen" value={when(summary.lastSeenAt)} />
+              <Row query={query} label="Last saved" value={when(summary.lastSavedAt)} />
+              <Row query={query} label="Last background run" value={when(summary.lastHeadlessAt)} />
             </View>
           </>
         ) : null}
@@ -110,8 +117,8 @@ export default function CaptureHealthScreen() {
           {trace.length === 0 ? (
             <Text style={styles.note}>No steps recorded yet.</Text>
           ) : (
-            trace.slice(-40).map((line, i) => (
-              <Text key={`${i}-${line}`} style={styles.traceLine}>{line}</Text>
+            trace.slice(-40).filter(x=>matches(String(x))).map((line, i) => (
+              <Text key={`${i}-${line}`} style={styles.traceLine}><Highlight query={query} text={line}/></Text>
             ))
           )}
           <View style={styles.traceButtons}>
@@ -139,7 +146,7 @@ export default function CaptureHealthScreen() {
             packages.length === 0 ? (
               <Text style={styles.note}>No notifications yet.</Text>
             ) : (
-              packages.map((p) => <Row key={p.pkg} label={p.pkg} value={p.count} />)
+              packages.filter(x=>matches(x.pkg)).map((p) => <Row query={query} key={p.pkg} label={p.pkg} value={p.count} />)
             )
           ) : null}
         </View>
@@ -149,19 +156,19 @@ export default function CaptureHealthScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.screenBg },
+  screen: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
-  navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cardBg, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
-  note: { fontSize: 13, color: colors.textSecondary, lineHeight: 18 },
-  card: { backgroundColor: colors.cardBg, borderRadius: 16, padding: 14, gap: 8 },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, flexShrink: 1 },
+  navBtn: { width: 44, height: 44, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary },
+  note: { fontSize: 13, color: colors.textSecondary, lineHeight: 20 },
+  card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 8 },
+  cardTitle: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary, flexShrink: 1 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 32 },
   label: { fontSize: 13, color: colors.textSecondary, flexShrink: 1 },
-  value: { fontSize: 13, color: colors.textPrimary, fontWeight: '600', textAlign: 'right' },
+  value: { fontSize: 13, color: colors.textPrimary, fontFamily: fonts.semiBold, textAlign: 'right' },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   traceLine: { fontSize: 12, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
-  traceButtons: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  traceBtn: { flex: 1, minHeight: 44, borderRadius: 12, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
-  traceBtnText: { color: colors.primaryDark, fontWeight: '700' },
+  traceButtons: { flexDirection: 'row', gap: 12, marginTop: 8 },
+  traceBtn: { flex: 1, minHeight: 48, borderRadius: 16, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  traceBtnText: { color: colors.primary, fontFamily: fonts.semiBold },
 });

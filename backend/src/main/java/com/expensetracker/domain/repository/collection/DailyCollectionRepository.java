@@ -17,10 +17,10 @@ public interface DailyCollectionRepository extends JpaRepository<DailyCollection
     Optional<DailyCollectionEntity> findByUserIdAndClientId(UUID userId, UUID clientId);
 
     /** Rows changed after the cursor (updatedAt, id), oldest first, deleted rows included. */
-    @Query("select d from DailyCollectionEntity d where d.userId = :userId and "
+    @Query("select d from DailyCollectionEntity d where d.userId in :users and "
             + "(d.updatedAt > :after or (d.updatedAt = :after and d.id > :afterId)) "
             + "order by d.updatedAt asc, d.id asc")
-    List<DailyCollectionEntity> findAfter(@Param("userId") UUID userId, @Param("after") Instant after,
+    List<DailyCollectionEntity> findAfter(@Param("users") List<UUID> users, @Param("after") Instant after,
                                           @Param("afterId") UUID afterId, Pageable page);
 
     @Query("select count(d), coalesce(sum(d.amountPaise), 0), max(d.updatedAt) from DailyCollectionEntity d "

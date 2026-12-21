@@ -19,6 +19,8 @@ export async function getToken(): Promise<string | null> {
 }
 
 export async function setToken(token: string): Promise<void> {
+  await SecureStore.deleteItemAsync('collection_viewer');
+  await SecureStore.deleteItemAsync('profile_cache_v1');
   await SecureStore.setItemAsync(TOKEN_KEY, token);
 }
 
@@ -308,4 +310,16 @@ export type SyncPullResult = {
 export async function pullSync(since: string, cursor?: string | null, limit = 200): Promise<SyncPullResult> {
   const params = `since=${encodeURIComponent(since)}&limit=${limit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
   return apiFetch<SyncPullResult>(`/api/sync/pull?${params}`);
+}
+
+export async function collectionViewer(): Promise<string> {
+  const token = await getToken();
+  if (!token) return 'local';
+  const cached = await SecureStore.getItemAsync('collection_viewer');
+  if (cached) return cached;
+  const profile = await SecureStore.getItemAsync('profile_cache_v1');
+  const id = (profile && JSON.parse(profile).id) || (await fetchMe()).id;
+  if (!id || token !== await getToken()) throw new Error('Session changed');
+  await SecureStore.setItemAsync('collection_viewer', id);
+  return id;
 }

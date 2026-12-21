@@ -1,11 +1,12 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clearToken } from '../api/client';
 import { useSyncStatus } from '../useSyncStatus';
-import { useStyles } from '../themeMode';
-import type { Palette } from '../theme';
+import { useStyles, useTheme } from '../themeMode';
+import { fonts, type Palette } from '../theme';
 
 const plural = (n: number) => `change${n === 1 ? '' : 's'}`;
 
@@ -15,15 +16,21 @@ const plural = (n: number) => `change${n === 1 ? '' : 's'}`;
  * server "offline".
  */
 export default function OfflineBanner() {
+  const colors = useTheme();
   const styles = useStyles(makeStyles);
   const { state, pendingCount, reason } = useSyncStatus();
   const insets = useSafeAreaInsets();
 
   let text: string | null = null;
-  if (state === 'auth') text = 'Session expired. Tap to log in again';
-  else if (pendingCount > 0 && state === 'offline') text = `Offline, ${pendingCount} ${plural(pendingCount)} waiting`;
-  else if (pendingCount > 0 && state === 'error') {
+  let icon: 'cloud-offline-outline' | 'alert-circle-outline' | 'lock-closed-outline' = 'cloud-offline-outline';
+  if (state === 'auth') {
+    text = 'Session expired. Tap to log in again';
+    icon = 'lock-closed-outline';
+  } else if (pendingCount > 0 && state === 'offline') {
+    text = `Offline, ${pendingCount} ${plural(pendingCount)} waiting`;
+  } else if (pendingCount > 0 && state === 'error') {
     text = `Sync problem${reason ? ` (${reason})` : ''}, ${pendingCount} ${plural(pendingCount)} waiting`;
+    icon = 'alert-circle-outline';
   }
   if (!text) return null;
 
@@ -31,10 +38,15 @@ export default function OfflineBanner() {
     <Animated.View
       entering={FadeInUp.duration(250)}
       exiting={FadeOutUp.duration(200)}
-      style={[styles.banner, { paddingTop: insets.top + 6 }]}
+      style={[styles.wrap, { paddingTop: insets.top + 8 }]}
       accessibilityRole="alert"
     >
-      <Text style={styles.text}>{text}</Text>
+      <View style={styles.banner}>
+        <View style={styles.iconWrap}>
+          <Ionicons name={icon} size={18} color={colors.warning} />
+        </View>
+        <Text style={styles.text}>{text}</Text>
+      </View>
     </Animated.View>
   );
 
@@ -56,6 +68,19 @@ export default function OfflineBanner() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  banner: { backgroundColor: colors.card, paddingBottom: 6, paddingHorizontal: 12, alignItems: 'center', minHeight: 44, justifyContent: 'center' },
-  text: { color: colors.textPrimary, fontSize: 12, fontWeight: '600' },
+  wrap: { paddingHorizontal: 16, paddingBottom: 8 },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.cardBorder,
+    backgroundColor: colors.card,
+  },
+  iconWrap: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  text: { flex: 1, color: colors.textPrimary, fontFamily: fonts.medium, fontSize: 13 },
 });

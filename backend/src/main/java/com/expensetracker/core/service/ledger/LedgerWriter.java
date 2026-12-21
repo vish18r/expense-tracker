@@ -52,6 +52,12 @@ public class LedgerWriter {
         return new Added(entry, true);
     }
 
+    /** Reinstatement is a new credit, preserving the original staff attribution. */
+    @Transactional
+    public LedgerEntryEntity reinstate(UUID actor, UUID staff, LedgerEntryRequest request) {
+        return append(actor, staff, request, null, null, null, null);
+    }
+
     @Transactional
     public Reversed reverse(UUID actorId, UUID originalId, String reason, LedgerEntryRequest correction, String ip) {
         LedgerEntryEntity original = entryRepository.findById(originalId)

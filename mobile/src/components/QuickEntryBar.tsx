@@ -6,7 +6,7 @@ import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-spe
 import { isLoggedIn, quickParseOnServer } from '../api/client';
 import { parseQuickEntry } from '../quickEntry';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 
 export default function QuickEntryBar() {
   const colors = useTheme();
@@ -90,7 +90,7 @@ export default function QuickEntryBar() {
         style={styles.input}
       />
       <Pressable onPress={listening ? stopListening : startListening} style={styles.iconButton} hitSlop={8}>
-        <Ionicons name={listening ? 'mic' : 'mic-outline'} size={20} color={listening ? colors.expense : colors.primaryButton} />
+        <Ionicons name={listening ? 'mic' : 'mic-outline'} size={20} color={listening ? colors.expense : colors.primary} />
       </Pressable>
       <Pressable
         onPress={handleAdd}
@@ -107,22 +107,24 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.background,
-    borderRadius: 10,
+    backgroundColor: colors.card,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 10,
-    marginBottom: 12,
+    borderColor: colors.cardBorder,
+    paddingHorizontal: 12,
+    minHeight: 52,
+    marginBottom: 16,
     gap: 8,
   },
-  input: { flex: 1, paddingVertical: 10, fontSize: 14, color: colors.textPrimary },
-  iconButton: { padding: 4 },
+  input: { flex: 1, paddingVertical: 10, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary },
+  iconButton: { padding: 8 },
   addButton: {
-    backgroundColor: colors.primaryButton,
-    borderRadius: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
   },
   addButtonDisabled: { backgroundColor: colors.disabled },
-  addButtonText: { color: colors.onPrimary, fontWeight: '700', fontSize: 13 },
+  addButtonText: { color: colors.onPrimary, fontFamily: fonts.semiBold, fontSize: 14 },
 });

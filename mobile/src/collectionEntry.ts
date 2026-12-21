@@ -1,9 +1,9 @@
 // Pure helpers so a double tap or a retry can never create two ledger entries.
 
-/** The idempotency key and local fingerprint are made ONCE when the form opens, before anything is saved. */
-export function prepareManualEntry(newId: () => string): { fingerprint: string; idempotencyKey: string } {
-  const key = `manual:${newId()}`;
-  return { fingerprint: key, idempotencyKey: key };
+// A fresh ID per sale, reused for retries of that sale only.
+export function prepareManualEntry(newId: () => string) {
+  const clientId = newId();
+  return { clientId, idempotencyKey: 'manual:' + clientId };
 }
 
 /** Wraps an async action so repeated calls while it runs share the one in-flight run. */

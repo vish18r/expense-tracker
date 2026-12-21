@@ -1,3 +1,6 @@
+import SearchBar,{Highlight} from '../components/SearchBar';
+import {matcher} from '../search';
+import {useState as useQueryState} from 'react';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -13,21 +16,22 @@ import { istDateKey, shiftDay } from '../collectionStats';
 import { formatMoney } from '../format';
 import type { AdminUser, LedgerEntry } from '../adminTypes';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 import Button from '../components/Button';
 import Chip from '../ui/Chip';
+import { Card, EmptyState } from '../ui/kit';
 
 type Applied = { from: string; to: string; user: string | null; eventType: string | null };
 
-const Row = memo(function Row({ item, onReverse }: { item: LedgerEntry; onReverse: (e: LedgerEntry) => void }) {
+const Row = memo(function Row({ item, onReverse,query }: {query:string; item: LedgerEntry; onReverse: (e: LedgerEntry) => void }) {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const isReversal = item.eventType === 'REVERSAL';
   return (
-    <View style={styles.row}>
+    <Card style={styles.row}>
       <View style={styles.rowTop}>
         <Text style={[styles.payer, item.reversed && styles.struck]} numberOfLines={1}>
-          {item.payerName || eventLabel(item.eventType)}
+          <Highlight query={query} text={item.payerName || eventLabel(item.eventType)}/>
         </Text>
         <Text style={[styles.amount, { color: item.direction === 'CREDIT' ? colors.income : colors.expense }, item.reversed && styles.struck]}>
           {signedAmountText(item.amount, item.direction)}
@@ -54,11 +58,13 @@ const Row = memo(function Row({ item, onReverse }: { item: LedgerEntry; onRevers
           <Text style={styles.reverseText}>Reverse</Text>
         </PressableScale>
       ) : null}
-    </View>
+    </Card>
   );
 });
 
 export default function AdminLedgerScreen() {
+  const [query,setQuery]=useQueryState('');
+  const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const today = istDateKey(Date.now());
@@ -120,32 +126,35 @@ export default function AdminLedgerScreen() {
   return (
     <AdminScreen title="Ledger">
       {error ? <ErrorNote message={error.text} expired={error.expired} onRetry={() => load(true)} /> : null}
+      <View style={styles.search}>
+        <SearchBar onChange={setQuery} empty={!items.filter(x=>matches(Object.values(x).join(' '),x.amount,istDateKey(Date.parse(x.occurredAt)))).length}/>
+      </View>
       <FlatList
-        data={items}
+        data={items.filter(x=>matches(Object.values(x).join(' '),x.amount,istDateKey(Date.parse(x.occurredAt))))}
         keyExtractor={(e) => e.id}
-        renderItem={({ item }) => <Row item={item} onReverse={onReverse} />}
+        renderItem={({ item }) => <Row query={query} item={item} onReverse={onReverse} />}
         contentContainerStyle={styles.list}
         refreshing={loading && items.length === 0}
         onRefresh={() => load(true)}
         ListHeaderComponent={
-          <View style={{ gap: 10 }}>
-            <View style={styles.card}>
+          <View style={{ gap: 12 }}>
+            <Card style={styles.filters}>
               <View style={styles.dateRow}>
                 <View style={styles.dateCol}>
                   <Text style={styles.label}>From</Text>
-                  <TextInput value={from} onChangeText={setFrom} placeholder="YYYY-MM-DD" maxLength={10} style={[styles.dateInput, !isDateKey(from) && styles.dateBad]} accessibilityLabel="From date" />
+                  <TextInput value={from} onChangeText={setFrom} placeholder="YYYY-MM-DD" placeholderTextColor={colors.disabled} maxLength={10} style={[styles.dateInput, !isDateKey(from) && styles.dateBad]} accessibilityLabel="From date" />
                 </View>
                 <View style={styles.dateCol}>
                   <Text style={styles.label}>To</Text>
-                  <TextInput value={to} onChangeText={setTo} placeholder="YYYY-MM-DD" maxLength={10} style={[styles.dateInput, !isDateKey(to) && styles.dateBad]} accessibilityLabel="To date" />
+                  <TextInput value={to} onChangeText={setTo} placeholder="YYYY-MM-DD" placeholderTextColor={colors.disabled} maxLength={10} style={[styles.dateInput, !isDateKey(to) && styles.dateBad]} accessibilityLabel="To date" />
                 </View>
                 <Button label="Apply" onPress={() => apply({})} style={[styles.applyBtn, !datesOk && styles.applyOff]} />
               </View>
-              <View style={styles.chipRow}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
                 <Chip label="Today" selected={applied.from === today && applied.to === today} onPress={() => { setFrom(today); setTo(today); apply({ from: today, to: today }); }} />
                 <Chip label="Last 7 days" selected={false} onPress={() => { const f = shiftDay(today, -6); setFrom(f); setTo(today); apply({ from: f, to: today }); }} />
                 <Chip label="This month" selected={false} onPress={() => { const f = `${today.slice(0, 7)}-01`; setFrom(f); setTo(today); apply({ from: f, to: today }); }} />
-              </View>
+              </ScrollView>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
                 <Chip label="All types" selected={eventType === null} onPress={() => { setEventType(null); apply({ eventType: null }); }} />
                 {LEDGER_EVENT_TYPES.map((t) => (
@@ -158,7 +167,7 @@ export default function AdminLedgerScreen() {
                   <Chip key={u.id} label={u.name || u.email} selected={user === u.id} onPress={() => { setUser(u.id); apply({ user: u.id }); }} />
                 ))}
               </ScrollView>
-            </View>
+            </Card>
 
             <View style={styles.totals}>
               <Stat label="Credits" value={formatMoney(totals.credits)} color={colors.income} />
@@ -172,7 +181,9 @@ export default function AdminLedgerScreen() {
             </Text>
           </View>
         }
-        ListEmptyComponent={loading ? <ActivityIndicator color={colors.primary} /> : <Text style={styles.empty}>No entries for these filters.</Text>}
+        ListEmptyComponent={
+          loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : <EmptyState icon="list-outline" title="No entries for these filters" body="Try another date range, type or staff member." />
+        }
         ListFooterComponent={
           hasNext ? (
             <Button label={loading ? 'Loading...' : 'Load more'} variant="outline" onPress={() => load(false, page + 1)} style={styles.more} />
@@ -225,7 +236,7 @@ function ReverseDialog({ entry, onClose, onDone }: { entry: LedgerEntry; onClose
             {signedAmountText(entry.amount, entry.direction)} {entry.payerName ? `from ${entry.payerName}` : eventLabel(entry.eventType)}. Entries are never edited or deleted: this adds an opposite entry that cancels it.
           </Text>
           <Text style={styles.label}>Reason (required)</Text>
-          <TextInput value={reason} onChangeText={setReason} placeholder="Why is this being reversed?" maxLength={500} multiline style={styles.reasonInput} accessibilityLabel="Reason" />
+          <TextInput value={reason} onChangeText={setReason} placeholder="Why is this being reversed?" placeholderTextColor={colors.disabled} maxLength={500} multiline style={styles.reasonInput} accessibilityLabel="Reason" />
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <View style={styles.sheetActions}>
             <PressableScale accessibilityRole="button" onPress={onClose} style={styles.cancelBtn}>
@@ -254,44 +265,44 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  list: { padding: 16, gap: 10, paddingBottom: 40 },
-  card: { backgroundColor: colors.card, borderRadius: 16, padding: 12, gap: 10 },
+  search: { paddingHorizontal: 16 },
+  list: { paddingHorizontal: 16, paddingTop: 8, gap: 12, paddingBottom: 40 },
+  filters: { padding: 16, gap: 12 },
   dateRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   dateCol: { flex: 1, gap: 4 },
-  label: { fontSize: 12, color: colors.textSecondary },
-  dateInput: { minHeight: 44, borderRadius: 10, backgroundColor: colors.inputBackground, paddingHorizontal: 10, color: colors.textPrimary },
-  dateBad: { borderWidth: 1, borderColor: colors.expense },
+  label: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  dateInput: { minHeight: 44, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.inputBackground, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary },
+  dateBad: { borderColor: colors.expense },
   applyBtn: { width: 'auto', height: 44, paddingHorizontal: 16 },
   applyOff: { opacity: 0.45 },
   chipRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   totals: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, backgroundColor: colors.card, borderRadius: 14, padding: 10 },
-  statLabel: { fontSize: 11, color: colors.textSecondary },
-  statValue: { fontSize: 15, fontWeight: '700', color: colors.textPrimary, marginTop: 2 },
-  note: { fontSize: 11, color: colors.textSecondary },
-  row: { backgroundColor: colors.card, borderRadius: 14, padding: 12, gap: 6 },
+  stat: { flex: 1, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, padding: 10 },
+  statLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  statValue: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary, marginTop: 2 },
+  note: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  row: { padding: 16, gap: 8 },
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   rowMid: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  payer: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.textPrimary },
-  amount: { fontSize: 15, fontWeight: '700' },
+  payer: { flex: 1, fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary },
+  amount: { fontFamily: fonts.semiBold, fontSize: 15, fontVariant: ['tabular-nums'] },
   struck: { textDecorationLine: 'line-through', opacity: 0.6 },
-  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, backgroundColor: colors.primaryPale },
+  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.primaryPale },
   badgeWarn: { backgroundColor: colors.expensePale },
-  badgeText: { fontSize: 11, fontWeight: '700', color: colors.primaryDark },
-  meta: { fontSize: 12, color: colors.textSecondary },
-  reverseBtn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.expensePale, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
-  reverseText: { color: colors.expense, fontWeight: '700' },
-  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
+  badgeText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.primaryDark },
+  meta: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  reverseBtn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.expensePale, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  reverseText: { fontFamily: fonts.semiBold, color: colors.expense, fontSize: 15 },
   more: { marginTop: 8 },
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 20 },
-  sheet: { backgroundColor: colors.background, borderRadius: 20, padding: 16, gap: 10 },
-  sheetTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
-  sheetText: { fontSize: 13, color: colors.textSecondary },
-  reasonInput: { minHeight: 80, borderRadius: 12, backgroundColor: colors.inputBackground, padding: 12, color: colors.textPrimary, textAlignVertical: 'top' },
+  sheet: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 12 },
+  sheetTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  sheetText: { fontFamily: fonts.regular, fontSize: 13, color: colors.textSecondary },
+  reasonInput: { minHeight: 80, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.inputBackground, padding: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary, textAlignVertical: 'top' },
   sheetActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
-  cancelBtn: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  cancelText: { color: colors.textSecondary, fontWeight: '600' },
-  confirmBtn: { minHeight: 44, paddingHorizontal: 22, borderRadius: 22, backgroundColor: colors.expense, alignItems: 'center', justifyContent: 'center' },
-  confirmText: { color: colors.onPrimary, fontWeight: '700' },
-  error: { fontSize: 13, color: colors.expense },
+  cancelBtn: { minHeight: 44, paddingHorizontal: 18, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  cancelText: { fontFamily: fonts.semiBold, color: colors.textSecondary, fontSize: 15 },
+  confirmBtn: { minHeight: 44, paddingHorizontal: 22, borderRadius: 16, backgroundColor: colors.expense, alignItems: 'center', justifyContent: 'center' },
+  confirmText: { fontFamily: fonts.semiBold, color: colors.onPrimary, fontSize: 15 },
+  error: { fontFamily: fonts.regular, fontSize: 13, color: colors.expense },
 });

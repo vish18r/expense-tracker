@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
 import { DimensionValue, StyleProp, ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useAnimationsOn } from './useMotionOn';
 import { useTheme } from '../themeMode';
 
 export default function Skeleton({ width = '100%', height = 16, radius = 8, style }: {
   width?: DimensionValue; height?: number; radius?: number; style?: StyleProp<ViewStyle>;
 }) {
   const colors = useTheme();
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   const o = useSharedValue(0.4);
   useEffect(() => {
     if (!reduce) o.value = withRepeat(withTiming(1, { duration: 800 }), -1, true);

@@ -6,11 +6,11 @@ import Animated, {
   ReduceMotion,
   runOnJS,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
+import { useAnimationsOn } from '../ui/useMotionOn';
 import { isLoggedIn } from '../api/client';
 import { nextRouteAfterLogin } from '../afterLogin';
 import { hasSeenOnboarding } from '../onboarding';
@@ -22,7 +22,7 @@ import { DURATION } from '../ui/motion';
 
 export default function LaunchGate() {
   const styles = useStyles(makeStyles);
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   const coin = useSharedValue(0);
   const name = useSharedValue(0);
   const nameFont = useFontFamily('Poppins_600SemiBold');
@@ -75,5 +75,5 @@ export default function LaunchGate() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
-  name: { color: colors.textPrimary, fontSize: 26, marginTop: 20, letterSpacing: 0.5 },
+  name: { color: colors.textPrimary, fontSize: 24, marginTop: 24, letterSpacing: 0.5 },
 });

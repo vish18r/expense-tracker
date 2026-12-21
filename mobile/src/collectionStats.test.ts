@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  bestDay,
+  breakdown, shopQuestion, bestDay,
   dayCsv,
   dayRange,
   formatTimeIST,
@@ -99,4 +99,20 @@ test('csv contains only parsed fields and quotes tricky names', () => {
   const csv = dayCsv('2026-12-13', [row('2026-12-13T08:39:00Z', 20, 'UPI_SALE', 'RAVI, "Jr"')]);
   assert.equal(csv.split('\n')[0], 'date,time,payer,amount,type');
   assert.equal(csv.split('\n')[1], '2026-12-13,2:09 PM,"RAVI, ""Jr""",20.00,UPI_SALE');
+});
+
+test('same minute sales reconcile by source at IST midnight',()=>{
+  const sales=Array.from({length:50},(_,i)=>({...row('2026-01-01T18:29:00Z',100.01),source:i%2?'CASH':'PHONEPE'}));
+  const groups=breakdown(sales);
+  assert.equal(groups.get('CASH')?.count,25);
+  assert.equal([...groups.values()].reduce((n,g)=>n+g.paise,0)/100,salesTotal(sales));
+  assert.equal(istDateKey(sales[0].occurredAt),'2026-01-01');
+  assert.equal(istDateKey(sales[0].occurredAt+120000),'2026-01-02');
+});
+
+test('personal AI prompts never select the shop query',()=>{
+  for(const q of ['available balance','my cash today','my personal income','budget','expenses today'])
+    assert.equal(shopQuestion(q),null);
+  assert.equal(shopQuestion("today's collection"),'total');
+  assert.equal(shopQuestion('Cash today?'),'cash');
 });

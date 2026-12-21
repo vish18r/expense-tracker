@@ -1,10 +1,13 @@
-import { useState } from 'react';
+import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useAnimationsOn } from '../../ui/useMotionOn';
+import { standardEasing } from '../../ui/useMotion';
+import { useState, useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatMoney } from '../../format';
 import { useStyles, useTheme } from '../../themeMode';
 import type { Palette } from '../../theme';
-import AnimatedNumber from '../../ui/AnimatedNumber';
+import RollingAmount from '../../ui/RollingAmount';
 import PressableScale from '../../ui/PressableScale';
 
 type Props = { balance: number; income: number; expense: number; monthTitle: string; onPressMonth: () => void };
@@ -16,18 +19,20 @@ export default function BalanceCard({ balance, income, expense, monthTitle, onPr
   return (
     <View>
       <View style={styles.card}>
+        <View pointerEvents="none" style={styles.glow} />
+        <Shimmer />
         <View style={styles.topRow}>
-          <Text style={styles.label}>Available Balance</Text>
+          <Text style={styles.label}>Available balance</Text>
           <PressableScale accessibilityRole="button" accessibilityLabel={`Month, ${monthTitle}. Change month`} onPress={onPressMonth} style={styles.monthPill}>
             <Text style={styles.monthText}>{monthTitle}</Text>
-            <Ionicons name="chevron-down" size={14} color={colors.textSecondary} />
+            <Ionicons name="chevron-down" size={14} color={colors.onInkMuted} />
           </PressableScale>
         </View>
         <View style={styles.amountRow}>
           {hidden ? (
             <Text style={styles.amount} accessibilityLabel="Balance hidden">₹ ••••••</Text>
           ) : (
-            <AnimatedNumber value={balance} format={formatMoney} style={styles.amount} numberOfLines={1} adjustsFontSizeToFit />
+            <RollingAmount text={formatMoney(balance)} style={[styles.amount, { flex: 0 }]} />
           )}
           <PressableScale
             accessibilityRole="button"
@@ -35,13 +40,13 @@ export default function BalanceCard({ balance, income, expense, monthTitle, onPr
             onPress={() => setHidden((h) => !h)}
             style={styles.eye}
           >
-            <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.textSecondary} />
+            <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.onInkMuted} />
           </PressableScale>
         </View>
       </View>
       <View style={styles.tiles}>
-        <Tile icon="arrow-down" tint={colors.income} pale={colors.incomePale} label="Income" value={hidden ? '••••' : formatMoney(income)} />
-        <Tile icon="arrow-up" tint={colors.expense} pale={colors.expensePale} label="Expenses" value={hidden ? '••••' : formatMoney(expense)} />
+        <Tile icon="arrow-down" tint={colors.incomeFill} pale={colors.onDarkFaint} label="Income" value={hidden ? '••••' : formatMoney(income)} />
+        <Tile icon="arrow-up" tint={colors.expenseFill} pale={colors.onDarkFaint} label="Expenses" value={hidden ? '••••' : formatMoney(expense)} />
       </View>
     </View>
   );
@@ -57,24 +62,40 @@ function Tile({ icon, tint, pale, label, value }: { icon: 'arrow-down' | 'arrow-
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.tileLabel}>{label}</Text>
-        <Text style={[styles.tileValue, { color: tint }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+        <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
       </View>
     </View>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  card: { backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, marginTop: 16 },
+  card: { backgroundColor: colors.ink, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, marginTop: 16, overflow: 'hidden' },
+  glow: { position: 'absolute', top: -80, right: -80, width: 220, height: 220, borderRadius: 110, backgroundColor: colors.primary, opacity: 0.32 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
+  label: { color: colors.onInkMuted, fontSize: 13, fontWeight: '600' },
   monthPill: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 8 },
-  monthText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  monthText: { color: colors.onInkMuted, fontSize: 12, fontWeight: '600' },
   amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  amount: { color: colors.textPrimary, fontSize: 36, fontWeight: '800', flex: 1 },
+  amount: { color: colors.onInk, fontSize: 34, fontWeight: '800', flex: 1 },
   eye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  tiles: { flexDirection: 'row', gap: 8, backgroundColor: colors.card, paddingHorizontal: 8, paddingBottom: 8, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
-  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.background, borderRadius: 14, padding: 14 },
+  tiles: { flexDirection: 'row', gap: 8, backgroundColor: colors.ink, paddingHorizontal: 12, paddingBottom: 12, borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
+  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.onDarkFaint, borderRadius: 16, padding: 14 },
   tileCircle: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  tileLabel: { color: colors.textSecondary, fontSize: 11 },
-  tileValue: { color: colors.textPrimary, fontSize: 15, fontWeight: '700', marginTop: 2 },
+  tileLabel: { color: colors.onInkMuted, fontSize: 11 },
+  tileValue: { color: colors.onInk, fontSize: 15, fontWeight: '700', marginTop: 2, fontVariant: ['tabular-nums'] },
 });
+
+/** Slow diagonal light sweep across the card. Off when animations are reduced. */
+function Shimmer() {
+  const colors = useTheme();
+  const on = useAnimationsOn();
+  const x = useSharedValue(0);
+  useEffect(() => {
+    if (!on) return;
+    x.value = 0;
+    x.value = withRepeat(withTiming(1, { duration: 4500, easing: standardEasing }), -1, false);
+  }, [on, x]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: -160 + x.value * 520 }, { rotate: '20deg' }] }));
+  if (!on) return null;
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -40, bottom: -40, width: 90, backgroundColor: colors.onInk, opacity: 0.07 }, style]} />;
+}

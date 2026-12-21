@@ -1,3 +1,15 @@
+import {incomeRows} from '../incomeStore';
+import {incomeQuestion,incomeStats} from '../incomeStats';
+import {useRole} from '../useRole';
+import {apiFetch,collectionViewer} from '../api/client';
+import {getSyncMeta,setSyncMeta} from '../db';
+import type {Hit} from '../search';
+import SearchBar,{Highlight} from '../components/SearchBar';
+import {matcher} from '../search';
+import {useState as useQueryState} from 'react';
+import { shopQuestion, salesTotal, dayRange, istDateKey, sourceKey } from '../collectionStats';
+import { listCollectionBetween } from '../db';
+import { formatMoney } from '../format';
 import { AI_NAME } from '../brand';
 import { ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -6,7 +18,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStyles, useTheme } from '../themeMode';
-import type { Palette } from '../theme';
+import { fonts, type Palette } from '../theme';
 import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
 import Bubble from '../components/chat/Bubble';
@@ -19,6 +31,9 @@ const OFFLINE_TEXT = "I couldn't reach the server. Check your connection and try
 const SESSION_TEXT = 'Your session has expired. Please log in again.';
 
 export default function AiChatScreen() {
+  const role=useRole();
+  const [query,setQuery]=useQueryState('');
+  const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -39,9 +54,32 @@ export default function AiChatScreen() {
         : SUGGESTIONS;
 
   useEffect(() => {
-    fetchHistory(50).then(setMessages).catch(() => {});
+    let live=true;
+    void collectionViewer().then(async id=>{
+      const key='chat-search:'+id;
+      const cached=await getSyncMeta(key);
+      if(live&&cached)setMessages(JSON.parse(cached));
+      const current=await fetchHistory(50);
+      if(live&&await collectionViewer()===id){
+        setMessages(current);
+        await setSyncMeta(key,JSON.stringify(current));
+      }
+    }).catch(()=>{});
+    return ()=>{live=false;};
   }, []);
 
+  const [older,setOlder]=useState<ChatMessage[]>([]);
+  useEffect(()=>{
+    let live=true;
+    setOlder([]);
+    if(query)void apiFetch<Hit[]>('/api/search?scope=Chat&q='+encodeURIComponent(query)).then(rows=>{
+      if(live)setOlder(rows.reverse().filter(r=>!messages.some(m=>m.text===r.title)).map(r=>({
+        id:r.id,text:r.title,role:r.detail==='USER'?'user':'assistant'
+      })));
+    }).catch(()=>{});
+    return ()=>{live=false;};
+  },[query,messages]);
+  const shown=[...older,...messages.filter(x=>matches(x.text))];
   const scrollEnd = useCallback(() => setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 50), []);
 
   const send = useCallback(
@@ -56,6 +94,29 @@ export default function AiChatScreen() {
       setThinking(true);
       scrollEnd();
       try {
+        if(/^(today['’]?s income|cash income this week)[?.!]?$/i.test(text)){
+          setMessages(m=>[...m,{id:newMessageId(),role:'assistant',replyType:'CLARIFY',
+            text:'Which income do you mean?',suggestions:['Shop '+text,'Personal '+text]}]);
+          return;
+        }
+        const manual=incomeQuestion(text);
+        if(manual){
+          const rows=await incomeRows(role,manual.start,manual.end);
+          const stats=incomeStats(manual.cash?rows.filter(r=>r.sourceId==='CASH'):rows);
+          const period=manual.week&&role!=='STAFF'?'this week':'today';
+          setMessages(m=>[...m,{id:newMessageId(),role:'assistant',
+            text:(role==='STAFF'?'Your ':'Shop ')+(manual.cash?'cash ':'')+'daily income '+period+' · '+formatMoney(stats.total/100)}]);
+          return;
+        }
+        const intent = shopQuestion(text);
+        if (intent) {
+          const {start,end} = dayRange(istDateKey(Date.now()));
+          const rows = await listCollectionBetween(start,end);
+          const value = salesTotal(intent === 'cash' ? rows.filter(r=>sourceKey(r)==='CASH') : rows);
+          setMessages(m=>[...m,{id:newMessageId(),role:'assistant',
+            text:`Shop ${intent === 'cash' ? 'cash' : 'collection'} today · ${formatMoney(value)}`}]);
+          return;
+        }
         const reply = await sendChat(text);
         const id = newMessageId();
         setAnimateId(id);
@@ -78,7 +139,7 @@ export default function AiChatScreen() {
         scrollEnd();
       }
     },
-    [thinking, scrollEnd],
+    [thinking, scrollEnd,role],
   );
 
   return (
@@ -98,9 +159,10 @@ export default function AiChatScreen() {
         </PressableScale>
       </View>
 
+      <SearchBar onChange={setQuery} empty={!shown.length}/>
       <FlatList
         ref={listRef}
-        data={messages}
+        data={shown}
         keyExtractor={(m) => m.id}
         contentContainerStyle={styles.list}
         onContentSizeChange={scrollEnd}
@@ -110,7 +172,7 @@ export default function AiChatScreen() {
             <Text style={styles.dividerSub}>Your personal finance conversation</Text>
           </View>
         }
-        renderItem={({ item }) => <Bubble message={item} animate={item.id === animateId} onSuggestion={send} />}
+        renderItem={({ item }) => query?<Text style={{color:colors.textPrimary,padding:12}}><Highlight text={item.text} query={query}/></Text>:<Bubble message={item} animate={item.id === animateId} onSuggestion={send} />}
         ListFooterComponent={thinking ? <ThinkingDots /> : undefined}
         keyboardShouldPersistTaps="handled"
       />
@@ -158,17 +220,17 @@ export default function AiChatScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.screenBg },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 8 },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 16, fontWeight: '700', color: colors.textPrimary },
-  list: { paddingHorizontal: 16, paddingBottom: 12 },
-  divider: { alignItems: 'center', marginVertical: 12 },
-  dividerTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 1.5, color: colors.textPrimary },
-  dividerSub: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  screen: { flex: 1, backgroundColor: colors.background },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
+  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
+  title: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  list: { paddingHorizontal: 16, paddingBottom: 16 },
+  divider: { alignItems: 'center', marginVertical: 16 },
+  dividerTitle: { fontFamily: fonts.semiBold, fontSize: 12, letterSpacing: 1.2, color: colors.textSecondary },
+  dividerSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 4 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
-  inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 8, backgroundColor: colors.card },
-  plusBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, minHeight: 44, borderRadius: 22, backgroundColor: colors.card, paddingHorizontal: 16, color: colors.textPrimary, fontSize: 14 },
-  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8, backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.cardBorder },
+  plusBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, minHeight: 48, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 16, fontFamily: fonts.regular, color: colors.textPrimary, fontSize: 15 },
+  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
 });

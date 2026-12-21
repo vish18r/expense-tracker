@@ -1,7 +1,7 @@
 // Pure menu logic (no React Native imports) so it can be unit-tested with node:test.
 
 export type Role = 'SUPER_ADMIN' | 'STAFF' | 'USER';
-export type MenuKey = 'home' | 'dashboard' | 'categories' | 'import-sms' | 'profile' | 'settings' | 'admin' | 'daily-collection';
+export type MenuKey = 'daily-income' | 'search' | 'home' | 'dashboard' | 'categories' | 'import-sms' | 'profile' | 'settings' | 'admin' | 'daily-collection';
 
 export type MenuItem = {
   key: MenuKey;
@@ -11,9 +11,6 @@ export type MenuItem = {
   separatorAbove?: boolean;
 };
 
-/** The /admin hub exists, so the Admin item is shown (to SUPER_ADMIN only). */
-export const ADMIN_ROUTE_AVAILABLE = true;
-
 export const MENU_ITEMS: MenuItem[] = [
   { key: 'home', label: 'Home', icon: 'home-outline', href: '/home' },
   { key: 'dashboard', label: 'Dashboard', icon: 'stats-chart-outline', href: '/dashboard' },
@@ -21,11 +18,16 @@ export const MENU_ITEMS: MenuItem[] = [
   { key: 'import-sms', label: 'Messages', icon: 'chatbubble-ellipses-outline', href: '/import-sms' },
   { key: 'profile', label: 'Profile', icon: 'person-outline', href: '/profile' },
   { key: 'settings', label: 'Settings', icon: 'settings-outline', href: '/settings' },
-  { key: 'admin', label: 'Admin', icon: 'shield-checkmark-outline', href: '/admin' },
   { key: 'daily-collection', label: 'Daily collection', icon: 'storefront-outline', href: '/daily-collection', separatorAbove: true },
+  { key: 'daily-income', label: 'Daily income', icon: 'wallet-outline', href: '/daily-income' },
 ];
 
-const STAFF_KEYS: MenuKey[] = ['home', 'profile', 'daily-collection'];
+export const drawerActions:MenuItem[] = [
+  { key: 'search', label: 'Search', icon: 'search-outline', href: '/search' },
+  { key: 'admin', label: 'Admin', icon: 'shield-checkmark-outline', href: '/admin-daily' },
+];
+
+const STAFF_KEYS: MenuKey[] = ['home', 'profile', 'daily-collection', 'daily-income'];
 
 export function normalizeRole(raw: unknown): Role | undefined {
   if (typeof raw !== 'string') return undefined;
@@ -39,20 +41,19 @@ export function roleLabel(role: Role | undefined): string {
   return 'Member';
 }
 
-/** Items the signed-in role may see, in menu order. Unknown/absent role (old server) sees everything except Admin. */
-export function visibleMenuItems(role: unknown, opts: { adminAvailable?: boolean } = {}): MenuItem[] {
+/** The drawer header handles Search and the owner-only admin shortcut separately. */
+export function visibleMenuItems(role: unknown): MenuItem[] {
   const r = normalizeRole(role);
-  const adminAvailable = opts.adminAvailable ?? ADMIN_ROUTE_AVAILABLE;
   return MENU_ITEMS.filter((item) => {
-    if (item.key === 'admin') return r === 'SUPER_ADMIN' && adminAvailable;
-    if (r === 'STAFF') return STAFF_KEYS.includes(item.key);
-    return true;
+    return r !== 'STAFF' || STAFF_KEYS.includes(item.key);
   });
 }
 
 /** Whether a role may open a route (used by the on-screen guards, so a hidden screen cannot be opened by a link). */
 export function canOpenRoute(role: unknown, href: string): boolean {
   const r = normalizeRole(role);
+  if (href.startsWith('/admin')) return r === 'SUPER_ADMIN';
+  if (href === '/search' || href === '/daily-collection-all') return true;
   if (r !== 'STAFF') return true;
   return MENU_ITEMS.some((i) => i.href === href && STAFF_KEYS.includes(i.key));
 }

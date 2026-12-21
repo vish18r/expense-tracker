@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useStyles, useTheme } from '../../themeMode';
-import type { Palette } from '../../theme';
+import { fonts, type Palette } from '../../theme';
 import { formatMoney } from '../../format';
 import type { ChatCard } from '../../api/ai';
 
@@ -70,16 +70,17 @@ export default function ReplyCards({ cards }: { cards: ChatCard[] }) {
   );
 }
 
+// Inner cards sit on the Munshi bubble, so they use the surface token with a hairline border.
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  card: { marginTop: 8, backgroundColor: colors.card, borderRadius: 14, padding: 10, gap: 10 },
+  card: { marginTop: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 16, padding: 12, gap: 12 },
   catRow: { gap: 4 },
   catTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  catName: { flexShrink: 1, color: colors.textPrimary, fontSize: 13, fontWeight: '600' },
-  catAmount: { color: colors.textPrimary, fontSize: 13, fontWeight: '700' },
+  catName: { flexShrink: 1, fontFamily: fonts.medium, color: colors.textPrimary, fontSize: 13 },
+  catAmount: { fontFamily: fonts.semiBold, color: colors.textPrimary, fontSize: 13, fontVariant: ['tabular-nums'] },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.primaryPale, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
-  catPercent: { color: colors.textSecondary, fontSize: 11, alignSelf: 'flex-end' },
+  catPercent: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 11, alignSelf: 'flex-end' },
   cmpRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cmpSub: { color: colors.textSecondary, fontSize: 11, marginTop: 1 },
-  cmpChange: { fontSize: 13, fontWeight: '700' },
+  cmpSub: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 11, marginTop: 1 },
+  cmpChange: { fontFamily: fonts.semiBold, fontSize: 13, fontVariant: ['tabular-nums'] },
 });

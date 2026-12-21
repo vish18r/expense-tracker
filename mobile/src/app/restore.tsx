@@ -7,6 +7,7 @@ import { syncNow } from '../sync';
 import { getSyncSnapshot } from '../syncStatus';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
+import { fonts } from '../theme';
 
 export default function RestoreScreen() {
   const colors = useTheme();
@@ -58,9 +59,9 @@ export default function RestoreScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.screenBg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.textPrimary, marginTop: 16 },
+  screen: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
+  title: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary, marginTop: 16 },
   count: { fontSize: 14, color: colors.textSecondary },
-  box: { alignSelf: 'stretch', gap: 10, marginTop: 16 },
-  error: { color: colors.expenseRed, textAlign: 'center', fontSize: 14 },
+  box: { alignSelf: 'stretch', gap: 12, marginTop: 24 },
+  error: { color: colors.expense, textAlign: 'center', fontSize: 14, lineHeight: 20 },
 });

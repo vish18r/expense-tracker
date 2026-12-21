@@ -13,6 +13,7 @@ import { clearWhoAmI, refreshWhoAmI } from '../useRole';
 import { MIN_PASSWORD_LENGTH, validateNewPasswordForm, validatePasswordRules } from '../passwordRules';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
+import { fonts } from '../theme';
 
 /** First login of an account created by an admin: a new password is required before anything else. */
 export default function SetPasswordScreen() {
@@ -125,14 +126,14 @@ function Rule({ ok, text }: { ok: boolean; text: string }) {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 24, gap: 14 },
-  badge: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
-  title: { fontSize: 22, fontWeight: '700', color: colors.textPrimary, textAlign: 'center' },
-  sub: { fontSize: 14, color: colors.textSecondary, textAlign: 'center', marginBottom: 4 },
-  rules: { gap: 6, paddingVertical: 4 },
+  content: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 32, gap: 16 },
+  badge: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
+  title: { fontSize: 24, fontFamily: fonts.semiBold, color: colors.textPrimary, textAlign: 'center' },
+  sub: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginBottom: 8, lineHeight: 22 },
+  rules: { gap: 8, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card },
   ruleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ruleText: { fontSize: 13, color: colors.textSecondary },
   error: { color: colors.expense, fontSize: 13 },
-  logout: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  logout: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   logoutText: { color: colors.textSecondary, fontSize: 14 },
 });

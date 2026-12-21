@@ -15,3 +15,15 @@ export function motionDuration(ms: number, reduceMotion: boolean): number {
   if (reduceMotion) return 0;
   return Math.min(MOTION.slow, Math.max(MOTION.fast, ms));
 }
+
+/** Spring presets for interactive motion (press, sheet snap, tab indicator). Plain numbers, so this file stays pure. */
+export const SPRING = {
+  snappy: { damping: 22, stiffness: 320, mass: 0.8 },
+  gentle: { damping: 20, stiffness: 140, mass: 1 },
+  bouncy: { damping: 11, stiffness: 200, mass: 1 },
+} as const;
+
+/** Animations run only when the phone's reduce-motion setting is off AND the app's "Reduce animations" switch is off. */
+export function animationsEnabled(osReduceMotion: boolean, appReduceAnimations: boolean): boolean {
+  return !osReduceMotion && !appReduceAnimations;
+}

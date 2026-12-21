@@ -2,33 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { badgeText, canOpenRoute, isActiveItem, normalizePath, visibleMenuItems } from './menuItems';
 
-const labels = (role: unknown, opts?: { adminAvailable?: boolean }) => visibleMenuItems(role, opts).map((i) => i.label);
+const labels=(role:unknown)=>visibleMenuItems(role).map(i=>i.label);
 
-test('menu order is fixed and Daily collection is always last', () => {
-  const all = ['Home', 'Dashboard', 'Categories', 'Messages', 'Profile', 'Settings', 'Daily collection'];
-  assert.deepEqual(labels('USER'), all);
-  assert.equal(labels('USER').at(-1), 'Daily collection');
-  assert.equal(visibleMenuItems('USER').at(-1)?.separatorAbove, true);
-});
-
-test('unknown or absent role (old server) sees everything except Admin', () => {
-  assert.deepEqual(labels(undefined), labels('USER'));
-  assert.deepEqual(labels(null), labels('USER'));
-  assert.deepEqual(labels('something-else'), labels('USER'));
-});
-
-test('STAFF sees only Home, Profile and Daily collection (last)', () => {
-  assert.deepEqual(labels('STAFF'), ['Home', 'Profile', 'Daily collection']);
-  assert.deepEqual(labels('staff'), ['Home', 'Profile', 'Daily collection']);
-});
-
-test('Admin appears only for SUPER_ADMIN, between Settings and Daily collection, and only once the route exists', () => {
-  assert.deepEqual(labels('SUPER_ADMIN', { adminAvailable: false }), labels('USER'));
-  assert.deepEqual(labels('SUPER_ADMIN', { adminAvailable: true }), [
-    'Home', 'Dashboard', 'Categories', 'Messages', 'Profile', 'Settings', 'Admin', 'Daily collection',
-  ]);
-  assert.ok(!labels('USER', { adminAvailable: true }).includes('Admin'));
-  assert.ok(!labels('STAFF', { adminAvailable: true }).includes('Admin'));
+test('Daily income is last, after Daily collection',()=>{
+  const order=['Home','Dashboard','Categories','Messages','Profile','Settings','Daily collection','Daily income'];
+  for(const role of ['USER','SUPER_ADMIN',undefined])assert.deepEqual(labels(role),order);
+  assert.deepEqual(labels('STAFF'),['Home','Profile','Daily collection','Daily income']);
+  assert.equal(canOpenRoute('STAFF','/daily-income'),true);
+  assert.equal(canOpenRoute('STAFF','/admin-income'),false);
 });
 
 test('route guard: STAFF cannot open hidden screens, others can', () => {
@@ -55,4 +36,21 @@ test('badge is hidden at zero and shows the count otherwise', () => {
   assert.equal(badgeText(-3), null);
   assert.equal(badgeText(12), '12');
   assert.equal(badgeText(150), '99+');
+});
+
+test('Admin header action is guarded by role',()=>{
+  for(const role of ['STAFF','USER',undefined])assert.equal(canOpenRoute(role,'/admin-daily'),false);
+  assert.equal(canOpenRoute('SUPER_ADMIN','/admin-daily'),true);
+});
+
+test('a missing role cannot open either admin view',()=>{
+  for(const role of [undefined,null,'unknown'])for(const route of ['/admin-daily','/admin-income'])
+    assert.equal(canOpenRoute(role,route),false);
+});
+test('staff drawer remains restricted regardless of case',()=>{
+  assert.deepEqual(labels('staff'),labels('STAFF'));
+});
+test('income icon differs from the collection storefront',()=>{
+  const items=visibleMenuItems('USER');
+  assert.notEqual(items.at(-1)?.icon,items.at(-2)?.icon);
 });

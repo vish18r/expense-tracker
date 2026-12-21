@@ -1,21 +1,26 @@
+import { SPRING } from '../../motion';
+import { useAnimationsOn } from '../../ui/useMotionOn';
+import {Highlight} from '../SearchBar';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import CategoryGlyph from '../../ui/CategoryGlyph';
 import { categoryStyle } from '../../categoryStyle';
 import { formatMoney } from '../../format';
 import { useStyles } from '../../themeMode';
-import type { Palette } from '../../theme';
+import { fonts, type Palette } from '../../theme';
 import PressableScale from '../../ui/PressableScale';
+import { Amount } from '../../ui/kit';
 
-type Props = { category: string; amount: number; percent: number; index: number; onPress: () => void };
+type Props = { query?:string; category: string; amount: number; percent: number; index: number; onPress: () => void };
 
-export default function CategoryBar({ category, amount, percent, index, onPress }: Props) {
-  const reduce = useReducedMotion();
+export default function CategoryBar({ query="",category, amount, percent, index, onPress }: Props) {
+  const reduce = !useAnimationsOn();
   const styles = useStyles(makeStyles);
   const w = useSharedValue(0);
   useEffect(() => {
-    w.value = withDelay(reduce ? 0 : index * 60, withTiming(amount > 0 ? Math.min(Math.max(percent, 2), 100) : 0, { duration: reduce ? 0 : 600 }));
+    const fillTarget = amount > 0 ? Math.min(Math.max(percent, 2), 100) : 0;
+    w.value = reduce ? fillTarget : withDelay(index * 60, withSpring(fillTarget, SPRING.gentle));
   }, [percent, amount, index, reduce, w]);
   const fill = useAnimatedStyle(() => ({ width: `${w.value}%` }));
   const catStyle = categoryStyle(category);
@@ -28,12 +33,12 @@ export default function CategoryBar({ category, amount, percent, index, onPress 
       style={styles.card}
     >
       <View style={[styles.iconWrap, { backgroundColor: catStyle.color }]}>
-        <CategoryGlyph name={category} size={22} color={catStyle.onColor} />
+        <CategoryGlyph name={category} size={20} color={catStyle.onColor} />
       </View>
       <View style={styles.body}>
         <View style={styles.top}>
-          <Text style={styles.name} numberOfLines={1}>{category}</Text>
-          <Text style={styles.amount}>{formatMoney(amount)}</Text>
+          <Text style={styles.name} numberOfLines={1}><Highlight text={category} query={query}/></Text>
+          <Amount text={formatMoney(amount)} style={styles.amount} />
         </View>
         <View style={styles.track}>
           <Animated.View style={[styles.fill, fill, { backgroundColor: catStyle.color }]} />
@@ -45,14 +50,13 @@ export default function CategoryBar({ category, amount, percent, index, onPress 
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.cardBg, borderRadius: 16, padding: 12, marginBottom: 10, minHeight: 64 },
-  iconWrap: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.trackBg, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  icon: { fontSize: 20 },
+  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, minHeight: 72 },
+  iconWrap: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 16 },
   body: { flex: 1 },
-  top: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  name: { fontSize: 14, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 },
-  amount: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
-  track: { height: 8, borderRadius: 4, backgroundColor: colors.trackBg, overflow: 'hidden' },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  name: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary, flexShrink: 1, marginRight: 8 },
+  amount: { color: colors.textPrimary, fontSize: 15 },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.primaryPale, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  percent: { fontSize: 11, color: colors.textSecondary, textAlign: 'right', marginTop: 3 },
+  percent: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, textAlign: 'right', marginTop: 4 },
 });

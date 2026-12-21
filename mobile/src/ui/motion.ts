@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useReducedMotion } from 'react-native-reanimated';
+import { useAnimationsOn } from './useMotionOn';
 
 export const DURATION = { screen: 250, countUp: 800, splash: 1200, stagger: 60 } as const;
 
@@ -11,6 +11,6 @@ export const haptic = {
 
 /** Returns 0 when the system "reduce motion" setting is on, otherwise the given duration. */
 export function useMotionDuration(ms: number): number {
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   return reduce ? 0 : ms;
 }

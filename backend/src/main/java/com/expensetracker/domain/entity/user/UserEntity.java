@@ -59,6 +59,9 @@ public class UserEntity {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean emailReminder;
 
+    @Column(nullable=false, columnDefinition="boolean default false")
+    private boolean shareShopTotal;
+
     @Builder.Default
     private String reminderTime = "18:00";
 

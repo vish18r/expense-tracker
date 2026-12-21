@@ -155,7 +155,7 @@ export default function LoginScreen() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   style={styles.input}
-                  leftIcon={<Ionicons name="mail-outline" size={18} color={colors.helperGrey} />}
+                  leftIcon={<Ionicons name="mail-outline" size={20} color={colors.textSecondary} />}
                 />
               </View>
 
@@ -164,7 +164,7 @@ export default function LoginScreen() {
                 value={password}
                 onChangeText={setPassword}
                 placeholder="Enter your password"
-                leftIcon={<Ionicons name="lock-closed-outline" size={18} color={colors.helperGrey} />}
+                leftIcon={<Ionicons name="lock-closed-outline" size={20} color={colors.textSecondary} />}
               />
 
               <View style={styles.forgotRow}>
@@ -201,7 +201,7 @@ export default function LoginScreen() {
                 accessibilityLabel="Continue with Google"
                 style={styles.googleBtn}
               >
-                <Ionicons name="logo-google" size={18} color={colors.primary} />
+                <Ionicons name="logo-google" size={20} color={colors.textPrimary} />
                 <Text style={[styles.googleText, { fontFamily: regularFont }]}>Continue with Google</Text>
               </PressableScale>
 
@@ -245,29 +245,29 @@ export default function LoginScreen() {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  content: { flexGrow: 1, alignItems: 'center', paddingBottom: 24 },
-  header: { width: '100%', height: 150 },
-  column: { width: '100%', maxWidth: 420, paddingHorizontal: 24, paddingTop: 20 },
-  signInRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  content: { flexGrow: 1, alignItems: 'center', paddingBottom: 32 },
+  header: { width: '100%', height: 0 },
+  column: { width: '100%', maxWidth: 420, paddingHorizontal: 24, paddingTop: 32 },
+  signInRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   signInFlex: { flex: 1 },
-  bioBtn: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.trackBg, alignItems: 'center', justifyContent: 'center' },
+  bioBtn: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   bioBtnDim: { opacity: 0.55 },
-  hintBio: { fontSize: 12, color: colors.mutedGrey, marginTop: 8 },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 20 },
+  hintBio: { fontSize: 12, color: colors.textSecondary, marginTop: 8 },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 24 },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
-  dividerText: { fontSize: 12, color: colors.helperGrey },
-  googleBtn: { marginTop: 14, minHeight: 48, borderRadius: 24, backgroundColor: colors.inputBackground, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  googleText: { fontSize: 14, color: colors.textPrimary },
+  dividerText: { fontSize: 12, color: colors.textSecondary },
+  googleBtn: { marginTop: 16, height: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  googleText: { fontSize: 15, color: colors.textPrimary },
   title: { fontSize: 24, color: colors.textPrimary, marginBottom: 4 },
-  subtitle: { fontSize: 14, color: colors.textSecondary, marginBottom: 24 },
-  fieldSpacer: { marginBottom: 6 },
-  input: { height: 52, borderRadius: 8, paddingHorizontal: 16, fontSize: 16 },
-  forgotRow: { alignItems: 'flex-end', marginTop: -6, marginBottom: 20 },
-  forgotText: { fontSize: 14, color: colors.mutedGrey },
-  errorText: { fontSize: 13, color: colors.red, textAlign: 'center', marginTop: 10 },
-  footer: { marginTop: 24, alignItems: 'center' },
-  hint: { fontSize: 11, color: colors.helperGrey, marginTop: -6 },
-  footerText: { fontSize: 13, color: colors.charcoal },
-  signupLink: { color: colors.expense, textDecorationLine: 'underline' },
-  devServerBlock: { marginTop: 20 },
+  subtitle: { fontSize: 15, color: colors.textSecondary, marginBottom: 32, lineHeight: 22 },
+  fieldSpacer: { marginBottom: 0 },
+  input: { height: 52, borderRadius: 16, paddingHorizontal: 16, fontSize: 16 },
+  forgotRow: { alignItems: 'flex-end', marginTop: -8, marginBottom: 24 },
+  forgotText: { fontSize: 14, color: colors.primary },
+  errorText: { fontSize: 13, color: colors.expense, textAlign: 'center', marginTop: 12 },
+  footer: { marginTop: 32, alignItems: 'center' },
+  hint: { fontSize: 12, color: colors.textSecondary, marginTop: -6 },
+  footerText: { fontSize: 14, color: colors.textSecondary },
+  signupLink: { color: colors.primary, textDecorationLine: 'underline' },
+  devServerBlock: { marginTop: 24 },
 });

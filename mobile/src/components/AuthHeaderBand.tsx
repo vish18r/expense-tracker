@@ -21,10 +21,10 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   band: {
     width: '100%',
     backgroundColor: colors.background,
-    paddingTop: 28,
-    paddingBottom: 20,
+    paddingTop: 32,
+    paddingBottom: 24,
     alignItems: 'center',
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
 });

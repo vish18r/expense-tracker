@@ -1,5 +1,11 @@
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { SPRING } from '../../motion';
+import { haptic } from '../../ui/motion';
+import { useAnimationsOn } from '../../ui/useMotionOn';
 import { router } from 'expo-router';
 import type { Transaction } from '../../db';
 import { formatMoney } from '../../format';
@@ -12,9 +18,32 @@ import { formatDayLabel } from '../../utils/groupByDay';
 import { openRename, usePayeeNames } from '../../payeeStore';
 import { displayNameFor } from '../../utils/payee';
 
-type Props = { transaction: Transaction; showDate?: boolean; onLongPress?: (t: Transaction) => void };
+type Props = { transaction: Transaction; showDate?: boolean; onLongPress?: (t: Transaction) => void; onSwipeDelete?: (t: Transaction) => void };
 
-function TxRow({ transaction: t, showDate = true, onLongPress }: Props) {
+const SWIPE_MAX = 120;
+const SWIPE_TRIGGER = 96;
+
+function TxRow({ transaction: t, showDate = true, onLongPress, onSwipeDelete }: Props) {
+  const on = useAnimationsOn();
+  const dragX = useSharedValue(0);
+  const triggerSwipe = (x: Transaction) => onSwipeDelete?.(x);
+  const buzz = () => haptic.warning();
+  const swipe = Gesture.Pan()
+    .enabled(!!onSwipeDelete)
+    .activeOffsetX([-12, 12])
+    .failOffsetY([-12, 12])
+    .onUpdate((e) => {
+      dragX.value = Math.max(-SWIPE_MAX, Math.min(0, e.translationX));
+    })
+    .onEnd(() => {
+      const revealed = dragX.value <= -SWIPE_TRIGGER;
+      dragX.value = on ? withSpring(0, SPRING.snappy) : 0;
+      if (revealed) {
+        runOnJS(buzz)();
+        runOnJS(triggerSwipe)(t);
+      }
+    });
+  const rowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: dragX.value }] }));
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const income = t.type === 'income';
@@ -23,6 +52,14 @@ function TxRow({ transaction: t, showDate = true, onLongPress }: Props) {
   const subtitle = showDate ? `${t.payment} · ${formatDayLabel(t.date)}` : t.payment;
   const catStyle = categoryStyle(t.category);
   return (
+    <View style={styles.swipeWrap}>
+      {onSwipeDelete ? (
+        <View style={styles.swipeBg} pointerEvents="none">
+          <Ionicons name="trash-outline" size={22} color={colors.onButton} />
+        </View>
+      ) : null}
+      <GestureDetector gesture={swipe}>
+        <Animated.View style={rowStyle}>
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${income ? 'income' : 'expense'} ${formatMoney(t.amount)}`}
@@ -49,6 +86,9 @@ function TxRow({ transaction: t, showDate = true, onLongPress }: Props) {
         {formatMoney(t.amount)}
       </Text>
     </PressableScale>
+        </Animated.View>
+      </GestureDetector>
+    </View>
   );
 }
 
@@ -56,6 +96,8 @@ export default memo(TxRow);
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 8, backgroundColor: colors.cardBg },
+  swipeWrap: { position: 'relative' },
+  swipeBg: { position: 'absolute', right: 0, top: 0, bottom: 0, width: SWIPE_MAX, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.expenseFill, borderRadius: 12 },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   icon: { fontSize: 20 },
   mid: { flex: 1 },

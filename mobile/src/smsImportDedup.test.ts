@@ -11,7 +11,7 @@ function candidate(overrides: Partial<ParsedSmsTransaction>): ParsedSmsTransacti
     merchant: 'Cafe Coffee Day',
     date: '2026-12-03',
     refId: null,
-    rawBody: 'test',
+    sender: 'Sample',
     ...overrides,
   };
 }

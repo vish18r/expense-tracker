@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
-import { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming, withDelay } from 'react-native-reanimated';
+import { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming, withDelay } from 'react-native-reanimated';
+import { useAnimationsOn } from './useMotionOn';
 import { EASING, MOTION } from '../motion';
 
 export const standardEasing = Easing.bezier(...EASING.standard);
 
 /** Horizontal shake for a field with an error. Does nothing when reduce motion is on. */
 export function useShake(trigger: unknown) {
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   const x = useSharedValue(0);
   useEffect(() => {
     if (!trigger || reduce) return;
@@ -24,7 +25,7 @@ export function useShake(trigger: unknown) {
 
 /** Brief tint behind a newly added row that fades out. Shown only when `active`, never with reduce motion. */
 export function useHighlightFade(active: boolean) {
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   const o = useSharedValue(active && !reduce ? 1 : 0);
   useEffect(() => {
     if (!active || reduce) return;
