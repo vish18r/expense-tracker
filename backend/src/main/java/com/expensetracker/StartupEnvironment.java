@@ -14,7 +14,10 @@ public final class StartupEnvironment implements EnvironmentPostProcessor {
         log = logs.getLog(getClass());
     }
 
-    static final String REQUIRED = "SUPERADMIN_EMAIL SUPERADMIN_PHONE SUPERADMIN_PASSWORD JWT_SECRET SPRING_DATASOURCE_URL SPRING_DATASOURCE_USERNAME SPRING_DATASOURCE_PASSWORD SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD MAIL_FROM APP_DOWNLOAD_URL";
+    // Production must refuse to start without these: they are what Render provides and the app cannot run without them.
+    static final String REQUIRED = "JWT_SECRET DB_URL DB_USERNAME DB_PASSWORD";
+    // Production features that degrade gracefully when unset (super admin seeding, SMTP shop mail, download links).
+    static final String OPTIONAL = "SUPERADMIN_EMAIL SUPERADMIN_PHONE SUPERADMIN_PASSWORD SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD MAIL_FROM APP_DOWNLOAD_URL";
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment env, SpringApplication app) {
@@ -24,6 +27,12 @@ public final class StartupEnvironment implements EnvironmentPostProcessor {
                 .toList();
             if (!missing.isEmpty()) {
                 throw new IllegalStateException("Missing production variables " + String.join(", ", missing));
+            }
+            var unset = Arrays.stream(OPTIONAL.split(" "))
+                .filter(key -> !StringUtils.hasText((String) env.getSystemEnvironment().get(key)))
+                .toList();
+            if (!unset.isEmpty()) {
+                log.warn("Production variables not set (optional features disabled): " + String.join(", ", unset));
             }
             return;
         }
