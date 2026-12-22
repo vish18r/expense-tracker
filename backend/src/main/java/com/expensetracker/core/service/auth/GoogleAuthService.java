@@ -14,7 +14,7 @@ import java.util.Map;
 
 /**
  * Verifies Google ID tokens via Google's tokeninfo endpoint and signs the matching user in,
- * creating the account on first use. Disabled unless a web client ID is configured.
+ * without registering new accounts. Disabled unless a web client ID is configured.
  */
 @Service
 public class GoogleAuthService {
@@ -25,25 +25,26 @@ public class GoogleAuthService {
     private final UserRepository userRepository;
     private final JwtService jwtService;
     private final String webClientId;
-    private final RestClient restClient = RestClient.create();
+    private final RestClient restClient;
 
-    public GoogleAuthService(UserRepository userRepository,
+    public GoogleAuthService(RestClient.Builder builder, UserRepository userRepository,
                              JwtService jwtService,
                              @Value("${app.google.web-client-id:}") String webClientId) {
+        this.restClient = builder.build();
         this.userRepository = userRepository;
         this.jwtService = jwtService;
         this.webClientId = webClientId == null ? "" : webClientId.trim();
     }
 
     /**
-     * Verifies the ID token and returns a JWT for the matching (or newly created) user.
+     * Verifies the ID token and returns a JWT for the registered user.
      *
      * @param idToken the Google ID token
-     * @return a not-configured, invalid, or success result
+     * @return the sign-in outcome
      */
     public GoogleAuthResult signIn(String idToken) {
         if (webClientId.isEmpty()) {
-            return GoogleAuthResult.notConfigured();
+            return GoogleAuthResult.failure(GoogleAuthResult.Status.NOT_CONFIGURED);
         }
 
         Map<String, Object> claims;
@@ -52,29 +53,24 @@ public class GoogleAuthService {
                     .body(new ParameterizedTypeReference<Map<String, Object>>() {});
         } catch (Exception e) {
             logger.warn("Google token verification failed: {}", e.getClass().getSimpleName());
-            return GoogleAuthResult.invalid();
+            return GoogleAuthResult.failure(GoogleAuthResult.Status.INVALID);
         }
         if (claims == null || !isValid(claims)) {
-            return GoogleAuthResult.invalid();
+            return GoogleAuthResult.failure(GoogleAuthResult.Status.INVALID);
         }
 
-        String email = String.valueOf(claims.get("email")).trim().toLowerCase();
+        String email = String.valueOf(claims.get("email")).trim().toLowerCase(java.util.Locale.ROOT);
         UserEntity user = userRepository.findByEmailIgnoreCase(email).orElse(null);
         if (user == null) {
-            user = UserEntity.builder()
-                    .email(email)
-                    .firstName(asString(claims.get("given_name")))
-                    .lastName(asString(claims.get("family_name")))
-                    .verified(true)
-                    .build();
-            userRepository.save(user);
-        } else if (!user.isVerified()) {
-            // An unverified account may have been pre-registered by someone else with this email and their own
-            // password; drop that password so only the verified Google owner can use the account.
-            user.setPasswordHash(null);
-            user.setVerified(true);
-            userRepository.save(user);
+            return GoogleAuthResult.failure(GoogleAuthResult.Status.NOT_FOUND);
         }
+        Instant now = Instant.now();
+        if (!user.isEnabled() || !user.isVerified() || user.isMustChangePassword()
+                || (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now))) {
+            return GoogleAuthResult.failure(GoogleAuthResult.Status.BLOCKED);
+        }
+        user.setLastLoginAt(now);
+        userRepository.save(user);
         return GoogleAuthResult.success(jwtService.generateToken(user.getEmail(),user.getSessionVersion()));
     }
 
@@ -94,9 +90,5 @@ public class GoogleAuthService {
         } catch (NumberFormatException e) {
             return false;
         }
-    }
-
-    private static String asString(Object value) {
-        return value == null ? null : String.valueOf(value);
     }
 }

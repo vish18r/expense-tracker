@@ -37,7 +37,7 @@ public class GoogleAuthController {
     }
 
     /**
-     * @return 200 with a {@link TokenResponse}, 401 on an invalid token, or 501 if not configured
+     * @return 200 with a {@link TokenResponse}, 401 for invalid tokens, 404 for unknown accounts, 403 for blocked accounts or 501 if unconfigured
      */
     @PostMapping(path = "/google",
             produces = MediaType.APPLICATION_JSON_VALUE,
@@ -51,14 +51,16 @@ public class GoogleAuthController {
         }
         GoogleAuthResult result = googleAuthService.signIn(request.idToken());
 
-        if (result.isNotConfigured()) {
-            return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
+        return switch (result.status()) {
+            case NOT_CONFIGURED -> ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
                     .body(new MessageResponse("Google sign-in is not configured"));
-        }
-        if (result.isInvalid()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            case INVALID -> ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(new MessageResponse("Invalid Google sign-in token"));
-        }
-        return ResponseEntity.ok(new TokenResponse(result.token()));
+            case NOT_FOUND -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(new MessageResponse("User not found"));
+            case BLOCKED -> ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(new MessageResponse("Google sign-in unavailable. Try signing in with your password."));
+            case SUCCESS -> ResponseEntity.ok(new TokenResponse(result.token()));
+        };
     }
 }

@@ -1,3 +1,4 @@
+import {router} from 'expo-router';
 import React from 'react';
 import {Text,View,TextInput,Pressable,ScrollView,RefreshControl,Modal,KeyboardAvoidingView} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -11,10 +12,10 @@ export function Label({children,big=false}:Children & {big?:boolean}){
  const c=useTheme();
  return <Text style={{color:c.textPrimary,fontFamily:big?fonts.semiBold:fonts.regular,fontSize:big?19:14}}>{children}</Text>
 }
-export function Page({title,children,refresh,busy=false}:Children & {title:string;refresh?:()=>void;busy?:boolean}){
+export function Page({title,children,refresh,busy=false,back=false}:Children & {back?:boolean;title:string;refresh?:()=>void;busy?:boolean}){
  const c=useTheme();
  return <SafeAreaView style={{flex:1,backgroundColor:c.background}}>
-  <View style={{flexDirection:'row',alignItems:'center',padding:12,gap:12}}><HamburgerButton/><Label big>{title}</Label></View>
+  <View style={{flexDirection:'row',alignItems:'center',padding:12,gap:12}}>{back?<Link text="‹ Back" press={()=>router.canGoBack()?router.back():router.replace('/')} />:<HamburgerButton/>}<Label big>{title}</Label></View>
   <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:16,gap:14,paddingBottom:90}}
    refreshControl={refresh?<RefreshControl refreshing={busy} onRefresh={refresh}/>:undefined}>{children}</ScrollView>
  </SafeAreaView>
@@ -34,13 +35,14 @@ export function Link({text,press}:{text:string;press:()=>void}){
  const c=useTheme();
  return <Pressable accessibilityRole="button" onPress={press} style={{paddingVertical:9,paddingRight:12}}><Text style={{color:c.primary,fontFamily:fonts.semiBold}}>{text}</Text></Pressable>
 }
-export function Sheet({children,close}:Children & {close:()=>void}){
+export function Sheet({children,close,menu=false}:Children & {close:()=>void;menu?:boolean}){
  const c=useTheme();
  return <Modal transparent animationType="slide" onRequestClose={close}>
   <KeyboardAvoidingView behavior="padding" style={{flex:1,justifyContent:'flex-end',backgroundColor:c.overlay}}>
-   <ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:'90%',backgroundColor:c.background,borderTopLeftRadius:24,borderTopRightRadius:24}}
+   <Pressable accessibilityLabel="Dismiss" style={{flex:1}} onPress={close}/>
+   <ScrollView keyboardShouldPersistTaps="handled" style={{flexGrow:0,maxHeight:'90%',backgroundColor:c.background,borderTopLeftRadius:24,borderTopRightRadius:24}}
     contentContainerStyle={{padding:22,gap:12,paddingBottom:60}}>
-    {children}<Link text="Cancel" press={close}/>
+    {children}{!menu&&<Link text="Cancel" press={close}/>}
    </ScrollView>
   </KeyboardAvoidingView>
  </Modal>

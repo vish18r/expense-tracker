@@ -46,6 +46,8 @@ public class ApiErrors implements ResponseBodyAdvice<Object> {
         int status=servlet.getServletResponse().getStatus();
         if (status<400) return value;
         var data=body(status);
+        if (status==400 && value instanceof Map<?,?> amounts && amounts.get("remainingPaise") instanceof Number remaining)
+            data.put("remainingPaise",remaining);
         if (value instanceof MessageResponse message) data.put("message",message.message());
         if (value instanceof Map<?,?> map && map.get("errors") instanceof Map<?,?> fields) {
             data.put("fieldErrors",fields);

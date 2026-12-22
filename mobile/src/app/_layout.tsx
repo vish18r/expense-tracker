@@ -1,9 +1,11 @@
+import {memberDestination} from '../memberBook';
+import {bootstrapRole} from '../useRole';
 import {refreshWhoAmI,useRole} from '../useRole';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useAnimationsOn } from '../ui/useMotionOn';
 import { loadReduceAnimations } from '../motionPrefs';
-import { router, Stack, ThemeProvider } from 'expo-router';
+import { router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as NavigationBar from 'expo-navigation-bar';
 import { Platform, useWindowDimensions } from 'react-native';
@@ -35,14 +37,22 @@ export default function RootLayout() {
 }
 
 function ThemedRoot() {
+  const palette = useTheme();
+  const { resolvedDark, ready } = useThemeMode();
   const role=useRole();
+  const [checked,check]=useState(false);
+  const path=usePathname();
+  const member=role==='GENERAL_USER';
+  useEffect(()=>{void bootstrapRole().finally(()=>check(true))},[]);
+  useEffect(()=>{
+    const redirect=memberDestination(path,role);
+    if(checked && ready && redirect)router.replace(redirect);
+  },[checked,role,path,ready]);
   useEffect(()=>{
     if(!role)return;
     const timer=setInterval(()=>void refreshWhoAmI(),30000);
     return ()=>clearInterval(timer);
   },[role]);
-  const palette = useTheme();
-  const { resolvedDark, ready } = useThemeMode();
   // Falls back to the system font automatically if Poppins fails to load (fontsLoaded stays false).
   const [fontsLoaded] = useFonts({
     Poppins_400Regular,
@@ -59,13 +69,14 @@ function ThemedRoot() {
 
   // Tapping the daily reminder notification opens the add-entry screen.
   useEffect(() => {
+    if(member||!checked)return;
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
       if (response.notification.request.identifier === DAILY_REMINDER_IDENTIFIER) {
         router.push('/add');
       }
     });
     return () => subscription.remove();
-  }, []);
+  }, [member,checked]);
 
   // Circular reveal on a theme change: the new background grows out from the top-right corner.
   // Instant when animations are off.
@@ -94,7 +105,7 @@ function ThemedRoot() {
   }, []);
 
   // Wait for the saved theme before the first frame, so dark mode never flashes white.
-  if (!ready) return null;
+  if (!ready||!checked) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: palette.background }}>
@@ -110,6 +121,7 @@ function ThemedRoot() {
           animationDuration: 250,
         }}
       >
+        <Stack.Protected guard={!member}>
         <Stack.Screen name="index" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="login" options={{ title: 'Log in', headerShown: false, animation: 'fade_from_bottom' }} />
@@ -117,10 +129,11 @@ function ThemedRoot() {
         <Stack.Screen name="verify" options={{ title: 'Verify email', headerShown: false, animation: 'fade_from_bottom' }} />
         <Stack.Screen name="forgot" options={{ title: 'Forgot password', headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="set-password" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
-        <Stack.Screen name="khata" options={{headerShown:false}}/>
+        <Stack.Screen name="users/[id]" options={{headerShown:false,animation:'slide_from_right'}}/>
+        <Stack.Screen name="admins/[id]" options={{headerShown:false,animation:'slide_from_right'}}/>
         <Stack.Screen name="shop-dashboard" options={{headerShown:false}}/>
         <Stack.Screen name="shop-profile" options={{headerShown:false}}/>
-        <Stack.Protected guard={role!=='GENERAL_USER'}>
+        <Stack.Screen name="baki-tracker" options={{headerShown:false}}/>
         <Stack.Screen name="users" options={{headerShown:false}}/>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="add" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
@@ -154,8 +167,9 @@ function ThemedRoot() {
         <Stack.Screen name="import-sms" options={{ title: 'Messages', headerLeft: () => <HamburgerButton /> }} />
         <Stack.Screen name="import-notifications" options={{ title: 'Captured payments' }} />
         </Stack.Protected>
+        <Stack.Screen name="khata" options={{headerShown:false,gestureEnabled:!member}}/>
       </Stack>
-      <SideMenuHost />
+      {!member&&<SideMenuHost />}
       <AppLockGate />
       <Animated.View
         pointerEvents="none"

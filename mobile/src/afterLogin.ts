@@ -1,4 +1,4 @@
-import {refreshWhoAmI} from './useRole';
+import {rememberRole} from './useRole';
 import * as SecureStore from 'expo-secure-store';
 import { fetchMe, getMustChangePassword, AuthError, clearToken } from './api/client';
 import { countLocalTransactions, getLastSyncedAt } from './db';
@@ -8,8 +8,7 @@ export async function nextRouteAfterLogin(): Promise<'/khata' | '/login' | '/set
   if (await getMustChangePassword()) return '/set-password';
   try {
     const me=await fetchMe();
-    await refreshWhoAmI();
-    await SecureStore.setItemAsync('profile_cache_v1',JSON.stringify(me));
+    await rememberRole(me);
     if(me.role==='GENERAL_USER')return '/khata';
   } catch(e) {
     if(e instanceof AuthError){await clearToken();return '/login';}

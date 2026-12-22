@@ -50,6 +50,7 @@ class ShopIntegrationTest {
         var other=users.create("other@example.test",ADMIN);
         var member=users.create("member@example.test",GENERAL_USER);
         member.setParentAdminId(admin.getId());
+        member.setCreatedBy(admin.getId());
         repo.save(member);
         var body=mapper.writeValueAsString(java.util.Map.of("clientId",UUID.randomUUID(),"partyName","Shopper",
             "itemName","Pencil","amountPaise",1200,"reason","Correction"));
@@ -109,6 +110,7 @@ class ShopIntegrationTest {
         var owner=users.create("scope@example.test",ADMIN);
         var user=users.create("expiry@example.test",GENERAL_USER);
         user.setParentAdminId(owner.getId());
+        user.setCreatedBy(owner.getId());
         repo.save(user);
         String url="/api/users/"+user.getId();
         call(owner,post(url+"/reset-password"),200);
@@ -127,16 +129,49 @@ class ShopIntegrationTest {
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Test void benchmarkScopedRead() throws Exception {
         var admin=users.create("benchmark@example.test",ADMIN);
+        var worker=users.create("bench-worker@example.test",GENERAL_USER);
+        worker.setParentAdminId(admin.getId()); worker.setCreatedBy(admin.getId()); repo.save(worker);
         jdbc.update("""
             insert into khata_entries(id,client_id,owner_admin_id,added_by,party_name,item_name,amount_paise,occurred_at,created_at,updated_at,revision)
             select random_uuid(),random_uuid(),?,?,'Example','Sample',100,current_timestamp,current_timestamp,current_timestamp,0
             from system_range(1,10000)
-            """,admin.getId(),UUID.randomUUID());
-        for (String path: new String[]{"/api/khata","/api/khata/summary","/api/home/summary"}) {
+            """,admin.getId(),worker.getId());
+        for (String path: new String[]{"/api/khata","/api/khata/summary","/api/home/summary","/api/users/"+worker.getId()+"/dashboard"}) {
             call(admin,get(path),200);
             long start=System.nanoTime();
             for(int i=0;i<3;i++)call(admin,get(path),200);
-            System.out.println("Warm H2 "+path+" mean ms "+(System.nanoTime()-start)/3000000.0);
+            System.out.println("Warm H2 "+(path.contains("/users/")?"user dashboard":path)+" mean ms "+(System.nanoTime()-start)/3000000.0);
         }
+    }
+    @Test void dashboardScopeAndAudit() throws Exception {
+        var root=users.create("view-root@example.test",SUPER_ADMIN);
+        var owner=users.create("view-owner@example.test",ADMIN);
+        var other=users.create("view-other@example.test",ADMIN);
+        var member=users.create("view-member@example.test",GENERAL_USER);
+        member.setParentAdminId(owner.getId());member.setCreatedBy(owner.getId());repo.save(member);
+        String base="/api/users/"+member.getId();
+        for(String suffix:new String[]{"","/dashboard","/khata"}){
+            for(var allowed:new UserEntity[]{owner,root})
+                assertFalse(call(allowed,get(base+suffix),200).contains("token"));
+            for(var denied:new UserEntity[]{other,member})
+                call(denied,get(base+suffix),404);
+            for(var denied:new UserEntity[]{other,owner,root})
+                call(owner,get("/api/users/"+denied.getId()+suffix),404);
+        }
+        var shop="/api/admin/admins/"+owner.getId()+"/dashboard";
+        call(root,get(shop),200);
+        call(owner,get(shop),404);
+        call(member,get(shop),404);
+        assertEquals(1,jdbc.queryForObject("select count(*) from audit_log where actor_id=? and target_id=? and action='VIEW_DASHBOARD' and detail is null",
+            Integer.class,owner.getId(),member.getId()));
+        for(int i=0;i<2;i++)jdbc.update("""
+            insert into khata_entries(id,client_id,owner_admin_id,added_by,party_name,item_name,amount_paise,occurred_at,created_at,updated_at,revision)
+            values(random_uuid(),random_uuid(),?,?,'Example','Sample',?,?,current_timestamp,current_timestamp,0)
+            """,owner.getId(),member.getId(),100+i,java.sql.Timestamp.from(java.time.Instant.parse(i==0?"2026-05-01T18:29:00Z":"2026-05-01T18:31:00Z")));
+        var own=mapper.readTree(call(member,get("/api/me/dashboard"),200));
+        assertEquals(own,mapper.readTree(call(owner,get(base+"/dashboard"),200)));
+        assertEquals(201,own.path("total").asLong());
+        assertEquals(101,mapper.readTree(call(root,get(base+"/dashboard?from=2026-05-02&to=2026-05-02"),200)).path("total").asLong());
+        assertEquals(1,mapper.readTree(call(owner,get(base+"/khata?from=2026-05-02&user="+other.getId()),200)).size());
     }
 }

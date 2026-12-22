@@ -39,7 +39,7 @@ public class KhataController {
 
     record Entry(@NotNull UUID clientId,@NotBlank @Size(max=120) String partyName,
             @NotBlank @Size(max=120) String itemName,@Positive @Max(999999999999L) long amountPaise,
-            @Size(max=500) String note, @PastOrPresent Instant occurredAt, @Size(max=250) String reason) {}
+            @Size(max=500) String note, @PastOrPresent Instant occurredAt, @Size(max=250) String reason, LocalDate dueDate) {}
 
     @PostMapping
     public Object add(Principal p,@Valid @RequestBody Entry input) {
@@ -53,6 +53,7 @@ public class KhataController {
         db.update("insert into khata_entries(id,"+FIELDS+") values(?,?,?,?,?,?,?,?,?,?,?,null,null,0)",
                 id,input.clientId(),user.getParentAdminId(),user.getId(),input.partyName().trim(),input.itemName().trim(),
                 input.amountPaise(),input.note(),input.occurredAt()==null?now:java.sql.Timestamp.from(input.occurredAt()),now,now);
+        if (input.dueDate()!=null) db.update("update khata_entries set due_date=? where id=?",input.dueDate(),id);
         audit.record(user.getId(),"KHATA_CREATE",user.getId(),id.toString(),null);
         return Map.of("id",id);
     }
@@ -62,7 +63,7 @@ public class KhataController {
         var args=new ArrayList<Object>();
         String sql=" from khata_entries where 1=1";
         if (user.getRole()==GENERAL_USER) { sql+=" and added_by=?"; args.add(user.getId()); }
-        if (user.getRole()==ADMIN) { sql+=" and owner_admin_id=?"; args.add(user.getId()); }
+        if (user.getRole()==ADMIN) { sql+=" and owner_admin_id=? and added_by in (select id from users where created_by=? and parent_admin_id=? and role='GENERAL_USER')"; args.addAll(List.of(user.getId(),user.getId(),user.getId())); }
         if (!"true".equals(query.get("deleted"))) sql+=" and deleted_at is null";
         if (query.containsKey("user")) { sql+=" and added_by=?"; args.add(UUID.fromString(query.get("user"))); }
         if (query.containsKey("from")) { sql+=" and occurred_at>=?"; args.add(start(query.get("from"),0)); }
@@ -150,6 +151,10 @@ public class KhataController {
     private void revise(Principal p,UUID id,String action,String reason,Entry input) {
         var user=actor(p,true);
         var addedBy=scoped(user,id);
+        long paid=db.queryForObject("select paid_paise from khata_entries where id=?",Long.class,id);
+        if (paid>0 && (input==null || input.amountPaise()<paid ||
+                (user.getRole()!=SUPER_ADMIN && input.amountPaise()!=db.queryForObject("select amount_paise from khata_entries where id=?",Long.class,id))))
+            throw new ResponseStatusException(BAD_REQUEST);
         if (reason==null || reason.isBlank()) throw new ResponseStatusException(BAD_REQUEST);
         var now=java.sql.Timestamp.from(Instant.now());
         int saved=db.update("insert into khata_entry_revisions(id,entry_id,actor_id,action,reason,changed_at,"+FIELDS+
@@ -157,8 +162,9 @@ public class KhataController {
             (action.equals("RESTORE")?"not null":"null"),UUID.randomUUID(),user.getId(),action,reason,now,id);
         if (saved!=1) throw new ResponseStatusException(CONFLICT);
         String update="update khata_entries set revision=revision+1,updated_at=?,";
-        if (input!=null) db.update(update+"party_name=?,item_name=?,amount_paise=?,note=? where id=?",
-            now,input.partyName(),input.itemName(),input.amountPaise(),input.note(),id);
+        if (input!=null) db.update(update+"party_name=?,item_name=?,amount_paise=?,note=?,due_date=coalesce(?,due_date),status=?,settled_at=case when ? then coalesce(settled_at,?) else null end where id=?",
+            now,input.partyName(),input.itemName(),input.amountPaise(),input.note(),input.dueDate(),
+            paid==0?"OPEN":paid==input.amountPaise()?"PAID":"PARTIALLY_PAID",paid==input.amountPaise(),now,id);
         else db.update(update+"deleted_at=?,deleted_reason=? where id=?",now,action.equals("DELETE")?now:null,
             action.equals("DELETE")?reason:null,id);
         audit.record(user.getId(),"KHATA_"+action,addedBy,id.toString(),null);

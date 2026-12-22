@@ -27,6 +27,7 @@ public class ShopAccounts {
     private final UserRepository users;
     private final AuditService audit;
     private final ShopMail mail;
+    private final KhataController khata;
     private final RateLimiter limiter;
     private ShopQueries db;
     @org.springframework.beans.factory.annotation.Autowired
@@ -41,7 +42,7 @@ public class ShopAccounts {
 
     private UserEntity target(UserEntity actor, UUID id) {
         return users.findById(id).filter(u -> actor.getRole()==SUPER_ADMIN ||
-            u.getRole()==GENERAL_USER && actor.getId().equals(u.getParentAdminId()))
+            u.getRole()==GENERAL_USER && actor.getId().equals(u.getParentAdminId()) && actor.getId().equals(u.getCreatedBy()))
             .orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
     }
 
@@ -112,13 +113,18 @@ public class ShopAccounts {
 
     @GetMapping({"/users","/admin/admins"})
     public Object list(Principal p, jakarta.servlet.http.HttpServletRequest request,
-            @RequestParam(defaultValue="") String q,@RequestParam(required=false) UUID parent,
+            @RequestParam(defaultValue="") String q,@RequestParam(required=false) UUID parent,@RequestParam(defaultValue="false") boolean general,
             @RequestParam(defaultValue="0") int page) {
         var actor=manager(p);
         boolean admins=request.getRequestURI().endsWith("/admins");
         if (admins && actor.getRole()!=SUPER_ADMIN) throw new ResponseStatusException(FORBIDDEN);
         var args=new ArrayList<Object>();
         String where=admins?" where u.role='ADMIN'":" where 1=1";
+        if (general) where+=" and u.role='GENERAL_USER'";
+        if (actor.getRole()==ADMIN) {
+            where+=" and u.created_by=?";
+            args.add(actor.getId());
+        }
         if (actor.getRole()==ADMIN || parent!=null) {
             where+=" and u.parent_admin_id=? and u.role='GENERAL_USER'";
             args.add(actor.getRole()==ADMIN?actor.getId():parent);
@@ -150,5 +156,107 @@ public class ShopAccounts {
             """,java.sql.Timestamp.from(Instant.now().minus(Duration.ofDays(7))),java.sql.Timestamp.from(today.with(DayOfWeek.MONDAY).atStartOfDay(start.getZone()).toInstant()));
         stats.put("days",db.queryForList("select cast(created_at at time zone 'Asia/Kolkata' as date) as day_key,count(*) as registrations from users where created_at>=? group by cast(created_at at time zone 'Asia/Kolkata' as date) order by 1",java.sql.Timestamp.from(start.toInstant())));
         return stats;
+    }
+
+    private static final ZoneId IST=ZoneId.of("Asia/Kolkata");
+    private static java.sql.Timestamp midnight(LocalDate date) {
+        return java.sql.Timestamp.from(date.atStartOfDay(IST).toInstant());
+    }
+
+    private UserEntity viewed(Principal p, UUID id, String action, UserRole required) {
+        var caller=users.findByEmailIgnoreCase(p.getName()).orElseThrow();
+        if (caller.getRole()!=SUPER_ADMIN && caller.getRole()!=ADMIN)
+            throw new ResponseStatusException(NOT_FOUND);
+        var person=target(caller,id);
+        if (required!=null && person.getRole()!=required) throw new ResponseStatusException(NOT_FOUND);
+        if (!id.equals(caller.getId())) audit.record(caller.getId(),action,id,null,null);
+        return person;
+    }
+
+    @GetMapping("/users/{id}")
+    public Object profile(Principal p,@PathVariable UUID id) {
+        var person=viewed(p,id,"VIEW_PROFILE",null);
+        String column=person.getRole()==ADMIN?"owner_admin_id":"added_by";
+        return db.queryForMap("""
+            select id,first_name,last_name,shop_name,role,enabled,must_change_password,last_login_at,
+            (select count(*) from khata_entries where deleted_at is null and
+            """+column+"=?) as entries from users where id=?",id,id);
+    }
+
+    @GetMapping("/users/{id}/khata")
+    public Object entries(Principal p,@PathVariable UUID id,@RequestParam Map<String,String> query,
+                          @RequestParam(defaultValue="0") int page) {
+        viewed(p,id,"VIEW_KHATA",GENERAL_USER);
+        var scoped=new HashMap<>(query);
+        scoped.put("user",id.toString());
+        return khata.list(p,scoped,page);
+    }
+
+    @GetMapping("/users/{id}/dashboard")
+    public Object dashboard(Principal p,@PathVariable UUID id,@RequestParam(required=false) LocalDate from,
+                            @RequestParam(required=false) LocalDate to) {
+        viewed(p,id,"VIEW_DASHBOARD",GENERAL_USER);
+        return metrics(id,false,from,to);
+    }
+
+    @GetMapping("/me/dashboard")
+    public Object own(Principal p,@RequestParam(required=false) LocalDate from,@RequestParam(required=false) LocalDate to) {
+        var user=users.findByEmailIgnoreCase(p.getName()).orElseThrow();
+        if(user.getRole()!=GENERAL_USER) throw new ResponseStatusException(NOT_FOUND);
+        return metrics(user.getId(),false,from,to);
+    }
+
+    private Map<String,Object> metrics(UUID id,boolean shop,LocalDate from,LocalDate to) {
+        if(from!=null && to!=null && from.isAfter(to)) throw new ResponseStatusException(BAD_REQUEST);
+        var day=LocalDate.now(IST);
+        String scope=" from khata_entries where deleted_at is null and "+(shop?"owner_admin_id":"added_by")+"=?";
+        List<Object> params=new ArrayList<>();
+        params.add(id);
+        if(from!=null){scope+=" and occurred_at>=?";params.add(midnight(from));}
+        if(to!=null){scope+=" and occurred_at<?";params.add(midnight(to.plusDays(1)));}
+        var monday=day.with(DayOfWeek.MONDAY);
+        var month=day.withDayOfMonth(1);
+        List<Object> boundaries=new ArrayList<>(List.of(midnight(day),midnight(day.plusDays(1)),
+            midnight(monday),midnight(monday.plusWeeks(1)),midnight(month),midnight(month.plusMonths(1))));
+        boundaries.addAll(params);
+        var data=db.queryForMap("""
+            select count(*) as entries,coalesce(sum(amount_paise),0) as total,
+            coalesce(sum(case when occurred_at>=? and occurred_at<? then amount_paise else 0 end),0) as today,
+            coalesce(sum(case when occurred_at>=? and occurred_at<? then amount_paise else 0 end),0) as week,
+            coalesce(sum(case when occurred_at>=? and occurred_at<? then amount_paise else 0 end),0) as "month"
+            """+scope,boundaries.toArray());
+        if (!shop) {
+            String date="cast(occurred_at at time zone 'Asia/Kolkata' as date)";
+            for(String field:List.of(date,"party_name","item_name")){
+                boolean daily=field.equals(date);
+                data.put(daily?"days":field,db.queryForList("select "+field+" as label,sum(amount_paise) as total"+
+                    scope+" group by "+field+" order by "+(daily?"label desc limit 14":"total desc,label limit 10"),params.toArray()));
+            }
+        }
+        return data;
+    }
+
+    @GetMapping("/admin/admins/{id}/dashboard")
+    public Object shop(Principal p,@PathVariable UUID id,@RequestParam(defaultValue="0") int page) {
+        var admin=viewed(p,id,"VIEW_SHOP",ADMIN);
+        var data=metrics(id,true,null,null);
+        data.put("shop_name",admin.getShopName());
+        data.put("members",db.queryForObject("select count(*) from users where parent_admin_id=? and role='GENERAL_USER'",Long.class,id));
+        long offset=Math.max(0,page)*50L;
+        data.put("ranking",db.queryForList("""
+            select u.id,u.first_name,u.last_name,coalesce(sum(k.amount_paise),0) as total,count(k.id) as entries
+            from users u left join khata_entries k on k.added_by=u.id and k.owner_admin_id=u.parent_admin_id and k.deleted_at is null
+            where u.parent_admin_id=? and u.role='GENERAL_USER'
+            group by u.id,u.first_name,u.last_name order by total desc,u.id limit 50 offset ?
+            """,id,offset));
+        data.put("recent",db.queryForList("""
+            select updated_at,party_name,item_name,deleted_at,revision from khata_entries
+            where owner_admin_id=? order by updated_at desc,id limit 10
+            """,id));
+        data.put("trail",db.queryForList("""
+            select action,occurred_at,actor_id,target_id from audit_log where actor_id=? or target_id=?
+            order by occurred_at desc,id limit 50 offset ?
+            """,id,id,offset));
+        return data;
     }
 }

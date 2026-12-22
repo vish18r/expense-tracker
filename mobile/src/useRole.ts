@@ -11,6 +11,17 @@ export type WhoAmI = { role: Role | undefined; name: string; email: string; read
 let state: WhoAmI = { role: undefined, name: '', email: '', ready: false };
 let loadedFromCache = false;
 let refreshing = false;
+let booted=false;
+let bootstrap:Promise<void>|undefined;
+export function bootstrapRole(){
+  return bootstrap??=(async()=>{
+    if(await getToken() && !(await getMustChangePassword())) {
+      await loadCache();
+      await refreshWhoAmI();
+    }
+    booted=true;
+  })();
+}
 const listeners = new Set<() => void>();
 
 function set(next: WhoAmI) {
@@ -48,11 +59,11 @@ export async function refreshWhoAmI(): Promise<void> {
     if (!token||await getMustChangePassword())return;
     const me = await fetchMe();
     if(token!==await getToken())return;
-    set(fromMe(me));
-    SecureStore.setItemAsync(PROFILE_CACHE_KEY, JSON.stringify(me)).catch(() => {});
+    await rememberRole(me);
   } catch(e) {
     if(e instanceof AuthError && e.status===401 && token && token===await getToken()){
-      await clearToken();clearWhoAmI();router.replace('/login');
+      await clearToken();clearWhoAmI();
+      if(booted)router.replace('/login');
     }
     // Offline sessions retain the account-scoped cache.
   } finally {
@@ -62,6 +73,7 @@ export async function refreshWhoAmI(): Promise<void> {
 
 /** Forget the signed-in user (call on log out so the next account does not inherit the role). */
 export function clearWhoAmI(): void {
+  bootstrap=undefined;
   loadedFromCache = false;
   SecureStore.deleteItemAsync(PROFILE_CACHE_KEY).catch(() => {});
   set({ role: undefined, name: '', email: '', ready: false });
@@ -69,7 +81,7 @@ export function clearWhoAmI(): void {
 
 export function useWhoAmI(): WhoAmI {
   useEffect(() => {
-    loadCache().then(() => refreshWhoAmI());
+    void bootstrapRole();
   }, []);
   return useSyncExternalStore(
     (cb) => {
@@ -83,4 +95,9 @@ export function useWhoAmI(): WhoAmI {
 
 export function useRole(): Role | undefined {
   return useWhoAmI().role;
+}
+
+export async function rememberRole(me:Awaited<ReturnType<typeof fetchMe>>){
+  await SecureStore.setItemAsync(PROFILE_CACHE_KEY, JSON.stringify(me));
+  set(fromMe(me));
 }

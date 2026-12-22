@@ -61,8 +61,53 @@ From backend run `mvn "-DpreviewMail=true" "-Dtest=MailPreviewTest" test`. Open 
 
 1. Sign in as the seeded super admin. Change the bootstrap password. Check counts, registrations, admins, shop members and their entries.
 2. Register a new shop. Confirm ADMIN and create a general user. Verify the shop, login email and download button in the invitation. Confirm first login requires a new password.
-3. As a general user check that only Khata book, Dashboard and Profile appear. Add two identical entries. Search by party, item, date and amount. Verify totals. Confirm there is no edit or delete.
-4. In airplane mode add another entry. Reconnect and refresh twice. Check it appears once. Sign out, then check a different account cannot see the local entries.
+3. As a general user verify Khata book is the only screen. Check the avatar menu, sticky day headers, totals, search and date filter. Try opening Home and Scan links. No edit or delete action should appear.
+4. In airplane mode add a baki. Reconnect, refresh and check it appears once. Log out, then sign back in and verify the entries return.
 5. As the owner edit with a reason, inspect history, soft-delete, include deleted entries, restore and export a filtered CSV. Check another admin cannot access these users or entries. Compare personal Home, Insights, Daily collection and Daily income before and after.
 6. As super admin inspect the activity trail. Disable a member and verify their next authenticated request is refused. Re-enable and require a new login. Reset a password and verify the old token and temporary password no longer work.
 7. Verify the UI in both themes. Confirm device mail delivery and the app download URL on a real phone.
+
+## General User navigation audit
+
+Before this change, login selected Khata directly. Its shared header opened the drawer. The tab stack was protected after the role loaded, but the root still mounted SideMenuHost, handled add-entry notification taps and registered public and viewed-user routes. The member form lacked a history list.
+
+After authentication and any required first password change, the only member route is /khata. Profile, Change password and Log out are actions on its avatar. The restricted stack excludes the following routes.
+
+- Startup and sign-in routes include /, /onboarding, /login, /signup, /verify, /forgot, /set-password and /restore.
+- Personal routes include /(tabs), /home, /dashboard, /profile, /settings, /delete-account, /permissions, /notifications, /ai-chat, /design-preview, /budget-planner and /savings-goals.
+- Entry and capture routes include /add, /success, /scan-receipt, /import-notifications, /import-sms, /transactions, /transaction-details, /capture-health, /capture-debug, /categories and /search.
+- Shop and management routes include /shop-dashboard, /shop-profile, /daily-collection, /daily-collection-all, /daily-income, /users, /users/[id], /admins/[id], /admin, /admin-users, /admin-ledger, /admin-daily, /admin-income, /admin-summary and /admin-audit.
+
+The member screen excludes SideMenuHost, HamburgerButton, TabBar, AiFab, the personal floating add button, voice and scan actions, Insights, RenamePayeeHost, PermissionsHost and personal sync triggers. The security lock remains available. Khata has its own refresh and add-only outbox. If saves are still pending, sync before logout. Logout clears this member's local Khata and session data while preserving other accounts and device preferences.
+
+## Baki payments
+
+The original Khata implementation uses khata_entries and khata_entry_revisions, with screens in app/khata.tsx, components/MemberBook.tsx and components/ViewedDashboard.tsx. The drawer is built by menuItems.ts. V21 adds the paid balance, due date, status and settlement timestamp, plus khata_payments, khata_payment_allocations and khata_outbox. Payment records and allocations are insert-only in the application.
+
+All payment amounts on the API are integer paise. The mobile form accepts rupees up to two decimal places. A waiver counts toward settlement but stays separate from received cash. Reversals undo the original allocations. Remaining amounts include all active entries. Days use Asia/Kolkata. A date-only payment uses midnight in that time zone. Leave the date blank to record the current instant.
+
+- POST /api/khata/payments accepts userId, clientId, amountPaise, method, optional entryId, paidAt and note. Use type WAIVER with a reason for a waiver. Retain clientId across retries.
+- POST /api/khata/payments/{id}/reverse accepts clientId and reason. POST /api/khata/reminders/{userId} queues one reminder per Kolkata day.
+- GET /api/khata/tracker supports q, shop, admin, status, overdue, sort and page. GET /api/khata/tracker/export.csv uses the same filters. CSV values are in paise.
+- GET /api/users/{id}/ledger and GET /api/me/ledger return the live balance and pages of 50 entries and payments. Page numbering starts at zero.
+- NotificationService creates payment notices in the existing notifications table. The member bell reads GET /api/notifications?filter=payments. ShopMail uses SMTP, the shared MailLayout and an HTTPS APP_DEEP_LINK with APP_DOWNLOAD_URL as fallback. BakiDelivery processes queued messages separately from the payment transaction. Successful rows are skipped. An SMTP server accepting mail immediately before a connection loss or database failure can still cause a duplicate on retry.
+
+### Phone checks
+
+1. Add two entries of ₹10,000 and ₹13,000 as a general user.
+2. As super admin, open Baki tracker, search for the member and record ₹12,000. Verify ₹11,000 due and a partially paid balance. The oldest entry should be paid and the second should show a partial payment.
+3. On the member phone, refresh Khata, check Payments and the bell, then verify the email and the shop admin's notification.
+4. Try ₹11,001. Confirm it is rejected. Pay ₹11,000 and check the fully paid message.
+5. Reverse the last payment with a reason. Confirm the history remains and ₹11,000 becomes due again. Check reminder limits and the separate waiver total.
+6. Check tracker filters, sorting and CSV. Confirm another admin cannot view this shop and that only the super admin has payment controls.
+
+## Existing account promotion
+
+Run these commands from the project root. The first checks the local PostgreSQL profile. The second checks the configured target using process variables or backend/.env. Environment variables take precedence. Both SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD and their DB_URL, DB_USERNAME, DB_PASSWORD aliases work.
+
+```powershell
+.\backend\Promote-ExistingAdmin.ps1 -Local -CheckOnly
+.\backend\Promote-ExistingAdmin.ps1 -CheckOnly
+```
+
+Use a JDBC URL accessible from the computer running the script. The checks do not run migrations. After confirming the intended database, schema and account, run `.\backend\Promote-ExistingAdmin.ps1` in an interactive terminal. Enter the existing registered email, phone and current password when prompted. This command never changes the registered email or phone.

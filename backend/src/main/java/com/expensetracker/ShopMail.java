@@ -32,6 +32,26 @@ public class ShopMail {
             props.setProperty("mail.smtp."+key,"5000");
     }
 
+    @Value("${APP_DEEP_LINK:}") private String deepLink;
+
+    public boolean sendBaki(UserEntity user,String body,java.util.UUID event) {
+        String link=deepLink.isBlank()?download:deepLink;
+        if (sender.getHost().isBlank() || from.isBlank() || !MailLayout.secure(link)) return false;
+        try {
+            var mime=sender.createMimeMessage();
+            var message=new org.springframework.mail.javamail.MimeMessageHelper(mime,true,"UTF-8");
+            message.setFrom(from);
+            message.setTo(user.getEmail());
+            String shop=Objects.toString(user.getShopName(),"Daily Khata");
+            message.setSubject("Daily Khata · Baki update");
+            message.setText(shop+"\n"+body+"\nOpen the app: "+link,
+                MailLayout.render(logo,"Baki update",shop,"",body,link,"Open the app"));
+            mime.setHeader("Message-ID","<baki-"+event+"@dailykhata.local>");
+            sender.send(mime);
+            return true;
+        } catch (jakarta.mail.MessagingException | RuntimeException ignored) {return false;}
+    }
+
     public boolean send(UserEntity user, String temporary, boolean reset) {
         if (sender.getHost().isBlank() || from.isBlank() || !MailLayout.secure(download)) return false;
         try {

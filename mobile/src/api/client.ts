@@ -25,6 +25,13 @@ export async function setToken(token: string): Promise<void> {
 }
 
 export async function clearToken(): Promise<void> {
+  const cached=await SecureStore.getItemAsync('profile_cache_v1');
+  const account=cached?JSON.parse(cached):null;
+  if(account?.role==='GENERAL_USER'&&account.id){
+    await (await import('../shop')).clearMemberRows(account.id);
+  }
+  await SecureStore.deleteItemAsync('profile_cache_v1');
+  await SecureStore.deleteItemAsync('collection_viewer');
   await SecureStore.deleteItemAsync(TOKEN_KEY);
   await SecureStore.deleteItemAsync(MUST_CHANGE_KEY);
 }

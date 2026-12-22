@@ -10,7 +10,7 @@ import PasswordField from '../components/PasswordField';
 import Button from '../components/Button';
 import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
-import { getServerAddress, getToken, login, loginWithGoogle, setServerAddress } from '../api/client';
+import { ApiError, getServerAddress, getToken, login, loginWithGoogle, setServerAddress } from '../api/client';
 import { getGoogleIdToken } from '../googleSignIn';
 import { nextRouteAfterLogin } from '../afterLogin';
 import { useStyles, useTheme } from '../themeMode';
@@ -103,7 +103,11 @@ export default function LoginScreen() {
       haptic.success();
       router.replace(await nextRouteAfterLogin());
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Google sign-in failed. Try again.');
+      if (e instanceof ApiError && e.status === 404) {
+        setError('User not found. Choose your registered Google account or sign up first.');
+      } else {
+        setError(e instanceof ApiError ? e.message : 'Google sign-in failed. Try again.');
+      }
     } finally {
       setLoading(false);
     }

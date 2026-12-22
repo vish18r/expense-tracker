@@ -18,6 +18,14 @@ public class ExpenseTrackerBackendApplication {
      * @param args command-line arguments
      */
     public static void main(String[] args) {
+        if (args.length == 1 && "--check-admin-database".equals(args[0])) {
+            PromoteExistingAdmin.checkDatabase();
+            return;
+        }
+        if (args.length == 1 && "--promote-existing-super-admin".equals(args[0])) {
+            PromoteExistingAdmin.run();
+            return;
+        }
         SpringApplication.run(ExpenseTrackerBackendApplication.class, args);
     }
 

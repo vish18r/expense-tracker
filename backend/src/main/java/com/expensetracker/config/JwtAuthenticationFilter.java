@@ -82,7 +82,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 boolean passwordRoute = path.equals("/api/auth/change-password") || path.equals("/api/auth/logout");
                 if (!passwordRoute && (account.isMustChangePassword()
                         || account.getRole().name().equals("GENERAL_USER") && !path.equals("/api/auth/me")
-                        && !path.equals("/api/me/profile")
+                        && !("GET".equals(request.getMethod()) && (path.equals("/api/me/ledger") || path.equals("/api/notifications") || path.matches("/api/users/[^/]+/ledger")))
+                        && !path.equals("/api/me/profile") && !path.equals("/api/me/dashboard")
+                        && !("GET".equals(request.getMethod()) && path.matches("/api/(users/[^/]+(/dashboard|/khata)?|admin/admins/[^/]+/dashboard)"))
                         && !(path.equals("/api/khata") && ("GET".equals(request.getMethod()) || "POST".equals(request.getMethod())))
                         && !path.equals("/api/khata/summary"))) {
                     response.setStatus(403);

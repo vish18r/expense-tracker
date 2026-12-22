@@ -1,7 +1,9 @@
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useState,useRef} from 'react';
 import {Alert,View} from 'react-native';
 import {router} from 'expo-router';
 import {useTheme} from '../themeMode';
+import {dashboardRoute} from '../viewRoutes';
+import Skeleton from '../ui/Skeleton';
 import {useRole} from '../useRole';
 import {request} from '../shop';
 import {fetchMe} from '../api/client';
@@ -15,22 +17,27 @@ type User={id:string;first_name:string;last_name:string;role:string;shop_name:st
  enabled:boolean;must_change_password:boolean;entries:number;members:number;last_login_at:string};
 type Overview={total:number;active:number;admins:number;members:number;disabled:number;registrations:number;days:{day_key:string;registrations:number}[]};
 const blank={firstName:'',lastName:'',email:'',mobile:'',shopName:''};
-export default function Users(){
+export default function Users(){ return <UserList key={useRole()}/> }
+function UserList(){
  const c=useTheme();
  const role=useRole(),root=role==='SUPER_ADMIN';
  const [rows,setRows]=useState<User[]>([]),[owner,setOwner]=useState<User>(),[q,search]=useState(''),[admins,showAdmins]=useState(false);
  const [stats,setStats]=useState<Overview>(),[page,setPage]=useState(0),[busy,working]=useState(false);
  const [form,edit]=useState(blank),[open,toggle]=useState(false),[shop,setShop]=useState('');
  const [audit,setAudit]=useState<string[]>([]);
+ const generation=useRef(0);
  const load=useCallback(async()=>{
   if(!root&&role!=='ADMIN')return;
+  const version=++generation.current;
   working(true);
   try{
    const me=await fetchMe();setShop(me.shopName||me.firstName+' Shop');
    const path=admins?'admin/admins':'users';
-   setRows(await request<User[]>(path+'?page='+page+'&q='+encodeURIComponent(q)+(owner?'&parent='+owner.id:'')));
+   const result=await request<User[]>(path+'?general='+(!admins)+'&page='+page+'&q='+encodeURIComponent(q)+(owner?'&parent='+owner.id:''));
+   if(version!==generation.current)return;
+   setRows(result);
    if(root)setStats(await request<Overview>('admin/overview'));
-  }catch{Alert.alert('Could not load users')}finally{working(false)}
+  }catch{Alert.alert('Could not load users')}finally{if(version===generation.current)working(false)}
  },[role,root,q,page,owner,admins]);
  useEffect(()=>{void load()},[load]);
  async function save(path:string,body?:unknown){
@@ -57,19 +64,23 @@ export default function Users(){
    <Label>Registrations · 30 days</Label>
    <View style={{flexDirection:'row',alignItems:'flex-end',height:64,gap:3}}>{Object.entries(days).map(([day,v])=>
     <View key={day} accessibilityLabel={day+' '+v} style={{flex:1,borderRadius:4,height:2+60*v/Math.max(1,...Object.values(days)),backgroundColor:c.primary}}/>)}</View>
-   <Link text={admins||owner?'All users':'Browse admins'} press={()=>{showAdmins(!admins&&!owner);setOwner(undefined);setPage(0)}}/>
   </Card></FadeSlideIn>}
   <Button label="Create general user" onPress={()=>{edit({...blank,shopName:owner?.shop_name||shop});toggle(true)}}/>
+  {root?<View style={{flexDirection:'row'}}>
+   {['Admins','General users'].map((tab,i)=><Link key={tab} text={(admins===(i===0)?'✓ ':'')+tab}
+    press={()=>{showAdmins(i===0);setOwner(undefined);setPage(0);setRows([])}}/>)}
+  </View>:<Label big>My users</Label>}
+  {busy&&!rows.length&&<Skeleton height={120}/>}
   {owner&&<Label big>{owner.shop_name||owner.first_name}</Label>}
-  <SearchBar label="Search name, email, phone or shop" onChange={changeQuery}/>
+  <SearchBar key={owner?.id} initial={q} label="Search name, email, phone or shop" onChange={changeQuery}/>
   {audit.length>0&&<Card>{audit.map((line,i)=><Label key={i}>{line}</Label>)}<Link text="Close activity" press={()=>setAudit([])}/></Card>}
   {!rows.length&&!busy&&<Label>No users found</Label>}
   {rows.map(u=><Card key={u.id}><Label big>{u.first_name} {u.last_name}</Label>
    <Label>{u.shop_name} · {u.role.replace('_',' ')}</Label><Label>{u.email} · {u.phone_number}</Label>
    <Label>{!u.enabled?'Disabled':u.must_change_password?'Password not changed yet':'Active'} · {u.entries} entries</Label>
    <Label>Last login · {u.last_login_at?new Date(u.last_login_at).toLocaleString():'Never'}</Label>
-   {u.role==='ADMIN'&&<Link text={'View '+u.members+' general users'} press={()=>{setOwner(u);showAdmins(false);setPage(0);search('')}}/>}
-   {u.role==='GENERAL_USER'&&<Link text="View entries" press={()=>router.push({pathname:'/khata',params:{user:u.id}})}/>}
+   {u.role==='ADMIN'&&<Link text={'View '+u.members+' general users'} press={()=>{setOwner(u);showAdmins(false);setPage(0);search('');setRows([])}}/>}
+   <Link text="View" press={()=>router.push(dashboardRoute(u.id,u.role==='ADMIN'))}/>
    <View style={{flexDirection:'row',flexWrap:'wrap'}}>
    {u.role!=='SUPER_ADMIN'&&['reset-password',u.enabled?'disable':'enable'].map(action=>{
     const text=action==='reset-password'?(u.must_change_password?'Resend':'Reset password'):u.enabled?'Disable':'Enable';

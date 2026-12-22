@@ -17,6 +17,7 @@ test('Khata retries a lost response without duplicates and isolates local accoun
  let interrupted=true;
  try{
   globalThis.fetch=async (url,init)=>{
+   assert.ok(['GET','POST'].includes(init?.method??'GET'));
    if(String(url).endsWith('auth/me'))return Response.json({role:'GENERAL_USER',id:device.owner});
    if(init?.method==='POST'){
     const d=JSON.parse(String(init.body));
@@ -31,6 +32,16 @@ test('Khata retries a lost response without duplicates and isolates local accoun
   await store.syncKhata();
   assert.equal(remote.size,2);
   assert.equal((await store.localRows()).filter(r=>r.pending).length,0);
+  await store.clearMemberRows(device.owner);
+  assert.equal((await store.localRows()).length,0);
+  await store.syncKhata();
+  assert.equal((await store.localRows()).length,2);
+  const fresh=phone();
+  fresh.switchViewer(device.owner);
+  const restore=fresh.load<typeof import('./shop')>('shop',{...fresh.deps,
+    refreshWhoAmI:async()=>{},getToken:()=> 'fixture',getServerAddress:()=> 'https://example.test'});
+  await restore.syncKhata();
+  assert.equal((await restore.localRows()).length,2);
   device.switchViewer(randomUUID());
   assert.equal((await store.localRows()).length,0);
  } finally {globalThis.fetch=original}

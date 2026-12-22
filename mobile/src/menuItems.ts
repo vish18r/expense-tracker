@@ -1,7 +1,7 @@
 // Pure menu logic (no React Native imports) so it can be unit-tested with node:test.
 
 export type Role = 'ADMIN' | 'GENERAL_USER' | 'SUPER_ADMIN' | 'STAFF' | 'USER';
-export type MenuKey = 'users' | 'khata' | 'shop-dashboard' | 'shop-profile' | 'daily-income' | 'search' | 'home' | 'dashboard' | 'categories' | 'import-sms' | 'profile' | 'settings' | 'admin' | 'daily-collection';
+export type MenuKey = 'baki-tracker' | 'users' | 'khata' | 'shop-dashboard' | 'shop-profile' | 'daily-income' | 'search' | 'home' | 'dashboard' | 'categories' | 'import-sms' | 'profile' | 'settings' | 'admin' | 'daily-collection';
 
 export type MenuItem = {
   key: MenuKey;
@@ -20,6 +20,7 @@ export const MENU_ITEMS: MenuItem[] = [
   { key: 'settings', label: 'Settings', icon: 'settings-outline', href: '/settings' },
   { key: 'users', label:'User management',icon:'people-outline',href:'/users' },
   { key: 'khata', label:'Khata book',icon:'book-outline',href:'/khata' },
+  { key:'baki-tracker', label:'Baki tracker',icon:'pie-chart-outline',href:'/baki-tracker' },
   { key: 'daily-collection', label: 'Daily collection', icon: 'storefront-outline', href: '/daily-collection', separatorAbove: true },
   { key: 'daily-income', label: 'Daily income', icon: 'wallet-outline', href: '/daily-income' },
 ];
@@ -48,13 +49,9 @@ export function roleLabel(role: Role | undefined): string {
 /** The drawer header handles Search and the owner-only admin shortcut separately. */
 export function visibleMenuItems(role: unknown): MenuItem[] {
   const r = normalizeRole(role);
-  if(r==='GENERAL_USER') return [
-    MENU_ITEMS.find(i=>i.key==='khata')!,
-    {key:'shop-dashboard',label:'Dashboard',icon:'stats-chart-outline',href:'/shop-dashboard'},
-    {key:'shop-profile',label:'Profile',icon:'person-outline',href:'/shop-profile'}
-  ];
+  if(r==='GENERAL_USER') return [];
   return MENU_ITEMS.filter((item) => {
-    if(item.key==='users'||item.key==='khata')return r==='ADMIN'||r==='SUPER_ADMIN';
+    if(item.key==='baki-tracker'||item.key==='users'||item.key==='khata')return r==='ADMIN'||r==='SUPER_ADMIN';
     return r !== 'STAFF' || STAFF_KEYS.includes(item.key);
   });
 }
@@ -62,8 +59,8 @@ export function visibleMenuItems(role: unknown): MenuItem[] {
 /** Whether a role may open a route (used by the on-screen guards, so a hidden screen cannot be opened by a link). */
 export function canOpenRoute(role: unknown, href: string): boolean {
   const r = normalizeRole(role);
-  if(r==='GENERAL_USER') return ['/khata','/shop-dashboard','/shop-profile','/set-password'].includes(href);
-  if(href==='/users'||href==='/khata')return r==='ADMIN'||r==='SUPER_ADMIN';
+  if(r==='GENERAL_USER') return href==='/khata';
+  if(href==='/baki-tracker'||href==='/users'||href==='/khata')return r==='ADMIN'||r==='SUPER_ADMIN';
   if (href.startsWith('/admin')) return r === 'SUPER_ADMIN';
   if (href === '/search' || href === '/daily-collection-all') return true;
   if (r !== 'STAFF') return true;
