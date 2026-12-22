@@ -1,8 +1,7 @@
 import {useLocalSearchParams} from 'expo-router';
 import {settings,settingText} from '../search';
-import SearchBar,{Highlight} from '../components/SearchBar';
+import {Highlight} from '../components/SearchBar';
 import {matcher} from '../search';
-import {useState as useQueryState} from 'react';
 import { useCallback, useRef, useState } from 'react';
 import RoleGuard from '../components/RoleGuard';
 import Button from '../components/Button';
@@ -83,7 +82,7 @@ function SettingsScreenInner() {
     }
   }, []);
   const {setting}=useLocalSearchParams<{setting?:string}>();
-  const [query,setQuery]=useQueryState(setting??'');
+  const query = '';
   const matches=matcher(query);
   const styles = useStyles(makeStyles);
   const { choice, setChoice } = useThemeMode();
@@ -214,7 +213,6 @@ function SettingsScreenInner() {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
     >
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <SearchBar initial={setting} onChange={setQuery} empty={!settings.some(x=>matches(settingText(x)))}/>
       {matches(settingText("Profile photo"))&&<>
       <SectionTitle><Highlight query={query} text="Profile photo"/></SectionTitle>
       <Card style={styles.group}>

@@ -1,4 +1,3 @@
-import SearchResults from '../components/SearchResults';
 import { useCallback, useState } from 'react';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -32,7 +31,6 @@ function groupByDay(rows: CollectionRow[]): Section[] {
 }
 
 export default function DailyCollectionAllScreen() {
-  const [searching,setSearching]=useState(false);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -67,8 +65,6 @@ export default function DailyCollectionAllScreen() {
         <Text style={styles.title} accessibilityRole="header">All payments</Text>
       </View>
 
-      <SearchResults scope="Shop" active={setSearching}/>
-      {!searching&&<>
       <SectionList
         sections={sections}
         keyExtractor={(item) => String(item.id)}
@@ -97,7 +93,6 @@ export default function DailyCollectionAllScreen() {
           loaded ? <Text style={styles.empty}>No payments yet. All income sources appear here.</Text> : undefined
         }
       />
-      </>}
     </View>
   );
 }

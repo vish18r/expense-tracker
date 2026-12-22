@@ -11,7 +11,7 @@ import {fonts, type Palette} from '../theme';
 import {useRole} from '../useRole';
 import {istDay,matcher,mergeHits,settings,settingText,type Hit} from '../search';
 import {formatMoney} from '../format';
-import SearchBar,{Highlight} from './SearchBar';
+import {Highlight} from './SearchBar';
 import Button from './Button';
 import {Card, EmptyState} from '../ui/kit';
 
@@ -73,7 +73,6 @@ export default function SearchResults({scope,active,browse=false}:{browse?:boole
     Alert.alert(x.title,[x.detail,x.date,x.amount!=null?formatMoney(x.amount):''].filter(Boolean).join('\n'));
   }
   return <View style={query||browse?styles.fill:undefined}>
-    <SearchBar label={scope?'Search '+scope:'Search everywhere'} onChange={setQuery} empty={loaded&&!groups.length}/>
     {browse&&loaded&&!query&&!groups.length&&<EmptyState icon="person-circle-outline" title="No saved payees yet." />}
     {(!!query||browse)&&<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.results} showsVerticalScrollIndicator={false}>
       {groups.map(group=><View key={group.title} style={styles.group}>

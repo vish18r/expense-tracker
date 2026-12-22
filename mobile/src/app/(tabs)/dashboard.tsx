@@ -1,9 +1,8 @@
 import DonutChart from '../../components/insights/DonutChart';
 import { categoryStyle } from '../../categoryStyle';
 import BrandRefresh from '../../ui/BrandRefresh';
-import SearchBar,{Highlight} from '../../components/SearchBar';
+import {Highlight} from '../../components/SearchBar';
 import {matcher} from '../../search';
-import {useState as useQueryState} from 'react';
 import { useCallback, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -73,7 +72,7 @@ async function fetchFresh(t: InsightType, r: InsightRange): Promise<InsightsData
 }
 
 function InsightsScreenInner() {
-  const [query,setQuery]=useQueryState('');
+  const query = '';
   const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -138,7 +137,6 @@ function InsightsScreenInner() {
         </PressableScale>
       </View>
 
-      <SearchBar onChange={setQuery} empty={!data?.categories.some(c=>matches(c.category,c.amount))}/>
       <BrandRefresh visible={refreshing} />
       <ScrollView
         contentContainerStyle={styles.content}
@@ -193,7 +191,7 @@ function InsightsScreenInner() {
         ) : null}
         {data ? (
           data.categories.length > 0 ? (
-            data.categories.filter(c=>matches(c.category,c.amount)).map((c, i) => (
+            data.categories.map((c, i) => (
               <CategoryBar query={query}
                 key={`${type}-${range}-${c.category}`}
                 category={c.category}
@@ -234,7 +232,7 @@ function InsightsScreenInner() {
                 <Amount text={formatMoney(day.total)} kind={type === 'INCOME' ? 'income' : 'expense'} />
               </View>
               <View style={styles.dayChips}>
-                {day.categories.filter(c=>matches(c.category,c.amount,day.date)).map((c) => (
+                {day.categories.map((c) => (
                   <Text key={c.category} style={styles.dayChip}>
                     <Highlight text={c.category} query={query}/> {formatMoney(c.amount)}
                   </Text>

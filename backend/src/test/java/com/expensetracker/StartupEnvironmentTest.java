@@ -21,7 +21,7 @@ class StartupEnvironmentTest {
         assertThatThrownBy(() -> startup.postProcessEnvironment(env, null))
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("JWT_SECRET")
-            .hasMessageContaining("SPRING_DATASOURCE_PASSWORD")
+            .hasMessageContaining("DB_PASSWORD")
             .hasMessageNotContaining("file-marker");
     }
 

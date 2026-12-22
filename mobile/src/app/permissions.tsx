@@ -1,5 +1,4 @@
-import SearchBar,{Highlight} from '../components/SearchBar';
-import {matcher} from '../search';
+import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -22,8 +21,7 @@ import { haptic } from '../ui/motion';
 type Status = 'unknown' | 'granted' | 'denied';
 
 export default function PermissionsScreen() {
-  const [query,setQuery]=useState('');
-  const matches=matcher(query);
+  const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -93,8 +91,7 @@ export default function PermissionsScreen() {
         <CoinMark size={56} />
         <Text style={styles.title} accessibilityRole="header">Allow permissions</Text>
         <Text style={styles.sub}>Turn these on once so reminders, SMS import, payment capture and receipt scanning work.</Text>
-        <SearchBar onChange={setQuery} empty={!rows.some(r=>matches(r.title))}/>
-        {rows.filter(r=>matches(r.title)).map((r) => (
+        {rows.map((r) => (
           <View key={r.title} style={styles.card}>
             <View style={[styles.iconBadge, { backgroundColor: colors.primaryPale }]}>
               <Ionicons name={r.icon} size={20} color={colors.primary} />

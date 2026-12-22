@@ -1,8 +1,6 @@
-import SearchBar,{Highlight} from '../components/SearchBar';
-import {matcher} from '../search';
-import {useState as useQueryState} from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCallback, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
@@ -61,8 +59,6 @@ function Ring({ percent, saved, target }: { percent: number; saved: number; targ
 type Sheet = null | { kind: 'form'; goal: Goal | null } | { kind: 'actions'; goal: Goal } | { kind: 'contribute'; goal: Goal };
 
 export default function SavingsGoalsScreen() {
-  const [query,setQuery]=useQueryState('');
-  const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [data, setData] = useState<GoalsResponse | null>(null);
@@ -171,7 +167,7 @@ export default function SavingsGoalsScreen() {
   const percent = data?.percent ?? 0;
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.screen}>
       <View style={styles.navRow}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.navBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
@@ -182,9 +178,13 @@ export default function SavingsGoalsScreen() {
         </PressableScale>
       </View>
 
-      <SearchBar onChange={setQuery} empty={!goals.some(x=>matches(x.name))}/>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {loading ? (
+      <FlatList<Goal>
+        style={styles.list}
+        contentContainerStyle={styles.content}
+        data={loading || error ? [] : goals}
+        keyExtractor={goal => String(goal.id)}
+        showsVerticalScrollIndicator
+        ListHeaderComponent={loading ? (
           <>
             <Skeleton height={160} radius={24} />
             <Skeleton height={110} radius={18} style={{ marginTop: 14 }} />
@@ -222,115 +222,123 @@ export default function SavingsGoalsScreen() {
                 <Text style={styles.tileLabel}>Left to go</Text>
               </View>
             </Stagger>
-
-            {goals.length === 0 ? (
-              <View style={styles.message}>
-                <Text style={{ fontSize: 34 }}>🎯</Text>
-                <Text style={styles.messageText}>No goals yet. Create one to start saving towards it.</Text>
-              </View>
-            ) : (
-              goals.filter(x=>matches(x.name)).map((g, i) => {
-                const pct = g.targetAmount > 0 ? Math.min(100, Math.round((g.savedAmount / g.targetAmount) * 100)) : 0;
-                return (
-                  <Stagger key={g.id} index={i + 2}>
-                    <PressableScale
-                      accessibilityRole="button"
-                      accessibilityLabel={`${g.name}, ${pct} percent saved. Tap for options`}
-                      onPress={() => setSheet({ kind: 'actions', goal: g })}
-                      style={styles.card}
-                    >
-                      <View style={styles.cardTop}>
-                        <View style={styles.iconBubble}>
-                          <Text style={{ fontSize: 20 }}>{goalEmoji(g.icon)}</Text>
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.cardName}><Highlight query={query} text={g.name}/></Text>
-                          <Text style={styles.cardSub}>Target · {dateLabel(g.targetDate)}</Text>
-                        </View>
-                        <Text style={styles.cardPct}>{pct}%</Text>
-                      </View>
-                      <View style={styles.track}>
-                        <View style={[styles.fill, { width: `${pct}%` }]} />
-                      </View>
-                      <View style={styles.cardBottom}>
-                        <Text style={styles.saved}>{formatMoney(g.savedAmount)} saved</Text>
-                        <Text style={styles.cardSub}>{formatMoney(Math.max(0, g.targetAmount - g.savedAmount))} to go</Text>
-                      </View>
-                    </PressableScale>
-                  </Stagger>
-                );
-              })
-            )}
-
-            <Button label="Create New Goal" onPress={() => openForm(null)} style={styles.createBtn} />
           </>
         )}
-      </ScrollView>
+        ListEmptyComponent={!loading && !error ? (
+          <View style={styles.message}>
+            <Text style={{ fontSize: 34 }}>🎯</Text>
+            <Text style={styles.messageText}>No goals yet. Create one to start saving towards it.</Text>
+          </View>
+        ) : undefined}
+        renderItem={({ item: g, index: i }) => {
+          const pct = g.targetAmount > 0 ? Math.min(100, Math.round((g.savedAmount / g.targetAmount) * 100)) : 0;
+          return (
+            <Stagger index={Math.min(i + 2, 5)}>
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel={`${g.name}, ${pct} percent saved. Tap for options`}
+                onPress={() => setSheet({ kind: 'actions', goal: g })}
+                style={styles.card}
+              >
+                <View style={styles.cardTop}>
+                  <View style={styles.iconBubble}>
+                    <Text style={{ fontSize: 20 }}>{goalEmoji(g.icon)}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.cardName}>{g.name}</Text>
+                    <Text style={styles.cardSub}>Target · {dateLabel(g.targetDate)}</Text>
+                  </View>
+                  <Text style={styles.cardPct}>{pct}%</Text>
+                </View>
+                <View style={styles.track}>
+                  <View style={[styles.fill, { width: `${pct}%` }]} />
+                </View>
+                <View style={styles.cardBottom}>
+                  <Text style={styles.saved}>{formatMoney(g.savedAmount)} saved</Text>
+                  <Text style={styles.cardSub}>{formatMoney(Math.max(0, g.targetAmount - g.savedAmount))} to go</Text>
+                </View>
+              </PressableScale>
+            </Stagger>
+          );
+        }}
+        ListFooterComponent={!loading && !error ? (
+          <Button label="Create New Goal" onPress={() => openForm(null)} style={styles.createBtn} />
+        ) : undefined}
+      />
 
       <Modal visible={sheet !== null} transparent animationType="fade" onRequestClose={() => setSheet(null)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-          {sheet?.kind === 'actions' ? (
-            <View style={styles.sheet}>
-              <Text style={styles.sheetTitle}>{goalEmoji(sheet.goal.icon)} {sheet.goal.name}</Text>
-              <Button label="Add money" onPress={() => openContribute(sheet.goal)} style={styles.gap} />
-              <Button label="Edit" variant="outline" onPress={() => openForm(sheet.goal)} style={styles.gap} />
-              <PressableScale accessibilityRole="button" onPress={() => confirmDelete(sheet.goal)} style={[styles.sheetBtn, styles.sheetCancel, styles.gap]}>
-                <Text style={[styles.sheetCancelText, { color: colors.expense }]}>Delete</Text>
-              </PressableScale>
-              <PressableScale accessibilityRole="button" onPress={() => setSheet(null)} style={[styles.sheetBtn, styles.gap]}>
-                <Text style={styles.cancelPlain}>Cancel</Text>
-              </PressableScale>
-            </View>
-          ) : sheet?.kind === 'contribute' ? (
-            <View style={styles.sheet}>
-              <Text style={styles.sheetTitle}>Add money to {sheet.goal.name}</Text>
-              <Text style={styles.fieldLabel}>Amount</Text>
-              <TextInput style={styles.input} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.helperGrey} autoFocus />
-              {formError ? <Text style={styles.formError}>{formError}</Text> : null}
-              <View style={styles.sheetActions}>
-                <Button label="Cancel" variant="outline" onPress={() => setSheet(null)} style={styles.half} />
-                <Button label="Add" disabled={busy} loading={busy} onPress={() => submitContribution(sheet.goal)} style={styles.half} />
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.backdrop}>
+          <ScrollView
+            key={sheet?.kind}
+            contentContainerStyle={styles.sheetContent}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator
+          >
+            {sheet?.kind === 'actions' ? (
+              <View style={styles.sheet}>
+                <Text style={styles.sheetTitle}>{goalEmoji(sheet.goal.icon)} {sheet.goal.name}</Text>
+                <Button label="Add money" onPress={() => openContribute(sheet.goal)} style={styles.gap} />
+                <Button label="Edit" variant="outline" onPress={() => openForm(sheet.goal)} style={styles.gap} />
+                <PressableScale accessibilityRole="button" onPress={() => confirmDelete(sheet.goal)} style={[styles.sheetBtn, styles.sheetCancel, styles.gap]}>
+                  <Text style={[styles.sheetCancelText, { color: colors.expense }]}>Delete</Text>
+                </PressableScale>
+                <PressableScale accessibilityRole="button" onPress={() => setSheet(null)} style={[styles.sheetBtn, styles.gap]}>
+                  <Text style={styles.cancelPlain}>Cancel</Text>
+                </PressableScale>
               </View>
-            </View>
-          ) : sheet?.kind === 'form' ? (
-            <View style={styles.sheet}>
-              <Text style={styles.sheetTitle}>{sheet.goal ? 'Edit goal' : 'New goal'}</Text>
-              <Text style={styles.fieldLabel}>Name</Text>
-              <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="e.g. Emergency Fund" placeholderTextColor={colors.helperGrey} maxLength={100} />
-              <Text style={styles.fieldLabel}>Target amount</Text>
-              <TextInput style={styles.input} value={target} onChangeText={setTarget} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.helperGrey} />
-              <Text style={styles.fieldLabel}>Target month (optional, YYYY-MM)</Text>
-              <TextInput style={styles.input} value={month} onChangeText={setMonth} placeholder="2027-03" placeholderTextColor={colors.helperGrey} maxLength={7} keyboardType="numbers-and-punctuation" />
-              <Text style={styles.fieldLabel}>Icon</Text>
-              <View style={styles.iconRow}>
-                {Object.entries(GOAL_ICONS).map(([key, emoji]) => (
-                  <PressableScale
-                    key={key}
-                    accessibilityRole="button"
-                    accessibilityLabel={key}
-                    accessibilityState={{ selected: icon === key }}
-                    onPress={() => setIcon(key)}
-                    style={[styles.iconChoice, icon === key && styles.iconChoiceActive]}
-                  >
-                    <Text style={{ fontSize: 20 }}>{emoji}</Text>
-                  </PressableScale>
-                ))}
+            ) : sheet?.kind === 'contribute' ? (
+              <View style={styles.sheet}>
+                <Text style={styles.sheetTitle}>Add money to {sheet.goal.name}</Text>
+                <Text style={styles.fieldLabel}>Amount</Text>
+                <TextInput style={styles.input} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.helperGrey} autoFocus />
+                {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+                <View style={styles.sheetActions}>
+                  <Button label="Cancel" variant="outline" onPress={() => setSheet(null)} style={styles.half} />
+                  <Button label="Add" disabled={busy} loading={busy} onPress={() => submitContribution(sheet.goal)} style={styles.half} />
+                </View>
               </View>
-              {formError ? <Text style={styles.formError}>{formError}</Text> : null}
-              <View style={styles.sheetActions}>
-                <Button label="Cancel" variant="outline" onPress={() => setSheet(null)} style={styles.half} />
-                <Button label="Save" disabled={busy} loading={busy} onPress={() => submitForm(sheet.goal)} style={styles.half} />
+            ) : sheet?.kind === 'form' ? (
+              <View style={styles.sheet}>
+                <Text style={styles.sheetTitle}>{sheet.goal ? 'Edit goal' : 'New goal'}</Text>
+                <Text style={styles.fieldLabel}>Name</Text>
+                <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="e.g. Emergency Fund" placeholderTextColor={colors.helperGrey} maxLength={100} />
+                <Text style={styles.fieldLabel}>Target amount</Text>
+                <TextInput style={styles.input} value={target} onChangeText={setTarget} keyboardType="decimal-pad" placeholder="0" placeholderTextColor={colors.helperGrey} />
+                <Text style={styles.fieldLabel}>Target month (optional, YYYY-MM)</Text>
+                <TextInput style={styles.input} value={month} onChangeText={setMonth} placeholder="2027-03" placeholderTextColor={colors.helperGrey} maxLength={7} keyboardType="numbers-and-punctuation" />
+                <Text style={styles.fieldLabel}>Icon</Text>
+                <View style={styles.iconRow}>
+                  {Object.entries(GOAL_ICONS).map(([key, emoji]) => (
+                    <PressableScale
+                      key={key}
+                      accessibilityRole="button"
+                      accessibilityLabel={key}
+                      accessibilityState={{ selected: icon === key }}
+                      onPress={() => setIcon(key)}
+                      style={[styles.iconChoice, icon === key && styles.iconChoiceActive]}
+                    >
+                      <Text style={{ fontSize: 20 }}>{emoji}</Text>
+                    </PressableScale>
+                  ))}
+                </View>
+                {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+                <View style={styles.sheetActions}>
+                  <Button label="Cancel" variant="outline" onPress={() => setSheet(null)} style={styles.half} />
+                  <Button label="Save" disabled={busy} loading={busy} onPress={() => submitForm(sheet.goal)} style={styles.half} />
+                </View>
               </View>
-            </View>
-          ) : null}
+            ) : null}
+          </ScrollView>
         </KeyboardAvoidingView>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, paddingTop: 52 },
+  screen: { flex: 1, backgroundColor: colors.background, paddingTop: 8 },
+  list: { flex: 1 },
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   navTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
@@ -361,7 +369,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   half: { flex: 1, width: undefined },
   message: { alignItems: 'center', gap: 12, padding: 24 },
   messageText: { fontFamily: fonts.regular, fontSize: 15, color: colors.textSecondary, textAlign: 'center' },
-  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 16 },
+  backdrop: { flex: 1, backgroundColor: colors.overlay },
+  sheetContent: { flexGrow: 1, justifyContent: 'center', padding: 16 },
   sheet: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24 },
   sheetTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
   fieldLabel: { fontFamily: fonts.medium, fontSize: 12, color: colors.textSecondary, marginTop: 16, marginBottom: 8 },

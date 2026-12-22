@@ -10,7 +10,6 @@ import {istDateKey,formatTimeIST,shiftDay} from '../collectionStats';
 import {Page,Card,Label,Link,Sheet,Field,Bars} from '../components/ShopUI';
 import Button from '../components/Button';
 import FadeSlideIn from '../components/FadeSlideIn';
-import SearchBar from '../components/SearchBar';
 import {haptic} from '../ui/motion';
 
 const blank={partyName:'',itemName:'',amount:'',note:'',dueDate:'',reason:''};
@@ -38,13 +37,13 @@ export function Book({target}:{target?:string}){
  const {user}=useLocalSearchParams<{user?:string}>();
  const [saving,setSaving]=useState(false);
  const [limit,setLimit]=useState(50);
- const [rows,setRows]=useState<Row[]>([]),[q,search]=useState(''),[busy,working]=useState(false);
+ const [rows,setRows]=useState<Row[]>([]),[busy,working]=useState(false);
  const [filters,setFilters]=useState({from:'',to:'',party:'',item:'',min:'',max:'',user:target||user||''});
  const [advanced,toggle]=useState(false),[deleted,include]=useState(false),[offline,setOffline]=useState(false);
  const [action,choose]=useState(''),[editing,select]=useState<Row>(),[form,edit]=useState(blank);
  const [history,setHistory]=useState<Row[]>([]),[saved,mark]=useState(false);
  const [names,setNames]=useState<Record<string,string>>({});
- const query=Object.entries({...filters,deleted:String(deleted),q}).filter(([,v])=>v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+ const query=Object.entries({...filters,deleted:String(deleted)}).filter(([,v])=>v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
  const load=useCallback(async()=>{
   if(!manager)return;
   const version=++sequence.current;
@@ -125,7 +124,6 @@ export function Book({target}:{target?:string}){
   {metrics&&(target||(dashboard&&!offline))&&<Summary data={metrics}/>}
   {offline&&<Label>{'Unable to refresh. Check the filters and connection.'}</Label>}
   {saved&&<FadeSlideIn><Label big>✓ Saved</Label></FadeSlideIn>}
-  {!dashboard&&<SearchBar label="Party, item, amount or YYYY-MM-DD" onChange={search}/>}
   {manager&&<Card>
    <Link text={advanced?'Hide filters':'Filter entries'} press={()=>toggle(!advanced)}/>
    {advanced&&<>

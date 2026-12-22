@@ -1,6 +1,5 @@
 import { setAddOpen } from '../addOpenStore';
-import SearchBar,{Highlight} from '../components/SearchBar';
-import {matcher} from '../search';
+import {Highlight} from '../components/SearchBar';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -49,8 +48,7 @@ export default function AddScreen() {
     setAddOpen(true);
     return () => setAddOpen(false);
   }, []);
-  const [query,setQuery]=useState('');
-  const matches=matcher(query);
+  const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const params = useLocalSearchParams<{
@@ -285,9 +283,8 @@ export default function AddScreen() {
 
         <View>
           <Text style={styles.sectionLabel}>Category</Text>
-          <SearchBar onChange={setQuery} label="Search categories" empty={!categories.some(x=>matches(x.name))}/>
           <View style={styles.categoryGrid}>
-            {categories.filter(c=>matches(c.name)).map((c) => {
+            {categories.map((c) => {
               const active = category === c.name;
               return (
                 <PressableScale

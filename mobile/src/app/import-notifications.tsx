@@ -1,6 +1,4 @@
-import SearchBar,{Highlight} from '../components/SearchBar';
-import {matcher} from '../search';
-import {useState as useQueryState} from 'react';
+import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -23,8 +21,7 @@ import { fonts, type Palette } from '../theme';
 import Button from '../components/Button';
 
 export default function ImportNotificationsScreen() {
-  const [query,setQuery]=useQueryState('');
-  const matches=matcher(query);
+  const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [candidates, setCandidates] = useState<NotificationCandidate[]>([]);
@@ -75,11 +72,10 @@ export default function ImportNotificationsScreen() {
     <FlatList
       style={styles.screen}
       contentContainerStyle={styles.list}
-      data={candidates.filter(x=>matches(x.merchant,x.amount,x.date))}
+      data={candidates}
       keyExtractor={(c) => String(c.id)}
       ListHeaderComponent={
         <View>
-          <SearchBar onChange={setQuery} empty={!candidates.filter(x=>matches(x.merchant,x.amount,x.date)).length}/>
           {access !== 'authorized' ? (
             <View style={styles.permBox}>
               <Text style={styles.permTitle}>Notification access is off</Text>

@@ -1,8 +1,5 @@
-import SearchResults from '../components/SearchResults';
 import {indexMessages} from '../db';
-import SearchBar,{Highlight} from '../components/SearchBar';
-import {matcher} from '../search';
-import {useState as useQueryState} from 'react';
+import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
 import RoleGuard from '../components/RoleGuard';
 import Button from '../components/Button';
@@ -19,9 +16,7 @@ import { useStyles, useTheme } from '../themeMode';
 import { fonts, type Palette } from '../theme';
 
 function ImportSmsScreenInner() {
-  const [searching,setSearching]=useState(false);
-  const [query,setQuery]=useQueryState('');
-  const matches=matcher(query);
+  const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [loading, setLoading] = useState(false);
@@ -110,8 +105,7 @@ function ImportSmsScreenInner() {
 
   return (
     <View style={styles.screen}>
-      {!scanned?<SearchResults scope="Messages" active={setSearching}/>:<SearchBar onChange={setQuery} empty={!candidates.filter(x=>matches(x.merchant+' '+(x.sender??''),x.amount,x.date)).length}/>}
-      {!scanned ? searching?null:(
+      {!scanned ? (
         <View style={styles.intro}>
           <Text style={styles.introText}>
             Scan your SMS inbox for PhonePe / UPI payment alerts and import them as transactions.
@@ -129,7 +123,7 @@ function ImportSmsScreenInner() {
         </View>
       ) : (
         <FlatList
-          data={candidates.filter(x=>matches(x.merchant+' '+(x.sender??''),x.amount,x.date))}
+          data={candidates}
           keyExtractor={(c) => c.smsId}
           contentContainerStyle={styles.list}
           ListHeaderComponent={

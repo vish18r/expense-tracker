@@ -1,6 +1,4 @@
-import SearchBar,{Highlight} from '../components/SearchBar';
-import {matcher} from '../search';
-import {useState as useQueryState} from 'react';
+import {Highlight} from '../components/SearchBar';
 import { memo, ReactNode, useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -107,8 +105,7 @@ function SubmitButton({ label, onPress, disabled, busy, danger }: { label: strin
 }
 
 export default function AdminUsersScreen() {
-  const [query,setQuery]=useQueryState('');
-  const matches=matcher(query);
+  const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -173,11 +170,8 @@ export default function AdminUsersScreen() {
       }
     >
       {error ? <ErrorNote message={error.text} expired={error.expired} onRetry={() => load(true)} /> : null}
-      <View style={styles.search}>
-        <SearchBar onChange={setQuery} empty={!users.filter(x=>matches(Object.values(x).join(' '))).length}/>
-      </View>
       <FlatList
-        data={users.filter(x=>matches(Object.values(x).join(' ')))}
+        data={users}
         keyExtractor={(u) => u.id}
         renderItem={({ item }) => (
           <UserRow query={query} user={item} onToggle={toggle} onReset={(u) => setDialog({ kind: 'reset', user: u })} onDelete={(u) => setDialog({ kind: 'delete', user: u })} />
@@ -309,7 +303,6 @@ function DeleteDialog({ user, onClose, onDone }: { user: AdminUser; onClose: () 
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  search: { paddingHorizontal: 16 },
   list: { paddingHorizontal: 16, paddingTop: 8, gap: 12, paddingBottom: 40 },
   row: { padding: 16, gap: 8 },
   rowDisabled: { opacity: 0.7 },

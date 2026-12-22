@@ -25,7 +25,7 @@ type Panel='notifications'|'menu'|'profile'|'password'|'add'|'dates'|'';
 export default function MemberBook(){
  const c=useTheme(),who=useWhoAmI();
  const [rows,setRows]=useState<Row[]>([]),[panel,open]=useState<Panel>(''),[draft,edit]=useState(empty);
- const [query,search]=useState(''),[date,filter]=useState(''),[highlight,mark]=useState('');
+ const [date,filter]=useState(''),[highlight,mark]=useState('');
  const [loading,load]=useState(true),[busy,working]=useState(false),[offline,disconnected]=useState(false);
  const [saving,saveBusy]=useState(false),[now,clock]=useState(Date.now);
  const list=useRef<SectionList<Row>>(null),syncing=useRef(false),again=useRef(false);
@@ -50,7 +50,7 @@ export default function MemberBook(){
   const sub=AppState.addEventListener('change',state=>{if(state==='active')void sync()});
   return ()=>{clearInterval(timer);sub.remove()};
  },[sync]);
- const summary=useMemo(()=>groupBaki(rows,query,date,now),[rows,query,date,now]);
+ const summary=useMemo(()=>groupBaki(rows,'',date,now),[rows,date,now]);
  const dates=useMemo(()=>[...new Set(rows.map(r=>istDateKey(Date.parse(r.occurred_at))))].sort().reverse(),[rows]);
  useEffect(()=>{
   if(!highlight)return;
@@ -67,7 +67,7 @@ export default function MemberBook(){
   try{
    const row=await addLocal({partyName:draft.partyName.trim(),itemName:draft.itemName.trim(),amountPaise,note:draft.note.trim()});
    setRows(old=>[row,...old.filter(r=>r.client_id!==row.client_id)]);
-   search('');filter('');edit(empty);open('');load(false);clock(Date.now());mark(row.client_id);
+   filter('');edit(empty);open('');load(false);clock(Date.now());mark(row.client_id);
    haptic.success();requestAnimationFrame(top);void sync();
   }catch{Alert.alert('Could not save','Please try again.')}finally{saveBusy(false)}
  }
@@ -108,10 +108,9 @@ export default function MemberBook(){
      <Label>This month   {money(summary.monthTotal)}</Label>
     </Card>}
     {offline&&<Label>Offline · pending entries will sync automatically</Label>}
-    <Field label="Search party, item, amount or day" value={query} set={search}/>
     <View style={{flexDirection:'row',justifyContent:'space-between'}}>
      <Link text={date?dayLabel(date):'Filter by date'} press={()=>open('dates')}/>
-     {!!(date||query)&&<Link text="Clear" press={()=>{filter('');search('')}}/>}
+     {!!date&&<Link text="Clear" press={()=>{filter('')}}/>}
     </View>
    </View>}
    ListEmptyComponent={loading?<Skeleton height={80}/>:<Card><Label>{rows.length?'No matching entries':'No baki added yet'}</Label></Card>}
@@ -140,7 +139,7 @@ export default function MemberBook(){
    {panel==='dates'&&<>
     <Label big>Filter by date</Label>
     <Link text="All days" press={()=>{filter('');close();top()}}/>
-    {dates.map(key=><Link key={key} text={dayLabel(key)} press={()=>{filter(key);search('');close();top()}}/>)}
+    {dates.map(key=><Link key={key} text={dayLabel(key)} press={()=>{filter(key);close();top()}}/>)}
    </>}
    {panel==='add'&&<>
     <Label big>Add baki</Label>

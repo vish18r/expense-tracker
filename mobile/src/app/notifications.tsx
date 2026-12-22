@@ -1,9 +1,7 @@
 import {apiFetch} from '../api/client';
 import {useEffect} from 'react';
 import type {Hit} from '../search';
-import SearchBar,{Highlight} from '../components/SearchBar';
-import {matcher} from '../search';
-import {useState as useQueryState} from 'react';
+import {Highlight} from '../components/SearchBar';
 import { AI_NAME } from '../brand';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
@@ -53,8 +51,7 @@ function timeLabel(iso: string): string {
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
 
 export default function NotificationsScreen() {
-  const [query,setQuery]=useQueryState('');
-  const matches=matcher(query);
+  const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -115,7 +112,7 @@ export default function NotificationsScreen() {
       .then(rows=>{if(live)setOlder(rows.filter(r=>!items.some(n=>n.id===r.id)));}).catch(()=>{});
     return ()=>{live=false;};
   },[query,items,filter]);
-  const found=sections.map(g=>({...g,data:g.data.filter(x=>matches(x.title))})).filter(g=>g.data.length);
+  const found=sections.map(g=>({...g,data:g.data})).filter(g=>g.data.length);
   return (
     <View style={styles.screen}>
       <OfflineBanner />
@@ -129,7 +126,6 @@ export default function NotificationsScreen() {
         </PressableScale>
       </View>
 
-      <SearchBar onChange={setQuery} empty={!found.length&&!older.length}/>
       <View style={styles.chips}>
         {FILTERS.map((f) => {
           const active = f.key === filter;

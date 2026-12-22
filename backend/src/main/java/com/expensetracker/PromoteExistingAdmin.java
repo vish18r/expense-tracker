@@ -7,8 +7,8 @@ import java.util.Arrays;
 import java.util.UUID;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-/** Explicit offline maintenance command. Never runs during ordinary startup. */
-final class PromoteExistingAdmin {
+/** Existing-account promotion shared by the CLI and explicitly enabled startup mode. */
+public final class PromoteExistingAdmin {
     static void checkDatabase() {
         String url=System.getenv("SPRING_DATASOURCE_URL");
         if (url==null || !url.startsWith("jdbc:postgresql:"))
@@ -69,7 +69,8 @@ final class PromoteExistingAdmin {
         }
     }
 
-    private static String apply(Connection db, String phone, String email, CharSequence password) throws SQLException {
+    /** The caller owns the transaction, including the audit insert. */
+    public static String apply(Connection db, String phone, String email, CharSequence password) throws SQLException {
         if (!phone.matches("[6-9][0-9]{9}") || email.isBlank() || password.length()==0)
             return "No change. Check the registered account details.";
         UUID id;

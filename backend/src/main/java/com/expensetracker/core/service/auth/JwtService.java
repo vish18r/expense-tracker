@@ -23,6 +23,7 @@ import java.util.Optional;
 public class JwtService {
 
     private final SecretKey signingKey;
+    private final io.jsonwebtoken.JwtParser parser;
     private final Duration expiration;
 
     /**
@@ -38,6 +39,7 @@ public class JwtService {
                 ? generateEphemeralSecret()
                 : secret;
         this.signingKey = Keys.hmacShaKeyFor(effectiveSecret.getBytes(StandardCharsets.UTF_8));
+        this.parser = Jwts.parser().verifyWith(signingKey).build();
         this.expiration = Duration.ofMinutes(expirationMinutes);
     }
 
@@ -63,11 +65,21 @@ public class JwtService {
     }
 
     public boolean current(String token, int version) {
+        return verify(token).filter(v -> v.version() == version).isPresent();
+    }
+
+    public record Verified(String subject, Optional<Instant> issuedAt, int version) {}
+
+    public Optional<Verified> verify(String token) {
         try {
-            Integer claim = Jwts.parser().verifyWith(signingKey).build().parseSignedClaims(token)
-                .getPayload().get("sv", Integer.class);
-            return (claim == null ? 0 : claim) == version;
-        } catch (RuntimeException e) { return false; }
+            Claims claims = parser.parseSignedClaims(token).getPayload();
+            Integer version = claims.get("sv", Integer.class);
+            return Optional.ofNullable(claims.getSubject()).map(subject ->
+                    new Verified(subject, Optional.ofNullable(claims.getIssuedAt()).map(Date::toInstant),
+                            version == null ? 0 : version));
+        } catch (JwtException | IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     public String generateToken(String subjectEmail, int version) {
@@ -87,16 +99,7 @@ public class JwtService {
      * @return the subject email if the token is valid, otherwise empty
      */
     public Optional<String> parseSubject(String token) {
-        try {
-            Claims claims = Jwts.parser()
-                    .verifyWith(signingKey)
-                    .build()
-                    .parseSignedClaims(token)
-                    .getPayload();
-            return Optional.of(claims.getSubject());
-        } catch (JwtException | IllegalArgumentException e) {
-            return Optional.empty();
-        }
+        return verify(token).map(Verified::subject);
     }
 
     /**
@@ -107,15 +110,6 @@ public class JwtService {
      * @return the issued-at instant, or empty if the token is invalid or has none
      */
     public Optional<Instant> parseIssuedAt(String token) {
-        try {
-            Claims claims = Jwts.parser()
-                    .verifyWith(signingKey)
-                    .build()
-                    .parseSignedClaims(token)
-                    .getPayload();
-            return Optional.ofNullable(claims.getIssuedAt()).map(Date::toInstant);
-        } catch (JwtException | IllegalArgumentException e) {
-            return Optional.empty();
-        }
+        return verify(token).flatMap(Verified::issuedAt);
     }
 }

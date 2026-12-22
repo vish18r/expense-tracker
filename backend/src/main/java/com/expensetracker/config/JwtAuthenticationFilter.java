@@ -60,7 +60,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
-            Optional<String> subject = jwtService.parseSubject(token);
+            var verified = jwtService.verify(token);
+            var subject = verified.map(JwtService.Verified::subject);
 
             if (subject.isPresent() && SecurityContextHolder.getContext().getAuthentication() == null) {
                 // The role comes from the database on every request, and a disabled or deleted account is
@@ -68,12 +69,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 Optional<UserEntity> user = userRepository.findByEmailIgnoreCase(subject.get());
                 // A validly signed token whose account no longer exists (deleted), or that was issued before the
                 // current account with that email was created (the email was registered again), gets a 401.
-                if (user.isEmpty() || issuedBeforeAccountExisted(token, user.get())) {
+                if (user.isEmpty() || issuedBeforeAccountExisted(verified.get().issuedAt(), user.get())) {
                     rejectUnauthorized(response);
                     return;
                 }
                 UserEntity account = user.get();
-                if (!account.isEnabled() || !jwtService.current(token, account.getSessionVersion())
+                if (!account.isEnabled() || verified.get().version() != account.getSessionVersion()
                         || account.getTempPasswordExpiresAt()!=null && !account.getTempPasswordExpiresAt().isAfter(Instant.now())) {
                     rejectUnauthorized(response);
                     return;
@@ -105,8 +106,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private boolean issuedBeforeAccountExisted(String token, UserEntity user) {
-        Optional<Instant> issuedAt = jwtService.parseIssuedAt(token);
+    private boolean issuedBeforeAccountExisted(Optional<Instant> issuedAt, UserEntity user) {
         return issuedAt.isPresent() && user.getCreatedAt() != null
                 && issuedAt.get().isBefore(user.getCreatedAt().truncatedTo(ChronoUnit.SECONDS));
     }

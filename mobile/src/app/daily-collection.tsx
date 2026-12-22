@@ -1,5 +1,4 @@
 import {apiFetch} from '../api/client';
-import SearchResults from '../components/SearchResults';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -130,7 +129,6 @@ function CloudLabel({pending}: {pending:number}) {
 }
 
 export default function DailyCollectionScreen() {
-  const [searching,setSearching]=useState(false);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -325,8 +323,6 @@ export default function DailyCollectionScreen() {
         </PressableScale>
       </View>
 
-      <SearchResults scope="Shop" active={setSearching}/>
-      {!searching&&<>
       <FlatList
         data={filter?stats.dayRows.filter(r=>sourceKey(r)===filter):stats.dayRows}
         keyExtractor={(r) => String(r.id)}
@@ -446,7 +442,6 @@ export default function DailyCollectionScreen() {
           loaded ? <Text style={styles.empty}>No payments on this day yet. Paytm for Business payments appear here by themselves.</Text> : undefined
         }
       />
-      </>}
 
       {addOpen&&<IncomeSheet channels={channels} editing={editing} day={dayKey} owner={!!role&&role!=='STAFF'}
         last={rows.find(r=>isSale(r)&&sourceKey(r)!=='PAYTM')} saved={saved} close={()=>setAddOpen(false)}/>}

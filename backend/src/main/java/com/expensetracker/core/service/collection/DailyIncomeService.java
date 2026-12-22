@@ -171,7 +171,7 @@ public class DailyIncomeService {
             f.add("d.occurred_at<:end","end",start.plusDays(1).toOffsetDateTime());
         }
         reportFilters(f,p,"d.source_id");
-        f.search(p,DAY,"(d.amount_paise/100.0)","d.note","d.customer_name",LABEL,"u.first_name","u.last_name",
+        f.search(p,DAY,"(d.amount_paise/100.0)",LABEL,"d.note","d.customer_name","u.first_name","u.last_name",
                 "cast(d.added_by as varchar)","'income'");
         f.order=" order by d.occurred_at desc,d.id";
         return f;

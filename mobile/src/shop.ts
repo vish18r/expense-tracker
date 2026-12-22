@@ -3,7 +3,7 @@ import {File, Paths} from 'expo-file-system';
 import {shareAsync} from 'expo-sharing';
 import {router} from 'expo-router';
 import {clearToken,collectionViewer,getServerAddress,getToken} from './api/client';
-import {clearWhoAmI,refreshWhoAmI} from './useRole';
+import {clearWhoAmI,rememberRole} from './useRole';
 import {openDatabaseAsync,type SQLiteDatabase} from 'expo-sqlite';
 
 export type Row={status?:string;paid_paise?:number;due_date?:string;id:string;client_id:string;party_name:string;item_name:string;note:string;amount_paise:number;
@@ -77,15 +77,16 @@ export async function localRows(){
  const data=await (await database(viewer)).getAllAsync<{payload:string;pending:number}>('SELECT payload,pending FROM khata_local WHERE viewer=?',viewer);
  return data.map(r=>({...JSON.parse(r.payload),pending:!!r.pending} as Row)).filter(r=>!r.deleted_at);
 }
-export async function syncKhata(){
+export async function syncKhata(checked?:{token:string;me:import('./api/client').MeResponse}){
  const current=session;
  const token=await getToken();
  if(!token)return;
  const viewer=await collectionViewer();
- await refreshWhoAmI();
+ if(checked && checked.token!==token)throw Error('Session changed');
+ const me=checked?.me??await request<import('./api/client').MeResponse>('auth/me','GET',undefined,token);
+ if(!checked)await rememberRole(me);
  if(current!==session||token!==await getToken())return;
  const db=await database(viewer);
- const me=await request<{role:string;id:string}>('auth/me','GET',undefined,token);
  if(me.role!=='GENERAL_USER'||me.id!==viewer)throw Error('Session changed');
  for(const r of (await localRows()).filter(r=>r.pending && r.added_by===viewer)){
   await request('khata','POST',{clientId:r.client_id,partyName:r.party_name,itemName:r.item_name,
@@ -95,7 +96,7 @@ export async function syncKhata(){
   const rows=await request<Row[]>('khata?deleted=true&page='+page,'GET',undefined,token);
   await db.withExclusiveTransactionAsync(async tx=>{
    for(const row of rows)if(session===current&&row.added_by===viewer)await tx.runAsync(
-    'INSERT INTO khata_local VALUES(?,?,?,0) ON CONFLICT(viewer,client) DO UPDATE SET payload=excluded.payload,pending=0',
+    'INSERT INTO khata_local VALUES(?,?,?,0) ON CONFLICT(viewer,client) DO UPDATE SET payload=excluded.payload,pending=0 WHERE khata_local.pending<>0 OR khata_local.payload<>excluded.payload',
     viewer,row.client_id,JSON.stringify(row));
   });
   if(rows.length<500)break;

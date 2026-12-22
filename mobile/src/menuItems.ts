@@ -26,7 +26,6 @@ export const MENU_ITEMS: MenuItem[] = [
 ];
 
 export const drawerActions:MenuItem[] = [
-  { key: 'search', label: 'Search', icon: 'search-outline', href: '/search' },
   { key: 'admin', label: 'Admin', icon: 'shield-checkmark-outline', href: '/admin-daily' },
 ];
 
@@ -62,7 +61,8 @@ export function canOpenRoute(role: unknown, href: string): boolean {
   if(r==='GENERAL_USER') return href==='/khata';
   if(href==='/baki-tracker'||href==='/users'||href==='/khata')return r==='ADMIN'||r==='SUPER_ADMIN';
   if (href.startsWith('/admin')) return r === 'SUPER_ADMIN';
-  if (href === '/search' || href === '/daily-collection-all') return true;
+  if (href === '/search') return false;
+  if (href === '/daily-collection-all') return true;
   if (r !== 'STAFF') return true;
   return MENU_ITEMS.some((i) => i.href === href && STAFF_KEYS.includes(i.key));
 }

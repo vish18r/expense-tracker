@@ -1,7 +1,6 @@
-import SearchBar,{Highlight} from '../components/SearchBar';
-import {matcher} from '../search';
-import {useState as useQueryState} from 'react';
+import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Chip from '../ui/Chip';
 import Button from '../components/Button';
@@ -26,10 +25,10 @@ function statusOf(pct: number, colors: Palette): { text: string; color: string }
 }
 
 export default function BudgetPlannerScreen() {
-  const [query,setQuery]=useQueryState('');
-  const matches=matcher(query);
+  const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
+  const insets = useSafeAreaInsets();
   const month = currentMonth();
   const [budgets, setBudgets] = useState<BudgetStatus[]>([]);
   const [loading, setLoading] = useState(true);
@@ -112,7 +111,6 @@ export default function BudgetPlannerScreen() {
         </PressableScale>
       </View>
 
-      <SearchBar onChange={setQuery} empty={!budgets.some(x=>matches(x.category))}/>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {loading ? (
           <>
@@ -174,7 +172,7 @@ export default function BudgetPlannerScreen() {
                 </PressableScale>
               </View>
             ) : (
-              budgets.filter(x=>matches(x.category)).map((b, i) => {
+              budgets.map((b, i) => {
                 const pct = Math.round(b.percentUsed);
                 const st = statusOf(b.percentUsed, colors);
                 const bar = b.percentUsed >= 90 ? colors.expenseFill : colors.primary;
@@ -214,38 +212,50 @@ export default function BudgetPlannerScreen() {
 
       <Modal visible={formOpen} transparent animationType="fade" onRequestClose={() => setFormOpen(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-          <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>{editing ? 'Edit budget' : 'Set a budget'}</Text>
-            <Text style={styles.fieldLabel}>Category</Text>
-            <TextInput
-              style={styles.input}
-              value={category}
-              onChangeText={setCategory}
-              placeholder="e.g. Food"
-              placeholderTextColor={colors.helperGrey}
-              editable={!editing}
-              maxLength={100}
-            />
-            {!editing && suggestions.length > 0 ? (
-              <View style={styles.chips}>
-                {suggestions.map((s) => (
-                  <Chip key={s} label={s} selected={category === s} onPress={() => setCategory(s)} />
-                ))}
+          <View style={{ flexShrink: 1, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+            <View style={styles.sheet}>
+              <Text style={styles.sheetTitle}>{editing ? 'Edit budget' : 'Set a budget'}</Text>
+              <ScrollView
+                style={styles.formBody}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                showsVerticalScrollIndicator
+              >
+                <Text style={styles.fieldLabel}>Category</Text>
+                <TextInput
+                  style={styles.input}
+                  value={category}
+                  onChangeText={setCategory}
+                  placeholder="e.g. Food"
+                  placeholderTextColor={colors.helperGrey}
+                  editable={!editing}
+                  maxLength={100}
+                />
+                <Text style={styles.fieldLabel}>Monthly limit</Text>
+                <TextInput
+                  style={styles.input}
+                  value={limit}
+                  onChangeText={setLimit}
+                  keyboardType="decimal-pad"
+                  placeholder="0"
+                  placeholderTextColor={colors.helperGrey}
+                />
+                {formError ? <Text style={styles.formError}>{formError}</Text> : null}
+                {!editing && suggestions.length > 0 ? (
+                  <View>
+                    <Text style={styles.fieldLabel}>Suggested categories</Text>
+                    <View style={styles.chips}>
+                      {suggestions.map((s) => (
+                        <Chip key={s} label={s} selected={category === s} onPress={() => setCategory(s)} />
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
+              </ScrollView>
+              <View style={styles.sheetActions}>
+                <Button label="Cancel" variant="outline" onPress={() => setFormOpen(false)} style={styles.half} />
+                <Button label="Save" onPress={save} disabled={saving} loading={saving} style={styles.half} />
               </View>
-            ) : null}
-            <Text style={styles.fieldLabel}>Monthly limit</Text>
-            <TextInput
-              style={styles.input}
-              value={limit}
-              onChangeText={setLimit}
-              keyboardType="decimal-pad"
-              placeholder="0"
-              placeholderTextColor={colors.helperGrey}
-            />
-            {formError ? <Text style={styles.formError}>{formError}</Text> : null}
-            <View style={styles.sheetActions}>
-              <Button label="Cancel" variant="outline" onPress={() => setFormOpen(false)} style={styles.half} />
-              <Button label="Save" onPress={save} disabled={saving} loading={saving} style={styles.half} />
             </View>
           </View>
         </KeyboardAvoidingView>
@@ -287,12 +297,13 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   retry: { backgroundColor: colors.primary, borderRadius: 16, paddingHorizontal: 20, paddingVertical: 12 },
   retryText: { fontFamily: fonts.semiBold, color: colors.onPrimary, fontSize: 15 },
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 16 },
-  sheet: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24 },
+  formBody: { flexGrow: 0, flexShrink: 1 },
+  sheet: { maxHeight: '100%', flexShrink: 1, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24 },
   sheetTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
   fieldLabel: { fontFamily: fonts.medium, fontSize: 12, color: colors.textSecondary, marginTop: 16, marginBottom: 8 },
   input: { backgroundColor: colors.inputBackground, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary },
   half: { flex: 1, width: undefined },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   formError: { fontFamily: fonts.medium, color: colors.expense, fontSize: 12, marginTop: 12 },
-  sheetActions: { flexDirection: 'row', gap: 8, marginTop: 24 },
+  sheetActions: { flexDirection: 'row', gap: 8, marginTop: 16 },
 });

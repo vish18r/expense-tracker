@@ -3,7 +3,7 @@ import {Alert,Pressable,ScrollView,Text,TextInput,View,Switch} from 'react-nativ
 import {router} from 'expo-router';
 import {File,Paths} from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import SearchBar,{Highlight} from './SearchBar';
+import {Highlight} from './SearchBar';
 import {defaults} from './IncomeSheet';
 import {apiFetch,getServerAddress,getToken} from '../api/client';
 import {formatMoney} from '../format';
@@ -34,7 +34,7 @@ export function Report({income=false}:{income?:boolean}){
   const [from,setFrom]=useState(today);
   const [to,setTo]=useState(today);
   const [preset,setPreset]=useState('Today');
-  const [q,setQuery]=useState('');
+  const q = '';
   const [staff,setStaff]=useState('');
   const [source,setSource]=useState('');
   const [type,setType]=useState('');
@@ -136,7 +136,6 @@ export function Report({income=false}:{income?:boolean}){
     <View style={chips}>{['Today','Yesterday','7D','1M','Custom'].map(x=><Chip key={x} label={x} selected={preset===x} onPress={()=>choose(x)}/>)}</View>
     {preset==='Custom'?<View style={line}>{field('From YYYY-MM-DD',from,setFrom)}{field('To YYYY-MM-DD',to,setTo)}</View>
       :<Text style={sub}>{from} — {to} · IST</Text>}
-    <SearchBar label={income?'Search income report':'Search collection report'} onChange={setQuery} empty={!!summary&&!rows.length}/>
     <View style={line}>
       <Chip label={filterOpen?'Hide filters':'Filters'} selected={filterOpen} onPress={()=>showFilters(!filterOpen)}/>
       <Chip label="Reset filters" selected={false} onPress={()=>{setStaff('');setSource('');setMin('');setMax('');setType('');}}/>
@@ -164,7 +163,7 @@ export function Report({income=false}:{income?:boolean}){
       {income?<Months days={summary.days}/>:<>
       <View style={card}>
         <Text style={title}>Differences</Text>
-        {filtered?<Text style={sub}>Clear filters and search to compare the whole shop.</Text>:<>
+        {filtered?<Text style={sub}>Clear filters to compare the whole shop.</Text>:<>
           {!Object.keys(summary.differences).length&&<Text style={sub}>No differences in recorded closings.</Text>}
           {Object.entries(summary.differences).map(([day,value])=><Text style={text} key={day}>{day} · {money(value)}</Text>)}
           <Text style={sub}>Closing cash for {to} · optional</Text>

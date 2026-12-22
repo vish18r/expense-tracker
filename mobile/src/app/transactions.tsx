@@ -1,4 +1,3 @@
-import SearchResults from '../components/SearchResults';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, SectionList, StyleSheet, Text, View } from 'react-native';
 import Chip from '../ui/Chip';
@@ -66,7 +65,6 @@ const SwipeRow = memo(function SwipeRow({ item, onDelete }: { item: Transaction;
 });
 
 export default function TransactionsScreen() {
-  const [searching,setSearching]=useState(false);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -166,8 +164,6 @@ export default function TransactionsScreen() {
         ) : null}
       </View>
 
-      <SearchResults scope="Transactions" active={setSearching}/>
-      {!searching&&<>
       {loading ? (
         <View style={styles.skeletons}>
           {[0, 1, 2, 3, 4].map((i) => (
@@ -188,7 +184,6 @@ export default function TransactionsScreen() {
           ListEmptyComponent={<EmptyState icon="receipt-outline" title="No transactions match this filter." />}
         />
       )}
-      </>}
     </View>
   );
 }

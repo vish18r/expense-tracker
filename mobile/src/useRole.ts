@@ -6,7 +6,7 @@ import { normalizeRole, type Role } from './menuItems';
 
 const PROFILE_CACHE_KEY = 'profile_cache_v1';
 
-export type WhoAmI = { role: Role | undefined; name: string; email: string; ready: boolean };
+export type WhoAmI = { role: Role | undefined; name: string; email: string; phoneNumber?: string; shopName?: string; ready: boolean };
 
 let state: WhoAmI = { role: undefined, name: '', email: '', ready: false };
 let loadedFromCache = false;
@@ -29,11 +29,13 @@ function set(next: WhoAmI) {
   listeners.forEach((l) => l());
 }
 
-function fromMe(m: { firstName?: string; lastName?: string; email?: string; role?: unknown }): WhoAmI {
+function fromMe(m: { firstName?: string; lastName?: string; email?: string; phoneNumber?: string; shopName?: string; role?: unknown }): WhoAmI {
   return {
     role: normalizeRole(m.role),
     name: `${m.firstName ?? ''} ${m.lastName ?? ''}`.trim(),
     email: m.email ?? '',
+    phoneNumber: m.phoneNumber,
+    shopName: m.shopName,
     ready: true,
   };
 }

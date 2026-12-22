@@ -2,7 +2,7 @@ import {
   ApiError,
   AuthError,
   NetworkError,
-  isLoggedIn, fetchMe, getMustChangePassword,
+  isLoggedIn, getToken, fetchMe, getMustChangePassword,
   pullSync,
   pushSync,
   type SyncCategoryItem,
@@ -300,10 +300,13 @@ export async function syncNow(): Promise<void> {
   syncing = true;
   markSyncing();
   try {
+    const token=await getToken();
+    if(!token)return;
     const me=await fetchMe();
-    await import('./useRole').then(state=>state.refreshWhoAmI());
+    if(token!==await getToken())return;
+    await import('./useRole').then(state=>state.rememberRole(me));
     if(me.role==='GENERAL_USER'){
-      await import('./shop').then(shop=>shop.syncKhata());
+      await import('./shop').then(shop=>shop.syncKhata({token,me}));
       markSyncSuccess(Date.now(),0);
       return;
     }

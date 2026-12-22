@@ -4,9 +4,8 @@ import {useRole} from '../useRole';
 import {apiFetch,collectionViewer} from '../api/client';
 import {getSyncMeta,setSyncMeta} from '../db';
 import type {Hit} from '../search';
-import SearchBar,{Highlight} from '../components/SearchBar';
+import {Highlight} from '../components/SearchBar';
 import {matcher} from '../search';
-import {useState as useQueryState} from 'react';
 import { shopQuestion, salesTotal, dayRange, istDateKey, sourceKey } from '../collectionStats';
 import { listCollectionBetween } from '../db';
 import { formatMoney } from '../format';
@@ -32,7 +31,7 @@ const SESSION_TEXT = 'Your session has expired. Please log in again.';
 
 export default function AiChatScreen() {
   const role=useRole();
-  const [query,setQuery]=useQueryState('');
+  const query = '';
   const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -159,7 +158,6 @@ export default function AiChatScreen() {
         </PressableScale>
       </View>
 
-      <SearchBar onChange={setQuery} empty={!shown.length}/>
       <FlatList
         ref={listRef}
         data={shown}

@@ -1,6 +1,4 @@
-import SearchBar,{Highlight} from '../components/SearchBar';
-import {matcher} from '../search';
-import {useState as useQueryState} from 'react';
+import {Highlight} from '../components/SearchBar';
 import { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -13,8 +11,7 @@ import PressableScale from '../ui/PressableScale';
 
 /** Temporary tool: shows the last 20 Paytm for Business notifications on screen, from memory only. */
 export default function CaptureDebugScreen() {
-  const [query,setQuery]=useQueryState('');
-  const matches=matcher(query);
+  const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -58,9 +55,8 @@ export default function CaptureDebugScreen() {
           />
         </View>
       </View>
-      <SearchBar onChange={setQuery} empty={!items.filter(x=>matches(x.app)).length}/>
       <FlatList
-        data={items.filter(x=>matches(x.app))}
+        data={items}
         keyExtractor={(i) => String(i.at) + i.title}
         contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: insets.bottom + 24 }}
         renderItem={({ item }) => (

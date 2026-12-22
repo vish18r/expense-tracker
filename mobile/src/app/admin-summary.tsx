@@ -1,6 +1,4 @@
-import SearchBar,{Highlight} from '../components/SearchBar';
-import {matcher} from '../search';
-import {useState as useQueryState} from 'react';
+import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -23,8 +21,7 @@ type Mode = 'day' | 'month';
 type Bar = { label: string; value: number };
 
 export default function AdminSummaryScreen() {
-  const [query,setQuery]=useQueryState('');
-  const matches=matcher(query);
+  const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const today = istDateKey(Date.now());
@@ -88,9 +85,6 @@ export default function AdminSummaryScreen() {
 
   return (
     <AdminScreen title="Summary">
-      <View style={styles.search}>
-        <SearchBar onChange={setQuery} empty={false}/>
-      </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.chipRow}>
           {(['day', 'month'] as Mode[]).map((m) => (
@@ -128,7 +122,7 @@ export default function AdminSummaryScreen() {
               <Card>
                 <SectionTitle style={styles.cardTitle}>{mode === 'day' ? 'Credits by type' : 'Sales by day'}</SectionTitle>
                 <View style={styles.chart}>
-                  {bars.filter(b=>matches(b.label,b.value)).map((b, i) => (
+                  {bars.map((b, i) => (
                     <View key={`${b.label}-${i}`} style={styles.barCol}>
                       <View style={[styles.bar, { height: Math.max(3, (b.value / max) * 110) }]} />
                       <Text style={styles.barLabel} numberOfLines={1}>
@@ -143,7 +137,7 @@ export default function AdminSummaryScreen() {
             <Card>
               <SectionTitle style={styles.cardTitle}>By event type</SectionTitle>
               {(totals.byEventType ?? []).length === 0 ? <Text style={styles.muted}>No entries.</Text> : null}
-              {(totals.byEventType ?? []).filter(x=>matches(x.eventType)).map((e) => (
+              {(totals.byEventType ?? []).map((e) => (
                 <View key={e.eventType} style={styles.line}>
                   <Text style={styles.lineName}>
                     <Highlight text={eventLabel(e.eventType)} query={query}/> <Text style={styles.muted}>({e.count})</Text>
@@ -159,7 +153,7 @@ export default function AdminSummaryScreen() {
             <Card>
               <SectionTitle style={styles.cardTitle}>By staff member</SectionTitle>
               {(totals.byUser ?? []).length === 0 ? <Text style={styles.muted}>No entries.</Text> : null}
-              {(totals.byUser ?? []).filter(x=>matches(Object.values(x).join(" "))).map((u) => (
+              {(totals.byUser ?? []).map((u) => (
                 <View key={u.userId ?? 'unknown'} style={styles.line}>
                   <Text style={styles.lineName}>
                     <Highlight query={query} text={u.name || 'Unknown'}/> <Text style={styles.muted}>({u.count})</Text>
@@ -188,7 +182,6 @@ function Mini({ label, value }: { label: string; value: string }) {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  search: { paddingHorizontal: 16 },
   content: { paddingHorizontal: 16, paddingTop: 8, gap: 16, paddingBottom: 40 },
   chipRow: { flexDirection: 'row', gap: 8 },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

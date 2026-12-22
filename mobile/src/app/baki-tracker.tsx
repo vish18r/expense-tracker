@@ -8,7 +8,6 @@ import {dashboardRoute} from '../viewRoutes';
 import {request,exportRows} from '../shop';
 import {useRole} from '../useRole';
 import {useTheme} from '../themeMode';
-import SearchBar from '../components/SearchBar';
 import Skeleton from '../ui/Skeleton';
 import {Blocked} from '../components/ViewedDashboard';
 
@@ -21,7 +20,6 @@ export default function Tracker(){
  const change=useCallback((key:keyof typeof filters,value:string)=>{
   apply(old=>({...old,[key]:value}));setPage(0);
  },[]);
- const search=useCallback((v:string)=>change('q',v),[change]);
  const query=Object.entries(filters).filter(([,v])=>v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
  const allowed=role==='ADMIN'||role==='SUPER_ADMIN',version=useRef(0);
  const load=useCallback(async()=>{
@@ -52,7 +50,6 @@ export default function Tracker(){
  if(!allowed)return <Blocked/>;
  const s=report?.summary;
  return <Page title="Baki tracker" busy={busy} refresh={load}>
-  <SearchBar label="Search name, mobile or email" onChange={search}/>
   <View style={{flexDirection:'row',justifyContent:'space-between'}}>
    <Link text={open?'Hide filters':'Filter and sort'} press={()=>toggle(!open)}/>
    <Link text="Share CSV" press={()=>exportRows(query,'khata/tracker').catch(()=>Alert.alert('Could not export'))}/>

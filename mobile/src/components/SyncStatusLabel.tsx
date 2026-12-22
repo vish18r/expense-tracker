@@ -10,7 +10,7 @@ import type { Palette } from '../theme';
 const plural = (n: number) => `change${n === 1 ? '' : 's'}`;
 
 /** Small label: "Syncing...", "Synced", "Offline, N changes waiting", "Sync problem (reason), N changes waiting" or "Session expired". */
-export default function SyncStatusLabel() {
+export default function SyncStatusLabel({ warningsOnly = false }: { warningsOnly?: boolean }) {
   const styles = useStyles(makeStyles);
   const s = useSyncStatus();
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function SyncStatusLabel() {
     text = 'Synced';
     tone = 'ok';
   }
-  if (!text) return null;
+  if (!text || (warningsOnly && (tone !== 'warn'))) return null;
 
   const logInAgain = async () => {
     await clearToken();

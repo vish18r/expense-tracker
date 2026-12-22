@@ -14,7 +14,7 @@ mvn spring-boot:run
 
 Set the other values in the ignored backend .env before starting. Use the intended database. Spring Boot can run schema migrations on startup. Before enabling Flyway on an existing installation check for duplicate non-null mobile numbers, multiple super admins, and orphaned accounts. Resolve conflicts explicitly. V18 adds shop columns and Khata tables, V19 changes USER to ADMIN and adds a unique singleton constraint, and V20 adds appearance and category fields. STAFF is preserved. The existing V1 baseline assumes a Hibernate-created schema. Do not point this migration chain at a completely empty Postgres database.
 
-The seeder skips an existing super admin and refuses to promote an existing account by email or mobile. A matching existing account needs a separate reviewed migration. Do not put real values in source files. Close the shell after use.
+The seeder skips an existing super admin and refuses to promote an existing account by email or mobile. For a registered owner, use the existing account promotion instructions below. Do not put real values in source files. Close the shell after use.
 
 ## Render
 
@@ -102,6 +102,21 @@ All payment amounts on the API are integer paise. The mobile form accepts rupees
 6. Check tracker filters, sorting and CSV. Confirm another admin cannot view this shop and that only the super admin has payment controls.
 
 ## Existing account promotion
+
+### One-time Render startup
+
+Use the backend service connected to the intended production database. This requires the backend version that supports `SUPERADMIN_PROMOTE_EXISTING`. Set these four private environment variables together before startup.
+
+- `SUPERADMIN_PROMOTE_EXISTING=true`
+- `SUPERADMIN_EMAIL` with the registered email
+- `SUPERADMIN_PHONE` with the registered ten-digit mobile number
+- `SUPERADMIN_PASSWORD` with the current account password
+
+This mode only promotes an enabled, verified, unlocked, top-level Admin with matching credentials. It skips promotion if a Super Admin already exists. It never creates an account. Confirm the promotion outcome in the backend logs. Remove all four variables together after the attempt, including after a mismatch. Leaving the credentials configured without the flag enables normal account creation on startup.
+
+After success, sign in again and change the password. Check that the profile shows Super admin. If the logs indicate an existing Super Admin, verify who holds that role before making any further change.
+
+### Interactive maintenance command
 
 Run these commands from the project root. The first checks the local PostgreSQL profile. The second checks the configured target using process variables or backend/.env. Environment variables take precedence. Both SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD and their DB_URL, DB_USERNAME, DB_PASSWORD aliases work.
 

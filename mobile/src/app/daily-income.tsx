@@ -7,7 +7,7 @@ import Animated,{FadeInUp,FadeOut} from 'react-native-reanimated';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import {IncomeSheet,incomeDefaults} from '../components/IncomeSheet';
 import {IncomeSources} from '../components/IncomeSources';
-import SearchBar,{Highlight} from '../components/SearchBar';
+import {Highlight} from '../components/SearchBar';
 import HamburgerButton from '../components/HamburgerButton';
 import Button from '../components/Button';
 import Skeleton from '../ui/Skeleton';
@@ -34,8 +34,7 @@ export default function DailyIncome(){
   const day=staff?today:chosen;
   const [rows,setRows]=useState<IncomeEntry[]>([]);
   const [custom,setCustom]=useState<IncomeSource[]>([]);
-  const [query,setQuery]=useState('');
-  const [searchVersion,resetSearch]=useState(0);
+  const query = '';
   const [filter,setFilter]=useState('');
   const [loaded,setLoaded]=useState(false);
   const [refreshing,setRefreshing]=useState(false);
@@ -46,7 +45,6 @@ export default function DailyIncome(){
   const [editing,edit]=useState<IncomeEntry>();
   const [tick,setTick]=useState(0);
   const [focus,setFocus]=useState(params.entry);
-  const changeQuery=useCallback((q:string)=>{setQuery(q);if(q)setFocus(undefined);},[]);
   const generation=useRef(0);
 
   const months=useMemo(()=>monthRange(day.slice(0,7)),[day]);
@@ -106,7 +104,7 @@ export default function DailyIncome(){
   const card={backgroundColor:c.card,padding:16,borderRadius:20,borderWidth:1,borderColor:c.cardBorder,gap:12};
   const touch={minHeight:44,minWidth:44,justifyContent:'center' as const,alignItems:'center' as const};
   function saved(key:string){
-    setDay(key);setFocus(undefined);setFilter('');setQuery('');resetSearch(n=>n+1);setTick(Date.now());haptic.success();
+    setDay(key);setFocus(undefined);setFilter('');setTick(Date.now());haptic.success();
     void latestLoad.current().then(refresh);
   }
   function begin(row?:IncomeEntry){edit(row);setOpen(true);}
@@ -135,7 +133,6 @@ export default function DailyIncome(){
       <Pressable accessibilityLabel="Next day" disabled={staff||day>=today} style={touch} onPress={()=>{setFocus(undefined);setDay(shiftDay(day,1));}}>
         {!staff&&<Ionicons name="chevron-forward" size={21} color={day>=today?c.textSecondary:c.textPrimary}/>}</Pressable>
     </View>
-    <SearchBar key={searchVersion} label="Search Daily income" onChange={changeQuery} empty={loaded&&!results.length}/>
     {!loaded?<View style={{padding:16,gap:12}}><Skeleton height={180} radius={20}/><Skeleton height={70} radius={14}/></View>:
     <FlatList data={visible} keyExtractor={r=>r.clientId} refreshing={refreshing} onRefresh={refresh}
       contentContainerStyle={{padding:14,paddingBottom:insets.bottom+90,gap:10}} keyboardShouldPersistTaps="handled"

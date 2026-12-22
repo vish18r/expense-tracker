@@ -8,7 +8,6 @@ import {useRole} from '../useRole';
 import {request} from '../shop';
 import {fetchMe} from '../api/client';
 import Button from '../components/Button';
-import SearchBar from '../components/SearchBar';
 import FadeSlideIn from '../components/FadeSlideIn';
 import {Page,Card,Label,Link,Sheet,Field,Bars} from '../components/ShopUI';
 import {istDateKey} from '../collectionStats';
@@ -21,7 +20,7 @@ export default function Users(){ return <UserList key={useRole()}/> }
 function UserList(){
  const c=useTheme();
  const role=useRole(),root=role==='SUPER_ADMIN';
- const [rows,setRows]=useState<User[]>([]),[owner,setOwner]=useState<User>(),[q,search]=useState(''),[admins,showAdmins]=useState(false);
+ const [rows,setRows]=useState<User[]>([]),[owner,setOwner]=useState<User>(),[admins,showAdmins]=useState(false);
  const [stats,setStats]=useState<Overview>(),[page,setPage]=useState(0),[busy,working]=useState(false);
  const [form,edit]=useState(blank),[open,toggle]=useState(false),[shop,setShop]=useState('');
  const [audit,setAudit]=useState<string[]>([]);
@@ -33,12 +32,12 @@ function UserList(){
   try{
    const me=await fetchMe();setShop(me.shopName||me.firstName+' Shop');
    const path=admins?'admin/admins':'users';
-   const result=await request<User[]>(path+'?general='+(!admins)+'&page='+page+'&q='+encodeURIComponent(q)+(owner?'&parent='+owner.id:''));
+   const result=await request<User[]>(path+'?general='+(!admins)+'&page='+page+(owner?'&parent='+owner.id:''));
    if(version!==generation.current)return;
    setRows(result);
    if(root)setStats(await request<Overview>('admin/overview'));
   }catch{Alert.alert('Could not load users')}finally{if(version===generation.current)working(false)}
- },[role,root,q,page,owner,admins]);
+ },[role,root,page,owner,admins]);
  useEffect(()=>{void load()},[load]);
  async function save(path:string,body?:unknown){
   if(busy)return;
@@ -52,7 +51,7 @@ function UserList(){
    await load();
   }catch(e){Alert.alert('Could not save',String(e))}finally{working(false)}
  }
- const changeQuery=useCallbackSearch(search,setPage);
+
  if(!root&&role!=='ADMIN')return null;
  const days:Record<string,number>={};
  for(let i=29;i>=0;i--)days[istDateKey(Date.now()-i*86400000)]=0;
@@ -72,14 +71,13 @@ function UserList(){
   </View>:<Label big>My users</Label>}
   {busy&&!rows.length&&<Skeleton height={120}/>}
   {owner&&<Label big>{owner.shop_name||owner.first_name}</Label>}
-  <SearchBar key={owner?.id} initial={q} label="Search name, email, phone or shop" onChange={changeQuery}/>
   {audit.length>0&&<Card>{audit.map((line,i)=><Label key={i}>{line}</Label>)}<Link text="Close activity" press={()=>setAudit([])}/></Card>}
   {!rows.length&&!busy&&<Label>No users found</Label>}
   {rows.map(u=><Card key={u.id}><Label big>{u.first_name} {u.last_name}</Label>
    <Label>{u.shop_name} · {u.role.replace('_',' ')}</Label><Label>{u.email} · {u.phone_number}</Label>
    <Label>{!u.enabled?'Disabled':u.must_change_password?'Password not changed yet':'Active'} · {u.entries} entries</Label>
    <Label>Last login · {u.last_login_at?new Date(u.last_login_at).toLocaleString():'Never'}</Label>
-   {u.role==='ADMIN'&&<Link text={'View '+u.members+' general users'} press={()=>{setOwner(u);showAdmins(false);setPage(0);search('');setRows([])}}/>}
+   {u.role==='ADMIN'&&<Link text={'View '+u.members+' general users'} press={()=>{setOwner(u);showAdmins(false);setPage(0);setRows([])}}/>}
    <Link text="View" press={()=>router.push(dashboardRoute(u.id,u.role==='ADMIN'))}/>
    <View style={{flexDirection:'row',flexWrap:'wrap'}}>
    {u.role!=='SUPER_ADMIN'&&['reset-password',u.enabled?'disable':'enable'].map(action=>{
@@ -101,7 +99,4 @@ function UserList(){
    <Button label="Create and email password" disabled={busy||Object.values(form).some(v=>!v.trim())} onPress={()=>save('users',{...form,parentAdminId:owner?.id})}/>
   </Sheet>}
  </Page>
-}
-function useCallbackSearch(search:(v:string)=>void,page:(n:number)=>void){
- return useCallback((q:string)=>{search(q);page(0)},[search,page]);
 }

@@ -39,8 +39,11 @@ class SuperAdminSeederIntegrationTest {
     @Autowired
     private AuditService auditService;
 
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     private SuperAdminSeeder seeder(String email, String phone, String password) {
-        return new SuperAdminSeeder(userRepository, auditService, email, phone, password);
+        return new SuperAdminSeeder(userRepository, auditService, jdbc, false, email, phone, password);
     }
 
     @Test
@@ -65,6 +68,29 @@ class SuperAdminSeederIntegrationTest {
     void aWeakPasswordDoesNotCreateTheAccount() {
         assertFalse(seeder(FAKE_EMAIL, FAKE_PHONE, "weak").seed());
         assertFalse(userRepository.existsByRole(UserRole.SUPER_ADMIN));
+    }
+
+    @Test
+    @Order(3)
+    @org.springframework.transaction.annotation.Transactional
+    void promotionOnlyMatchesAnExistingVerifiedOwner() {
+        String phone = "9000000001";
+        var promoter = new SuperAdminSeeder(userRepository, auditService, jdbc, true,
+                FAKE_EMAIL.toUpperCase(java.util.Locale.ROOT), phone, FAKE_PASSWORD);
+        long count = userRepository.count();
+        promoter.run(null);
+        assertEquals(count, userRepository.count());
+        var owner = UserEntity.builder().firstName("Test").lastName("Owner").email(FAKE_EMAIL)
+                .phoneNumber(phone).role(UserRole.ADMIN).enabled(true).build();
+        owner.setVerified(true);
+        owner.setPasswordHash(new BCryptPasswordEncoder(4).encode(FAKE_PASSWORD));
+        userRepository.saveAndFlush(owner);
+        new SuperAdminSeeder(userRepository, auditService, jdbc, true, FAKE_EMAIL, FAKE_PHONE, FAKE_PASSWORD).run(null);
+        assertFalse(userRepository.existsByRole(UserRole.SUPER_ADMIN));
+        promoter.run(null);
+        promoter.run(null);
+        assertEquals(1, userRepository.countByRoleAndEnabledTrue(UserRole.SUPER_ADMIN));
+        assertEquals(1, jdbc.queryForObject("select session_version from users where id=? and must_change_password", Integer.class, owner.getId()));
     }
 
     @Test

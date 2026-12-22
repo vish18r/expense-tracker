@@ -1,6 +1,5 @@
-import SearchBar,{Highlight} from '../components/SearchBar';
+import {Highlight} from '../components/SearchBar';
 import {matcher} from '../search';
-import {useState as useQueryState} from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -31,7 +30,7 @@ const GROUPS: { heading: string; items: Section[] }[] = [
 ];
 
 export default function AdminHub() {
-  const [query,setQuery]=useQueryState('');
+  const query = '';
   const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -40,7 +39,6 @@ export default function AdminHub() {
   return (
     <AdminScreen title="Admin" backTo="/home">
       <View style={styles.content}>
-        <SearchBar onChange={setQuery} empty={!anyMatch}/>
         {groups.map((g) => (
           <View key={g.heading}>
             <SectionTitle style={styles.sectionTitle}>{g.heading}</SectionTitle>

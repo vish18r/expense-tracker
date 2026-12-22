@@ -89,6 +89,9 @@ class BakiIntegrationTest {
         call(root,delete("/api/khata/"+first).content("{\"reason\":\"Correction\"}"),400);
         call(root,put("/api/khata/"+first).content(mapper.writeValueAsString(java.util.Map.of("reason","Correction","clientId",UUID.randomUUID(),"partyName","Sample","itemName","Item","amountPaise",1))),400);
         var tracker=mapper.readTree(call(owner,get("/api/khata/tracker?overdue=true"),200)).get("summary");
+        var beyond=mapper.readTree(call(owner,get("/api/khata/tracker?overdue=true&page=1"),200));
+        assertTrue(beyond.get("rows").isEmpty());
+        assertEquals(tracker,beyond.get("summary"));
         assertEquals(1100000,tracker.get("due").asLong());
         assertEquals(1200000,tracker.get("received").asLong());
         assertTrue(call(root,get("/api/khata/tracker/export.csv?admin="+owner.getId()),200).contains("PARTIALLY_PAID"));

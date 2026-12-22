@@ -1,8 +1,7 @@
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import SearchResults from '../../components/SearchResults';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Alert, FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -16,7 +15,6 @@ import {
   type Transaction,
 } from '../../db';
 import { countCloudPending } from '../../db';
-import { fetchMe } from '../../api/client';
 import { fetchBudgetStatus, mostAtRisk, type BudgetStatus } from '../../api/budgets';
 import { currentMonth, formatMoney, monthLabel, shiftMonth, toISODate } from '../../format';
 import { syncNow } from '../../sync';
@@ -30,7 +28,7 @@ import BalanceCard from '../../components/home/BalanceCard';
 import WeekSpendCard from '../../components/home/WeekSpendCard';
 import BudgetCard from '../../components/home/BudgetCard';
 import TxRow from '../../components/home/TxRow';
-import Animated, { FadeOut, LinearTransition, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, interpolate, Extrapolation } from 'react-native-reanimated';
+import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
 import BrandRefresh from '../../ui/BrandRefresh';
 import { useAnimationsOn } from '../../ui/useMotionOn';
 import RefreshStatus from '../../components/RefreshStatus';
@@ -72,11 +70,8 @@ function buildWeek(rows: Transaction[]): WeekData {
   return { days, lastWeekTotal };
 }
 
-const AnimatedFlatList = Animated.createAnimatedComponent(FlatList) as unknown as typeof FlatList;
-
 export default function HomeScreen() {
   const safe=useSafeAreaInsets();
-  const [searching,setSearching]=useState(false);
   const { resolvedDark } = useThemeMode();
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -87,7 +82,6 @@ export default function HomeScreen() {
   const [balance, setBalance] = useState(0);
   const [week, setWeek] = useState<WeekData>(EMPTY_WEEK);
   const [budget, setBudget] = useState<BudgetStatus | null>(null);
-  const [initials, setInitials] = useState('');
   const [unread, setUnread] = useState(false);
   const [pendingNotifications, setPendingNotifications] = useState(0);
   const [cloudPending, setCloudPending] = useState(0);
@@ -99,16 +93,6 @@ export default function HomeScreen() {
   const [freshIds, setFreshIds] = useState<Set<string>>(() => new Set());
   const seenIds = useRef<Set<string> | null>(null);
   const reduceMotion = !useAnimationsOn();
-  // Scroll position drives the collapsing header: it moves up and fades as the list scrolls.
-  const scrollY = useSharedValue(0);
-  const scrollHandler = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
-  });
-  const headerStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(scrollY.value, [0, 120], [1, 0], Extrapolation.CLAMP),
-    transform: [{ translateY: interpolate(scrollY.value, [0, 120], [0, -32], Extrapolation.CLAMP) }],
-  }));
-
   const thisMonth = currentMonth();
   const isCurrentMonth = month === thisMonth;
 
@@ -128,7 +112,7 @@ export default function HomeScreen() {
     const now = new Date();
     const from = toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13));
     const [tx, sum, totals, weekRows, pending, cloud] = await Promise.all([
-      listTransactions(month, ''),
+      listTransactions(month, '', RECENT_LIMIT),
       monthSummary(month),
       allTimeTotals(),
       listTransactionsBetween(from, toISODate(now)),
@@ -136,7 +120,7 @@ export default function HomeScreen() {
       countCloudPending(),
     ]);
     setCloudPending(cloud);
-    setRecent(tx.slice(0, RECENT_LIMIT));
+    setRecent(tx);
     // Rows added since the last load get a short highlight (the first load highlights nothing).
     const ids = new Set(tx.map((t) => String(t.id)));
     if (seenIds.current) {
@@ -164,9 +148,6 @@ export default function HomeScreen() {
     // Server-backed extras: each is optional and silently hidden when offline.
     fetchBudgetStatus(month).then((b) => setBudget(mostAtRisk(b))).catch(() => setBudget(null));
     hasUnreadNotifications().then(setUnread);
-    fetchMe()
-      .then((me) => setInitials(`${me.firstName?.[0] ?? ''}${me.lastName?.[0] ?? ''}`.toUpperCase()))
-      .catch(() => {});
   }, [month, isCurrentMonth]);
 
   // Reload whenever this screen comes into focus (e.g. after saving an entry)
@@ -209,11 +190,11 @@ export default function HomeScreen() {
     <View>
       <StatusBar style={resolvedDark ? 'light' : 'dark'} />
       <View style={styles.band}>
-        <HomeHeader initials={initials} unread={unread} pending={pendingNotifications} onMenu={openSideMenu} />
-        <Text style={styles.cloudStatus} accessibilityLiveRegion="polite">
-          {cloudPending === 0 ? 'Saved to cloud' : `${cloudPending} pending`}
-        </Text>
-        <SyncStatusLabel />
+        <HomeHeader unread={unread} pending={pendingNotifications} onMenu={openSideMenu} />
+        {cloudPending > 0 ? (
+          <Text style={styles.cloudStatus} accessibilityLiveRegion="polite">{cloudPending} pending</Text>
+        ) : null}
+        <SyncStatusLabel warningsOnly />
         {loading ? (
           <Skeleton height={170} radius={24} style={{ marginTop: 16 }} />
         ) : (
@@ -278,19 +259,15 @@ export default function HomeScreen() {
       <OfflineBanner />
       <BrandRefresh visible={refreshing} />
       <View style={{height:safe.top}}/>
-      <SearchResults scope="Transactions" active={setSearching}/>
-      {!searching&&<>
-      <AnimatedFlatList
-        onScroll={scrollHandler}
-        scrollEventThrottle={16}
+      <FlatList
         style={styles.screen}
         contentContainerStyle={styles.content}
         data={loading ? [] : recent}
         keyExtractor={(t) => String(t.id)}
         ListHeaderComponent={
           <View>
-            <RefreshStatus error={refreshError} />
-            <Animated.View style={headerStyle}>{header}</Animated.View>
+            {refreshError ? <RefreshStatus error={refreshError} /> : null}
+            {header}
           </View>
         }
         extraData={freshIds}
@@ -321,7 +298,6 @@ export default function HomeScreen() {
         initialNumToRender={8}
         windowSize={7}
       />
-      </>}
 
       <Modal visible={monthPickerVisible} transparent animationType="fade" onRequestClose={() => setMonthPickerVisible(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setMonthPickerVisible(false)}>
@@ -376,10 +352,10 @@ function QuickLink({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyph
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  cloudStatus: { fontSize: 12, color: colors.textPrimary, paddingHorizontal: 16, paddingBottom: 4 },
+  cloudStatus: { fontSize: 12, color: colors.textPrimary, paddingTop: 8, paddingBottom: 4 },
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 120 },
-  band: { paddingTop: 52, paddingHorizontal: 16, paddingBottom: 0 },
+  band: { paddingTop: 8, paddingHorizontal: 16, paddingBottom: 0 },
   body: { paddingHorizontal: 16, paddingTop: 12 },
   rowWrap: { paddingHorizontal: 16, backgroundColor: colors.cardBg, marginHorizontal: 16 },
   notifBanner: { backgroundColor: colors.trackBg, borderRadius: 14, padding: 12, marginTop: 8, borderWidth: 1, borderColor: colors.primaryLight },

@@ -180,7 +180,7 @@ function CategoriesScreenInner() {
         <IconPicker name={name} selected={categoryGlyphName(name, newIcon)} onPick={setNewIcon} />
       </View>
 
-      <SearchBar onChange={setQuery} empty={!found.length}/>
+      <SearchBar label="Search categories" onChange={setQuery} empty={!found.length}/>
       <SectionList
         sections={found}
         keyExtractor={(c) => String(c.id)}

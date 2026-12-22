@@ -1,6 +1,4 @@
-import SearchBar,{Highlight} from '../components/SearchBar';
-import {matcher} from '../search';
-import {useState as useQueryState} from 'react';
+import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
 import { Alert, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -17,7 +15,6 @@ const when = (t: number | null) => (t === null ? 'never' : new Date(t).toLocaleS
 
 function Row({ label, value,query }: {query:string; label: string; value: string | number }) {
   const styles = useStyles(makeStyles);
-  if(!matcher(query)(label))return null;
   return (
     <View style={styles.row}>
       <Text style={styles.label}><Highlight query={query} text={label}/></Text>
@@ -28,8 +25,7 @@ function Row({ label, value,query }: {query:string; label: string; value: string
 
 /** Counters only: no names, amounts or notification text are shown or stored here. */
 export default function CaptureHealthScreen() {
-  const [query,setQuery]=useQueryState('');
-  const matches=matcher(query);
+  const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -81,7 +77,6 @@ export default function CaptureHealthScreen() {
         <View style={styles.navBtn} />
       </View>
 
-      <SearchBar onChange={setQuery} empty={false}/>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 24 }}>
         <Text style={styles.note}>
           The phone doesn't tell the app when the listener connects, so this shows when a notification last arrived and
@@ -117,7 +112,7 @@ export default function CaptureHealthScreen() {
           {trace.length === 0 ? (
             <Text style={styles.note}>No steps recorded yet.</Text>
           ) : (
-            trace.slice(-40).filter(x=>matches(String(x))).map((line, i) => (
+            trace.slice(-40).map((line, i) => (
               <Text key={`${i}-${line}`} style={styles.traceLine}><Highlight query={query} text={line}/></Text>
             ))
           )}
@@ -146,7 +141,7 @@ export default function CaptureHealthScreen() {
             packages.length === 0 ? (
               <Text style={styles.note}>No notifications yet.</Text>
             ) : (
-              packages.filter(x=>matches(x.pkg)).map((p) => <Row query={query} key={p.pkg} label={p.pkg} value={p.count} />)
+              packages.map((p) => <Row query={query} key={p.pkg} label={p.pkg} value={p.count} />)
             )
           ) : null}
         </View>

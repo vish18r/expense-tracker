@@ -1,6 +1,4 @@
-import SearchBar,{Highlight} from '../components/SearchBar';
-import {matcher} from '../search';
-import {useState as useQueryState} from 'react';
+import {Highlight} from '../components/SearchBar';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -63,8 +61,7 @@ const Row = memo(function Row({ item, onReverse,query }: {query:string; item: Le
 });
 
 export default function AdminLedgerScreen() {
-  const [query,setQuery]=useQueryState('');
-  const matches=matcher(query);
+  const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const today = istDateKey(Date.now());
@@ -126,11 +123,8 @@ export default function AdminLedgerScreen() {
   return (
     <AdminScreen title="Ledger">
       {error ? <ErrorNote message={error.text} expired={error.expired} onRetry={() => load(true)} /> : null}
-      <View style={styles.search}>
-        <SearchBar onChange={setQuery} empty={!items.filter(x=>matches(Object.values(x).join(' '),x.amount,istDateKey(Date.parse(x.occurredAt)))).length}/>
-      </View>
       <FlatList
-        data={items.filter(x=>matches(Object.values(x).join(' '),x.amount,istDateKey(Date.parse(x.occurredAt))))}
+        data={items}
         keyExtractor={(e) => e.id}
         renderItem={({ item }) => <Row query={query} item={item} onReverse={onReverse} />}
         contentContainerStyle={styles.list}
@@ -265,7 +259,6 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  search: { paddingHorizontal: 16 },
   list: { paddingHorizontal: 16, paddingTop: 8, gap: 12, paddingBottom: 40 },
   filters: { padding: 16, gap: 12 },
   dateRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },

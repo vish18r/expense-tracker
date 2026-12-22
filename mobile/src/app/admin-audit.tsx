@@ -1,6 +1,4 @@
-import SearchBar,{Highlight} from '../components/SearchBar';
-import {matcher} from '../search';
-import {useState as useQueryState} from 'react';
+import {Highlight} from '../components/SearchBar';
 import { memo, useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -34,8 +32,7 @@ const Row = memo(function Row({ item,query }: {query:string; item: AuditEntry })
 });
 
 export default function AdminAuditScreen() {
-  const [query,setQuery]=useQueryState('');
-  const matches=matcher(query);
+  const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [items, setItems] = useState<AuditEntry[]>([]);
@@ -68,11 +65,8 @@ export default function AdminAuditScreen() {
   return (
     <AdminScreen title="Audit log">
       {error ? <ErrorNote message={error.text} expired={error.expired} onRetry={() => load(true)} /> : null}
-      <View style={styles.search}>
-        <SearchBar onChange={setQuery} empty={!items.filter(x=>matches(Object.values(x).join(' '))).length}/>
-      </View>
       <FlatList
-        data={items.filter(x=>matches(Object.values(x).join(' ')))}
+        data={items}
         keyExtractor={(e) => e.id}
         renderItem={({ item }) => <Row query={query} item={item} />}
         contentContainerStyle={styles.list}
@@ -92,7 +86,6 @@ export default function AdminAuditScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  search: { paddingHorizontal: 16 },
   list: { paddingHorizontal: 16, paddingTop: 8, gap: 12, paddingBottom: 40 },
   row: { padding: 16, gap: 6 },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },

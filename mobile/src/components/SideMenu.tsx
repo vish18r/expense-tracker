@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import { router, usePathname } from 'expo-router';
@@ -13,11 +13,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { clearToken } from '../api/client';
+import { confirmLogout } from './confirmLogout';
 import { summarizeDay } from '../collectionStats';
 import { getSyncMeta, listCollectionBetween, setSyncMeta } from '../db';
 import { drawerActions, canOpenRoute, badgeText, isActiveItem, roleLabel, visibleMenuItems, type MenuItem } from '../menuItems';
-import { clearWhoAmI, refreshWhoAmI, useWhoAmI } from '../useRole';
+import { refreshWhoAmI, useWhoAmI } from '../useRole';
 import { CoinMark } from '../ui/Logo';
 import PressableScale from '../ui/PressableScale';
 import { DURATION, haptic } from '../ui/motion';
@@ -120,22 +120,7 @@ export default function SideMenu({ visible, onClose }: Props) {
     openFromDrawer(item.href);
   };
 
-  const logout = () => {
-    Alert.alert('Log out', 'Do you want to log out?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Log out',
-        style: 'destructive',
-        onPress: async () => {
-          await import('../api/authedRequest').then(api=>api.authedRequest('/api/auth/logout',{method:'POST'})).catch(()=>{});
-          await clearToken();
-          clearWhoAmI();
-          onClose();
-          router.replace('/login');
-        },
-      },
-    ]);
-  };
+  const logout = () => confirmLogout(onClose);
 
   if (!mounted) return null;
 

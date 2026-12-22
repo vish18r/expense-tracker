@@ -1,5 +1,4 @@
-import SearchBar,{Highlight} from '../../components/SearchBar';
-import {matcher} from '../../search';
+import {Highlight} from '../../components/SearchBar';
 import { useCallback, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { Alert, Image, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
@@ -44,7 +43,6 @@ type RowProps = { query:string; icon: keyof typeof Ionicons.glyphMap; label: str
 function Row({ query,icon, label, detail, onPress, right }: RowProps) {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
-  if(!matcher(query)(label))return null;
   return (
     <PressableScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.row}>
       <View style={styles.rowIcon}>
@@ -58,7 +56,7 @@ function Row({ query,icon, label, detail, onPress, right }: RowProps) {
 }
 
 export default function ProfileScreen() {
-  const [query,setQuery]=useState("");
+  const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -225,7 +223,6 @@ export default function ProfileScreen() {
   return (
     <View style={styles.screen}>
       <OfflineBanner />
-      <SearchBar onChange={setQuery}/>
       <ScrollView contentContainerStyle={{ paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
         <View style={[styles.hero, { paddingTop: insets.top + 12 }]}>
           <HamburgerButton style={{ position: 'absolute', left: 16, top: insets.top + 8 }} />

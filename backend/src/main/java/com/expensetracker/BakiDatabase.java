@@ -1,6 +1,7 @@
 package com.expensetracker;
 
 import javax.sql.DataSource;
+import db.migration.V22__ReadIndexes;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.core.io.ClassPathResource;
@@ -22,5 +23,8 @@ class BakiDatabase implements ApplicationRunner {
             db.execute(command.replace("ADD COLUMN ","ADD COLUMN IF NOT EXISTS ")
                 .replace("CREATE TABLE ","CREATE TABLE IF NOT EXISTS ")
                 .replace("CREATE INDEX ","CREATE INDEX IF NOT EXISTS "));
+        try (var connection=db.getDataSource().getConnection(); var statement=connection.createStatement()) {
+            V22__ReadIndexes.createLedgerIndexes(statement);
+        }
     }
 }

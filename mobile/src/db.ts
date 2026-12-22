@@ -137,7 +137,7 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
  * `if (version < N)` block in migrate() below whenever the schema changes -- never drop or
  * recreate existing tables, only ALTER TABLE / CREATE TABLE IF NOT EXISTS.
  */
-const SCHEMA_VERSION = 15;
+const SCHEMA_VERSION = 16;
 
 /**
  * Applies any migration steps the database hasn't seen yet, tracked via PRAGMA user_version.
@@ -392,6 +392,11 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
       CREATE INDEX IF NOT EXISTS idx_income_queue ON income_outbox(viewer,accepted,kind,seq);
       PRAGMA user_version=15;`);
   }
+  if (version < 16) {
+    await db.execAsync(`CREATE INDEX IF NOT EXISTS idx_tx_month_recent
+      ON transactions(substr(date, 1, 7), date DESC, id DESC) WHERE deleted = 0;
+      PRAGMA user_version=16;`);
+  }
 }
 
 export const incomeDatabase = getDb;
@@ -542,16 +547,18 @@ export async function deleteCategory(id: number): Promise<void> {
 export async function listTransactions(
   month: string,
   search: string,
+  limit = -1,
 ): Promise<Transaction[]> {
   const db = await getDb();
   const like = `%${search.trim()}%`;
   return db.getAllAsync<Transaction>(
     `SELECT * FROM transactions
      WHERE substr(date, 1, 7) = ? AND deleted = 0 AND (note LIKE ? OR category LIKE ?)
-     ORDER BY date DESC, id DESC`,
+     ORDER BY date DESC, id DESC LIMIT ?`,
     month,
     like,
     like,
+    limit,
   );
 }
 

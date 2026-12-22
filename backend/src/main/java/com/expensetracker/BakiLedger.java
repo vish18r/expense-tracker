@@ -28,7 +28,8 @@ public class BakiLedger {
         return users.findByEmailIgnoreCase(p.getName()).orElseThrow();
     }
 
-    private static final String METRICS="""
+    private static String metrics(boolean single) {
+        return """
         select u.id,trim(concat(u.first_name,' ',u.last_name)) as name,u.shop_name,u.parent_admin_id,
         coalesce(k.total,0) as total,coalesce(k.paid,0) as paid,coalesce(k.total-k.paid,0) as due,
         coalesce(k.late,0) as overdue,
@@ -37,18 +38,20 @@ public class BakiLedger {
         from users u
         left join (select added_by,owner_admin_id,sum(amount_paise) as total,sum(paid_paise) as paid,
             max(case when due_date<? and amount_paise>paid_paise then 1 else 0 end) as late
-            from khata_entries where deleted_at is null group by added_by,owner_admin_id) k
+            from khata_entries where deleted_at is null %s group by added_by,owner_admin_id) k
             on k.added_by=u.id and k.owner_admin_id=u.parent_admin_id
         left join (select a.user_id,max(case when a.type='PAYMENT' then a.paid_at end) as last_payment,
             sum(case when a.type='PAYMENT' then a.amount_paise else 0 end) as received,
             sum(case when a.type='WAIVER' then a.amount_paise else 0 end) as waived
             from khata_payments a left join khata_payments r on r.reverses_payment_id=a.id
-            where r.id is null group by a.user_id) p on p.user_id=u.id
+            where r.id is null %s group by a.user_id) p on p.user_id=u.id
         left join (select user_id,max(case when reminder_day is not null then created_at end) as last_reminder,
             max(case when sent_at is null and attempts>0 then 1 else 0 end) as failed
-            from khata_outbox group by user_id) o on o.user_id=u.id
+            from khata_outbox %s group by user_id) o on o.user_id=u.id
         where u.role='GENERAL_USER'
-        """;
+        """.formatted(single ? "and added_by=? and owner_admin_id=?" : "",
+                      single ? "and a.user_id=?" : "", single ? "where user_id=?" : "");
+    }
 
     @GetMapping("/me/ledger")
     public Object mine(Principal p,@RequestParam(defaultValue="0") int page) {
@@ -65,13 +68,13 @@ public class BakiLedger {
     }
 
     private Object read(UserEntity viewer,UUID id,int page) {
-        var member=users.findById(id).orElseThrow(()->new ResponseStatusException(NOT_FOUND));
+        var member=viewer.getId().equals(id) ? viewer : users.findById(id).orElseThrow(()->new ResponseStatusException(NOT_FOUND));
         UUID owner=member.getParentAdminId();
         if (member.getRole()!=GENERAL_USER || (viewer.getRole()==ADMIN &&
             (!viewer.getId().equals(owner) || !viewer.getId().equals(member.getCreatedBy()))))
             throw new ResponseStatusException(NOT_FOUND);
         var db=database.db;
-        var balance=db.queryForMap(METRICS+" and u.id=?",LocalDate.now(BakiPayments.IST),id);
+        var balance=db.queryForMap(metrics(true)+" and u.id=?",LocalDate.now(BakiPayments.IST),id,owner,id,id,id);
         if (viewer.getRole()!=SUPER_ADMIN) balance.remove("failed");
         long offset=Math.max(page,0)*50L;
         var entries=db.queryForList("""
@@ -103,7 +106,7 @@ public class BakiLedger {
         if (viewer.getRole()!=SUPER_ADMIN && viewer.getRole()!=ADMIN) throw new ResponseStatusException(FORBIDDEN);
         var args=new ArrayList<Object>();
         args.add(LocalDate.now(BakiPayments.IST));
-        String sql=METRICS;
+        String sql=metrics(false);
         if (viewer.getRole()==ADMIN) {
             sql+=" and u.parent_admin_id=? and u.created_by=?";
             args.add(viewer.getId()); args.add(viewer.getId());
@@ -132,6 +135,13 @@ public class BakiLedger {
         };
         var db=database.db;
         String columns=viewer.getRole()==SUPER_ADMIN?"b.*":"id,name,shop_name,parent_admin_id,total,paid,due,overdue,status,received,waived,last_payment,last_reminder";
+        // Window totals cover the filtered set before pagination, sharing the ledger scan.
+        if (!csv) columns+="""
+            ,count(*) over() as all_members,sum(total) over() as all_total,
+            sum(received) over() as all_received,sum(waived) over() as all_waived,
+            sum(due) over() as all_due,count(case when due>0 then 1 end) over() as all_owing,
+            sum(overdue) over() as all_overdue
+            """;
         var rows=db.queryForList("select "+columns+sql+" order by "+order+",id"+(csv?"":" limit 50 offset "+Math.max(0,page)*50L),args.toArray());
         if (csv) {
             StringBuilder text=new StringBuilder("Name,Shop,Total paise,Paid paise,Received paise,Waived paise,Due paise,Status,Overdue,Last payment,Last reminder\r\n");
@@ -147,11 +157,21 @@ public class BakiLedger {
             return ResponseEntity.ok().header("Content-Type","text/csv; charset=UTF-8")
                 .header("Content-Disposition","attachment; filename=baki.csv").body(text.toString().getBytes(StandardCharsets.UTF_8));
         }
-        var summary=db.queryForMap("""
+        Map<String,Object> summary=new LinkedHashMap<>();
+        if (!rows.isEmpty()) {
+            for (var row:rows) {
+                for (String key:List.of("members","total","received","waived","due","owing","overdue")) {
+                    summary.put(key,row.remove("all_"+key));
+                }
+            }
+        } else {
+            // A page beyond the end still needs the totals for earlier pages.
+            summary=db.queryForMap("""
             select count(*) as members,coalesce(sum(total),0) as total,coalesce(sum(received),0) as received,
             coalesce(sum(waived),0) as waived,coalesce(sum(due),0) as due,
             count(case when due>0 then 1 end) as owing,coalesce(sum(overdue),0) as overdue
             """+sql,args.toArray());
+        }
         return Map.of("summary",summary,"rows",rows,"page",Math.max(0,page));
     }
 }

@@ -1,5 +1,8 @@
 package com.expensetracker.core.service.admin;
 
+import com.expensetracker.PromoteExistingAdmin;
+import org.springframework.jdbc.core.ConnectionCallback;
+import org.springframework.jdbc.core.JdbcTemplate;
 import com.expensetracker.common.util.PasswordRules;
 import com.expensetracker.core.service.audit.AuditService;
 import com.expensetracker.domain.entity.user.UserEntity;
@@ -26,26 +29,43 @@ public class SuperAdminSeeder implements ApplicationRunner {
 
     private final UserRepository userRepository;
     private final AuditService auditService;
+    private final JdbcTemplate jdbc;
+    private final boolean promoteExisting;
     private final String email;
     private final String phone;
     private final String password;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public SuperAdminSeeder(UserRepository userRepository,
-                            AuditService auditService,
+                            AuditService auditService, JdbcTemplate jdbc,
+                            @Value("${SUPERADMIN_PROMOTE_EXISTING:false}") boolean promoteExisting,
                             @Value("${app.superadmin.email:}") String email,
                             @Value("${app.superadmin.phone:}") String phone,
                             @Value("${app.superadmin.password:}") String password) {
         this.userRepository = userRepository;
         this.auditService = auditService;
+        this.jdbc = jdbc;
+        this.promoteExisting = promoteExisting;
         this.email = email == null ? "" : email.trim();
         this.phone = phone == null ? "" : phone.trim();
         this.password = password == null ? "" : password;
     }
 
     @Override
+    @Transactional
     public void run(ApplicationArguments args) {
-        seed();
+        if (!promoteExisting) {
+            seed();
+            return;
+        }
+        // Never fall back to account creation when promotion was requested.
+        if (userRepository.existsByRole(UserRole.SUPER_ADMIN)) {
+            logger.info("Promotion skipped. A super admin already exists.");
+            return;
+        }
+        String outcome = jdbc.execute((ConnectionCallback<String>) connection ->
+                PromoteExistingAdmin.apply(connection, phone, email, password));
+        logger.info("Existing account promotion: {}", outcome);
     }
 
     /**
