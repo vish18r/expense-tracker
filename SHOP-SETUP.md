@@ -40,14 +40,14 @@ APP_LOGO_URL
 APP_DEEP_LINK
 ```
 
-Use a strong random JWT key of at least 32 bytes. Invitations and resets need SMTP with TLS and an HTTPS download URL. OTP, reminder and deletion mail use Brevo. Configure a verified sender. The logo and reminder button are optional HTTPS URLs. Keep server variables out of Expo.
+Use a strong random JWT key of at least 32 bytes. Invitations and password resets use the same Brevo connection as OTP when BREVO_API_KEY is configured. Set MAIL_FROM to a verified sender. When no Brevo key is set, configure SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD and MAIL_FROM for TLS delivery. APP_DOWNLOAD_URL is optional for invitations and resets. Only HTTPS download links are included. OTP, reminder and deletion mail use Brevo. Configure a verified sender. The logo and reminder button are optional HTTPS URLs. Keep server variables out of Expo.
 
 ## API
 
 All paths use the /api prefix. Use bearer authentication. Pages start at zero.
 
 - POST /auth/register accepts shopName. GET /auth/me returns shopName, role and mustChangePassword. POST /auth/change-password and POST /auth/logout are the only authenticated actions available during a mandatory change.
-- GET and POST /users list and invite accounts. GET /users/{id}/audit lists activity. POST /users/{id}/reset-password, /disable or /enable changes an account. A failed invitation returns sent=false. Resending generates a fresh password.
+- GET and POST /users list and invite accounts. GET /users/{id}/audit lists activity. POST /users/{id}/reset-password, /disable or /enable changes an account. A failed invitation keeps the new account and returns sent=false. NOT_CONFIGURED means the backend needs mail settings. DELIVERY_FAILED means the send attempt failed. After fixing delivery, use Resend on the existing account. Failed resets preserve the previous password and sessions.
 - GET /admin/overview and /admin/admins are super-admin only.
 - GET and POST /khata list and add entries. Use clientId for retry safety. PUT and DELETE /khata/{id} require a reason. POST /khata/{id}/restore also requires a reason. GET /khata/{id}/history returns previous versions. GET /khata/summary and /khata/export.csv use q, from, to, party, item, user, min, max and deleted. Dates are inclusive YYYY-MM-DD in Asia/Kolkata. Amount limits use rupees. Stored amounts use paise.
 - GET /home/summary returns availableBalance, monthIncome, monthExpense, todaySpend, safeToSpendToday, transactions and unreadCount. Pass the ETag back as If-None-Match.

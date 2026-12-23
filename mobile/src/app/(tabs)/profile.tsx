@@ -1,7 +1,14 @@
+import {ListRow} from '../../ui/kit';
+import { withScreen, useGrid, ScreenHeader, HeaderTitle } from '../../ui/Screen';
+import Overlay from '../../ui/Overlay';
+import {confirmLogout,exitAccount} from '../../components/confirmLogout';
+import {KeyboardAvoidingView,Platform} from 'react-native';
+import {roleLabel} from '../../menuItems';
+import {useWhoAmI} from '../../useRole';
 import {Highlight} from '../../components/SearchBar';
 import { useCallback, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { Alert, Image, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -9,7 +16,7 @@ import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AuthError, clearToken, fetchMe, type MeResponse } from '../../api/client';
+import { AuthError, getToken, fetchMe, type MeResponse } from '../../api/client';
 import {
   getAiSuggestions,
   getBiometricLock,
@@ -43,19 +50,12 @@ type RowProps = { query:string; icon: keyof typeof Ionicons.glyphMap; label: str
 function Row({ query,icon, label, detail, onPress, right }: RowProps) {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
-  return (
-    <PressableScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.row}>
-      <View style={styles.rowIcon}>
-        <Ionicons name={icon} size={20} color={colors.primary} />
-      </View>
-      <Text style={styles.rowLabel}><Highlight text={label} query={query}/></Text>
-      {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
-      {right ?? <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />}
-    </PressableScale>
-  );
+  return <ListRow icon={icon} title={label} subtitle={detail} onPress={onPress} style={styles.row}
+    trailing={right??<Ionicons name="chevron-forward" size={18} color={colors.textSecondary}/>}/>;
 }
 
-export default function ProfileScreen() {
+function ProfileScreen() {
+  const grid = useGrid();
   const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -87,7 +87,10 @@ export default function ProfileScreen() {
       // Ignore a corrupt cache.
     }
     try {
+      const token=await getToken();
+      if(!token)return;
       const m = await fetchMe();
+      if(token!==await getToken())return;
       setMe(m);
       setDisplayName(`${m.firstName} ${m.lastName}`.trim());
       SecureStore.setItemAsync(PROFILE_CACHE_KEY, JSON.stringify(m)).catch(() => {});
@@ -203,30 +206,19 @@ export default function ProfileScreen() {
     Alert.alert('Edit profile', undefined, options);
   };
 
-  const logout = () => {
-    Alert.alert('Log out', 'Do you want to log out?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Log out',
-        style: 'destructive',
-        onPress: async () => {
-          await clearToken();
-          router.replace('/login');
-        },
-      },
-    ]);
-  };
-
+  const who=useWhoAmI();
+  const logout=()=>confirmLogout(()=>setEditOpen(false));
   const version = Constants.expoConfig?.version ?? '1.0.0';
   const initials = initialsOf(displayName || stats?.initials || '');
 
   return (
     <View style={styles.screen}>
       <OfflineBanner />
-      <ScrollView contentContainerStyle={{ paddingBottom: 130 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: grid.tabBottom }} showsVerticalScrollIndicator={false}>
         <View style={[styles.hero, { paddingTop: insets.top + 12 }]}>
-          <HamburgerButton style={{ position: 'absolute', left: 16, top: insets.top + 8 }} />
-          <CoinMark size={40} />
+          <ScreenHeader style={{alignSelf:'stretch'}}>
+            <HamburgerButton/><HeaderTitle>Profile</HeaderTitle><View style={{width:44}}/>
+          </ScreenHeader>
           <View style={styles.avatarWrap}>
             <View style={styles.avatar}>
               {photo ? <Image source={{ uri: photo }} style={styles.avatarImg} /> : <Text style={styles.avatarText}>{initials}</Text>}
@@ -243,13 +235,14 @@ export default function ProfileScreen() {
           </View>
           <Text style={styles.name}>{displayName || 'Your profile'}</Text>
           <Text style={styles.email}>{me?.email ?? ''}</Text>
+          {!!who.phoneNumber && <Text style={styles.email}>{who.phoneNumber}</Text>}
+          <Text style={[styles.email,{color:colors.primary}]}>{roleLabel(who.role)}{who.shopName?' · '+who.shopName:''}</Text>
           {sessionExpired ? (
             <PressableScale
               accessibilityRole="button"
               accessibilityLabel="Log in again"
               onPress={async () => {
-                await clearToken();
-                router.replace('/login');
+                await exitAccount();
               }}
               style={styles.retry}
             >
@@ -262,7 +255,7 @@ export default function ProfileScreen() {
           ) : null}
         </View>
 
-        <Stagger index={0} style={styles.statsRow}>
+        <Stagger index={0} style={[styles.statsRow,grid.compact&&{flexDirection:'column'}]}>
           <View style={styles.stat}>
             <Text style={styles.statLabel}>Total saved this month</Text>
             <AnimatedNumber style={styles.statValue} value={stats?.totalSavedThisMonth ?? 0} format={formatMoney} />
@@ -273,14 +266,21 @@ export default function ProfileScreen() {
           </View>
         </Stagger>
 
+        <Text style={styles.sectionTitle}>Account</Text>
         <Stagger index={1} style={styles.list}>
           <Row query={query}  icon="person-outline" label="Personal information" onPress={() => { setNameDraft(displayName); setEditOpen(true); }} />
           <Row query={query}  icon="notifications-outline" label="Notifications" onPress={() => router.push('/notifications')} />
+        </Stagger>
+        <Text style={styles.sectionTitle}>Security</Text>
+        <Stagger index={1} style={styles.list}>
           <Row query={query}
             icon="shield-checkmark-outline"
             label="Security and app lock"
             right={<Switch value={biometric} onValueChange={toggleBiometric} trackColor={{ true: colors.primary }} accessibilityLabel="App lock" />}
           />
+        </Stagger>
+        <Text style={styles.sectionTitle}>Preferences</Text>
+        <Stagger index={1} style={styles.list}>
           <Row query={query}
             icon="sparkles-outline"
             label="AI preferences"
@@ -288,12 +288,17 @@ export default function ProfileScreen() {
           />
           <Row query={query}  icon="pie-chart-outline" label="Budget planner" onPress={() => router.push('/budget-planner')} />
           <Row query={query}  icon="flag-outline" label="Savings goals" onPress={() => router.push('/savings-goals')} />
+          <Row query={query} icon="color-palette-outline" label="Appearance" onPress={()=>router.push('/settings?section=appearance')}/>
           <Row query={query}  icon="options-outline" label="Settings" onPress={() => router.push('/settings')} />
+        </Stagger>
+        <Text style={styles.sectionTitle}>Help and information</Text>
+        <Stagger index={1} style={styles.list}>
           <Row query={query}
             icon="help-circle-outline"
             label="Help and support"
             onPress={() => Alert.alert('Help and support', 'Having a problem? Open Settings to check your server address and sync status, or contact the person who set up Expense Tracker for you.')}
           />
+          <Row query={query} icon="lock-closed-outline" label="Privacy and account data" onPress={()=>router.push('/settings?section=account')}/>
           <Row query={query}  icon="information-circle-outline" label="About" detail={`v${version}`} onPress={() => router.push('/settings')} />
         </Stagger>
 
@@ -305,8 +310,9 @@ export default function ProfileScreen() {
         <Button label="Log out" onPress={logout} variant="outline" style={styles.logout} />
       </ScrollView>
 
-      <Modal visible={editOpen} transparent animationType="fade" onRequestClose={() => setEditOpen(false)}>
-        <View style={styles.backdrop}>
+      <Overlay visible={editOpen} transparent animationType="fade" onRequestClose={() => setEditOpen(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={styles.backdrop}>
+          <ScrollView style={{flexGrow:0,width:'100%'}} keyboardShouldPersistTaps="handled">
           <View style={styles.modal}>
             <Text style={styles.modalTitle}>Personal information</Text>
             <TextInput
@@ -325,42 +331,46 @@ export default function ProfileScreen() {
               <Button label={saving ? 'Saving...' : 'Save'} onPress={saveName} disabled={saving} style={styles.modalSave} />
             </View>
           </View>
-        </View>
-      </Modal>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </Overlay>
     </View>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  hero: { alignItems: 'center', paddingBottom: 56, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, backgroundColor: colors.surface },
+  hero: { alignItems: 'center', paddingBottom: 24, borderBottomLeftRadius: 24, borderBottomRightRadius: 24, backgroundColor: colors.surface },
   avatarWrap: { width: 96, height: 96, marginTop: 16 },
   editBadge: { position: 'absolute', right: -6, bottom: -6, width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   avatar: { width: 96, height: 96, borderRadius: 32, backgroundColor: colors.primaryPale, borderWidth: 3, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImg: { width: 96, height: 96 },
   avatarText: { color: colors.primary, fontSize: 28, fontFamily: fonts.bold },
   name: { color: colors.textPrimary, fontSize: 24, fontFamily: fonts.semiBold, marginTop: 12 },
-  retry: { marginTop: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  retry: { marginTop: 8, minHeight: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   retryText: { color: colors.primary, fontSize: 12, fontFamily: fonts.medium },
   email: { color: colors.textSecondary, fontSize: 14, marginTop: 4 },
-  statsRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 16, marginTop: -32 },
+  statsRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, marginTop: 16 },
   stat: { flex: 1, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16 },
   statLabel: { color: colors.textSecondary, fontSize: 12 },
-  statValue: { color: colors.textPrimary, fontSize: 18, fontFamily: fonts.semiBold, marginTop: 4 },
-  list: { marginHorizontal: 16, marginTop: 24, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, paddingVertical: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 16, gap: 12 },
+  statValue: { fontVariant:['tabular-nums'],textAlign:'right', color: colors.textPrimary, fontSize: 18, fontFamily: fonts.semiBold, marginTop: 4 },
+  sectionTitle: { marginHorizontal:20,marginTop:24,fontFamily:fonts.semiBold,fontSize:15,color:colors.textSecondary },
+  list: { marginHorizontal: 20, marginTop: 8, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, paddingVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 20, gap: 12 },
   rowIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   rowLabel: { flex: 1, fontSize: 15, color: colors.textPrimary, fontFamily: fonts.medium },
   rowDetail: { fontSize: 12, color: colors.textSecondary },
   about: { alignItems: 'center', marginTop: 24, marginBottom: 8 },
   aboutText: { fontSize: 12, color: colors.textSecondary, marginTop: 4 },
-  logout: { marginHorizontal: 16, marginTop: 16 },
+  logout: { marginHorizontal: 20, marginTop: 16 },
   backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
   modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24 },
   modalTitle: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary, marginBottom: 16 },
-  modalInput: { minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.inputBackground, paddingHorizontal: 16, color: colors.textPrimary, fontSize: 15 },
+  modalInput: { minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.inputBackground, paddingHorizontal: 20, color: colors.textPrimary, fontSize: 15 },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12, marginTop: 20 },
-  modalCancel: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
+  modalCancel: { minHeight: 44, paddingHorizontal: 20, justifyContent: 'center' },
   modalCancelText: { color: colors.textSecondary, fontFamily: fonts.semiBold },
   modalSave: { flex: 1 },
 });
+
+export default withScreen(ProfileScreen);

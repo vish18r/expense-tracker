@@ -1,3 +1,4 @@
+import { withScreen, ScreenHeader } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
 import { Alert, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
@@ -24,7 +25,7 @@ function Row({ label, value,query }: {query:string; label: string; value: string
 }
 
 /** Counters only: no names, amounts or notification text are shown or stored here. */
-export default function CaptureHealthScreen() {
+function CaptureHealthScreen() {
   const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -69,15 +70,15 @@ export default function CaptureHealthScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
-      <View style={styles.header}>
+      <ScreenHeader style={styles.header}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.navBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
         </PressableScale>
         <Text style={styles.title}>Capture health</Text>
         <View style={styles.navBtn} />
-      </View>
+      </ScreenHeader>
 
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: insets.bottom + 24 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: insets.bottom + 24 }}>
         <Text style={styles.note}>
           The phone doesn't tell the app when the listener connects, so this shows when a notification last arrived and
           when the background task last ran.
@@ -152,7 +153,7 @@ export default function CaptureHealthScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
   navBtn: { width: 44, height: 44, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary },
   note: { fontSize: 13, color: colors.textSecondary, lineHeight: 20 },
@@ -167,3 +168,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   traceBtn: { flex: 1, minHeight: 48, borderRadius: 16, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   traceBtnText: { color: colors.primary, fontFamily: fonts.semiBold },
 });
+
+export default withScreen(CaptureHealthScreen);

@@ -169,8 +169,8 @@ public class BakiPayments {
         String body=action+". Total baki "+money(total)+", paid "+money(total-due)+", still due "+money(due)+"."
             +(due==0?" Your baki is fully paid. Thank you.":"")+" "+date.atZone(IST).format(DateTimeFormatter.ofPattern("dd MMM uuuu HH:mm 'IST'",Locale.ENGLISH));
         String key="baki:"+(payment==null?event:payment);
-        notifications.createOnce(user.getId(),Type.PAYMENT,"Baki update",body,"KHATA",key);
-        if (payment!=null) notifications.createOnce(user.getParentAdminId(),Type.PAYMENT,"Baki update",body,"KHATA",key);
+        notifications.createOnce(user.getId(),Type.PAYMENT,"Baki update",body,"KHATA:"+user.getId(),key);
+        if (payment!=null) notifications.createOnce(user.getParentAdminId(),Type.PAYMENT,"Baki update",body,"KHATA:"+user.getId(),key);
         database.db.update("""
             insert into khata_outbox(id,payment_id,user_id,channel,reminder_day,body,created_at,next_attempt)
             values(?,?,?,'EMAIL',?,?,current_timestamp,current_timestamp)

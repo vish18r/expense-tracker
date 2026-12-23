@@ -1,3 +1,4 @@
+import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -20,7 +21,7 @@ import { Card, SectionTitle } from '../ui/kit';
 type Mode = 'day' | 'month';
 type Bar = { label: string; value: number };
 
-export default function AdminSummaryScreen() {
+function AdminSummaryScreen() {
   const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -182,7 +183,7 @@ function Mini({ label, value }: { label: string; value: string }) {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingTop: 8, gap: 16, paddingBottom: 40 },
+  content: { paddingHorizontal: 20, paddingTop: 8, gap: 16, paddingBottom: 24 },
   chipRow: { flexDirection: 'row', gap: 8 },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
@@ -204,3 +205,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   lineValue: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
   muted: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
 });
+
+export default withScreen(AdminSummaryScreen, { bottom:true });

@@ -1,7 +1,9 @@
+import { withScreen, useGrid } from '../../ui/Screen';
+import Overlay from '../../ui/Overlay';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Alert, FlatList, Modal, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -38,7 +40,7 @@ import { getSyncSnapshot } from '../../syncStatus';
 import { MOTION } from '../../motion';
 import OfflineBanner from '../../components/OfflineBanner';
 import SyncStatusLabel from '../../components/SyncStatusLabel';
-import { hasUnreadNotifications } from '../../components/home/unread';
+import { refreshCount,useInbox } from '../../api/notifications';
 import { useStyles, useTheme, useThemeMode } from '../../themeMode';
 import type { Palette } from '../../theme';
 import PressableScale from '../../ui/PressableScale';
@@ -70,7 +72,8 @@ function buildWeek(rows: Transaction[]): WeekData {
   return { days, lastWeekTotal };
 }
 
-export default function HomeScreen() {
+function HomeScreen() {
+  const grid = useGrid();
   const safe=useSafeAreaInsets();
   const { resolvedDark } = useThemeMode();
   const colors = useTheme();
@@ -82,7 +85,7 @@ export default function HomeScreen() {
   const [balance, setBalance] = useState(0);
   const [week, setWeek] = useState<WeekData>(EMPTY_WEEK);
   const [budget, setBudget] = useState<BudgetStatus | null>(null);
-  const [unread, setUnread] = useState(false);
+  const unread = useInbox().count;
   const [pendingNotifications, setPendingNotifications] = useState(0);
   const [cloudPending, setCloudPending] = useState(0);
   const [showReminderBanner, setShowReminderBanner] = useState(false);
@@ -101,59 +104,67 @@ export default function HomeScreen() {
     [thisMonth],
   );
 
+  const generation=useRef(0);
   const load = useCallback(async ({ sync = true }: { sync?: boolean } = {}) => {
-    if (sync) {
-      try {
-        await syncNow();
-      } catch {
-        // Sync failures shouldn't block showing the locally-stored data.
+    const id=++generation.current;
+    const pendingSync=sync?syncNow().catch(()=>{}):null;
+    async function showLocal(){
+      const now = new Date();
+      const from = toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13));
+      const [tx, sum, totals, weekRows, pending, cloud] = await Promise.all([
+        listTransactions(month, '', RECENT_LIMIT),
+        monthSummary(month),
+        allTimeTotals(),
+        listTransactionsBetween(from, toISODate(now)),
+        countPendingNotificationCandidates(),
+        countCloudPending(),
+      ]);
+      if(id!==generation.current)return;
+      setCloudPending(cloud);
+      setRecent(tx);
+      // Rows added since the last load get a short highlight (the first load highlights nothing).
+      const ids = new Set(tx.map((t) => String(t.id)));
+      if (seenIds.current) {
+        const added = [...ids].filter((id) => !seenIds.current!.has(id));
+        if (added.length > 0) {
+          setFreshIds(new Set(added));
+          setTimeout(() => setFreshIds(new Set()), 1500);
+        }
       }
-    }
-    const now = new Date();
-    const from = toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13));
-    const [tx, sum, totals, weekRows, pending, cloud] = await Promise.all([
-      listTransactions(month, '', RECENT_LIMIT),
-      monthSummary(month),
-      allTimeTotals(),
-      listTransactionsBetween(from, toISODate(now)),
-      countPendingNotificationCandidates(),
-      countCloudPending(),
-    ]);
-    setCloudPending(cloud);
-    setRecent(tx);
-    // Rows added since the last load get a short highlight (the first load highlights nothing).
-    const ids = new Set(tx.map((t) => String(t.id)));
-    if (seenIds.current) {
-      const added = [...ids].filter((id) => !seenIds.current!.has(id));
-      if (added.length > 0) {
-        setFreshIds(new Set(added));
-        setTimeout(() => setFreshIds(new Set()), 1500);
+      seenIds.current = ids;
+      setIncome(sum.income);
+      setExpense(sum.expense);
+      setBalance(totals.income - totals.expense);
+      setWeek(buildWeek(weekRows));
+      setPendingNotifications(pending);
+      setLoading(false);
+
+      if (isCurrentMonth) {
+        const [today, dismissed] = await Promise.all([hasEntriesToday(), isReminderDismissedToday()]);
+        if(id!==generation.current)return;
+        setShowReminderBanner(!today && !dismissed);
+      } else {
+        setShowReminderBanner(false);
       }
-    }
-    seenIds.current = ids;
-    setIncome(sum.income);
-    setExpense(sum.expense);
-    setBalance(totals.income - totals.expense);
-    setWeek(buildWeek(weekRows));
-    setPendingNotifications(pending);
-    setLoading(false);
 
-    if (isCurrentMonth) {
-      const [today, dismissed] = await Promise.all([hasEntriesToday(), isReminderDismissedToday()]);
-      setShowReminderBanner(!today && !dismissed);
-    } else {
-      setShowReminderBanner(false);
     }
-
+    await showLocal();
+    if(pendingSync){
+      await pendingSync;
+      if(id!==generation.current)return;
+      await showLocal();
+    }
+    if(id!==generation.current)return;
     // Server-backed extras: each is optional and silently hidden when offline.
-    fetchBudgetStatus(month).then((b) => setBudget(mostAtRisk(b))).catch(() => setBudget(null));
-    hasUnreadNotifications().then(setUnread);
+    fetchBudgetStatus(month).then((b) => {if(id===generation.current)setBudget(mostAtRisk(b))}).catch(() => {if(id===generation.current)setBudget(null)});
+    void refreshCount().catch(()=>{});
   }, [month, isCurrentMonth]);
 
   // Reload whenever this screen comes into focus (e.g. after saving an entry)
   useFocusEffect(
     useCallback(() => {
-      load();
+      void load();
+      return ()=>{generation.current++};
     }, [load]),
   );
 
@@ -261,7 +272,7 @@ export default function HomeScreen() {
       <View style={{height:safe.top}}/>
       <FlatList
         style={styles.screen}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content,{paddingBottom:grid.tabBottom}]}
         data={loading ? [] : recent}
         keyExtractor={(t) => String(t.id)}
         ListHeaderComponent={
@@ -299,7 +310,7 @@ export default function HomeScreen() {
         windowSize={7}
       />
 
-      <Modal visible={monthPickerVisible} transparent animationType="fade" onRequestClose={() => setMonthPickerVisible(false)}>
+      <Overlay visible={monthPickerVisible} transparent animationType="fade" onRequestClose={() => setMonthPickerVisible(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setMonthPickerVisible(false)}>
           <Pressable style={styles.monthPickerCard} onPress={() => {}}>
             <FlatList
@@ -335,7 +346,7 @@ export default function HomeScreen() {
             />
           </Pressable>
         </Pressable>
-      </Modal>
+      </Overlay>
     </>
   );
 }
@@ -354,10 +365,10 @@ function QuickLink({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyph
 const makeStyles = (colors: Palette) => StyleSheet.create({
   cloudStatus: { fontSize: 12, color: colors.textPrimary, paddingTop: 8, paddingBottom: 4 },
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingBottom: 120 },
-  band: { paddingTop: 8, paddingHorizontal: 16, paddingBottom: 0 },
-  body: { paddingHorizontal: 16, paddingTop: 12 },
-  rowWrap: { paddingHorizontal: 16, backgroundColor: colors.cardBg, marginHorizontal: 16 },
+  content: { paddingBottom: 0 },
+  band: { paddingTop: 8, paddingHorizontal: 20, paddingBottom: 0 },
+  body: { paddingHorizontal: 20, paddingTop: 12 },
+  rowWrap: { paddingHorizontal: 20, backgroundColor: colors.cardBg, marginHorizontal: 20 },
   notifBanner: { backgroundColor: colors.trackBg, borderRadius: 14, padding: 12, marginTop: 8, borderWidth: 1, borderColor: colors.primaryLight },
   notifBannerText: { color: colors.primaryDark, fontWeight: '600', fontSize: 13 },
   links: { gap: 8, paddingVertical: 14 },
@@ -376,3 +387,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   monthOptionTextActive: { color: colors.textPrimary },
   monthHistoryLabel: { fontSize: 12, fontWeight: '700', color: colors.textSecondary, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 4 },
 });
+
+export default withScreen(HomeScreen, { keyboard:true });

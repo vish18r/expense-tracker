@@ -1,6 +1,7 @@
+import {useAnimationsOn} from '../../ui/useMotionOn';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle,  useSharedValue, withTiming } from 'react-native-reanimated';
 import { useStyles } from '../../themeMode';
 import { fonts, type Palette } from '../../theme';
 import { DURATION, haptic } from '../../ui/motion';
@@ -9,7 +10,7 @@ type Props<T extends string> = { options: { value: T; label: string }[]; value: 
 
 /** Two-or-more option control with a pill that slides to the selected option. */
 export default function SegmentedControl<T extends string>({ options, value, onChange }: Props<T>) {
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   const styles = useStyles(makeStyles);
   const [width, setWidth] = useState(0);
   const index = Math.max(0, options.findIndex((o) => o.value === value));

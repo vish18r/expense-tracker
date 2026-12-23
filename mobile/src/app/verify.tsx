@@ -1,3 +1,5 @@
+import { withScreen } from '../ui/Screen';
+import {ScrollView} from 'react-native';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -13,7 +15,7 @@ const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
 
 /** Reached only as a fallback when the signup form is submitted without using the Verify popup first. */
-export default function VerifyScreen() {
+function VerifyScreen() {
   const styles = useStyles(makeStyles);
   const { email } = useLocalSearchParams<{ email: string }>();
   const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(''));
@@ -87,8 +89,9 @@ export default function VerifyScreen() {
     <KeyboardAvoidingView
       style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+      keyboardVerticalOffset={0}
     >
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:24}}>
       <AuthHeaderBand />
       <View style={styles.body}>
       <Text style={[styles.title, { fontFamily: titleFont }]}>Verify Email</Text>
@@ -127,13 +130,14 @@ export default function VerifyScreen() {
         )}
       </View>
       </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  body: { paddingHorizontal: 24, paddingTop: 32 },
+  body: { paddingHorizontal: 20, paddingTop: 32 },
   title: { fontSize: 24, color: colors.textPrimary, textAlign: 'center', marginBottom: 8 },
   subtitle: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginBottom: 32, lineHeight: 22 },
   codeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 32 },
@@ -152,3 +156,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   resendText: { fontSize: 14, color: colors.textSecondary },
   resendLink: { fontSize: 14, color: colors.primary, fontFamily: fonts.semiBold, textDecorationLine: 'underline' },
 });
+
+export default withScreen(VerifyScreen, { top:true, bottom:true });

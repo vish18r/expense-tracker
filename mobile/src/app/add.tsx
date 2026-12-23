@@ -1,3 +1,4 @@
+import { withScreen, ScreenHeader } from '../ui/Screen';
 import { setAddOpen } from '../addOpenStore';
 import {Highlight} from '../components/SearchBar';
 import { useEffect, useMemo, useState } from 'react';
@@ -31,7 +32,7 @@ import { haptic } from '../ui/motion';
 
 const GRID_COLUMNS = 4;
 const GRID_GAP = 8;
-const SIDE_PADDING = 16;
+const SIDE_PADDING = 20;
 
 function isPdf(uri: string): boolean {
   return uri.split('.').pop()?.split('?')[0]?.toLowerCase() === 'pdf';
@@ -43,7 +44,7 @@ function previousDayISO(iso: string): string {
   return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
 }
 
-export default function AddScreen() {
+function AddScreen() {
   useEffect(() => {
     setAddOpen(true);
     return () => setAddOpen(false);
@@ -217,13 +218,13 @@ export default function AddScreen() {
   const yesterday = previousDayISO(today);
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
+        <ScreenHeader style={[styles.header,{paddingHorizontal:0}]}>
           <PressableScale accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} style={styles.headerBtn}>
             <Ionicons name="close" size={24} color={colors.textPrimary} />
           </PressableScale>
@@ -238,7 +239,7 @@ export default function AddScreen() {
           >
             <Ionicons name="scan-outline" size={24} color={colors.textPrimary} />
           </PressableScale>
-        </View>
+        </ScreenHeader>
 
         <Stagger index={0}>
           <SegmentedControl
@@ -415,7 +416,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     minHeight: 44,
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     marginTop: 8,
     borderRadius: 999,
     backgroundColor: colors.primaryPale,
@@ -448,7 +449,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
   },
   rowInput: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary, minHeight: 44, padding: 0 },
   chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 8 },
@@ -466,3 +467,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   deleteBtn: { alignItems: 'center', minHeight: 44, justifyContent: 'center' },
   deleteText: { fontFamily: fonts.semiBold, color: colors.expense },
 });
+
+export default withScreen(AddScreen);

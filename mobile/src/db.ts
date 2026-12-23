@@ -573,6 +573,11 @@ export async function hasEntriesToday(): Promise<boolean> {
   return (row?.c ?? 0) > 0;
 }
 
+export async function localTransactionId(uuid:string) {
+  const row=await (await getDb()).getFirstAsync<{id:number}>('SELECT id FROM transactions WHERE uuid=? AND deleted=0',uuid);
+  return row?.id;
+}
+
 export async function getTransaction(id: number): Promise<Transaction | null> {
   const db = await getDb();
   return db.getFirstAsync<Transaction>(

@@ -1,3 +1,4 @@
+import { ScreenHeader, HeaderTitle } from '../../ui/Screen';
 import { ReactNode, useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -7,7 +8,7 @@ import { useWhoAmI } from '../../useRole';
 import { useStyles, useTheme } from '../../themeMode';
 import { fonts, type Palette } from '../../theme';
 import PressableScale from '../../ui/PressableScale';
-import { clearToken } from '../../api/client';
+import { exitAccount } from '../confirmLogout';
 
 type Props = { title: string; children: ReactNode; right?: ReactNode; backTo?: '/home' | '/admin' };
 
@@ -25,7 +26,7 @@ export default function AdminScreen({ title, children, right, backTo = '/admin' 
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      <ScreenHeader style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Back"
@@ -34,11 +35,11 @@ export default function AdminScreen({ title, children, right, backTo = '/admin' 
         >
           <Ionicons name="arrow-back" size={24} color={colors.textPrimary} />
         </PressableScale>
-        <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+        <HeaderTitle>
           {title}
-        </Text>
+        </HeaderTitle>
         <View style={styles.rightSlot}>{allowed ? right : null}</View>
-      </View>
+      </ScreenHeader>
       {allowed ? (
         <View style={styles.body}>{children}</View>
       ) : (
@@ -61,8 +62,7 @@ export function ErrorNote({ message, onRetry, expired }: { message: string; onRe
         <PressableScale
           accessibilityRole="button"
           onPress={async () => {
-            await clearToken();
-            router.replace('/login');
+            await exitAccount();
           }}
           style={styles.errorBtn}
         >
@@ -79,15 +79,15 @@ export function ErrorNote({ message, onRetry, expired }: { message: string; onRe
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8, gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingBottom: 8, gap: 12 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
   rightSlot: { minWidth: 44, alignItems: 'flex-end' },
   body: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   muted: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 15 },
-  error: { marginHorizontal: 16, marginVertical: 8, padding: 16, borderRadius: 20, backgroundColor: colors.expensePale, gap: 8 },
+  error: { marginHorizontal: 20, marginVertical: 8, padding: 16, borderRadius: 20, backgroundColor: colors.expensePale, gap: 8 },
   errorText: { fontFamily: fonts.regular, color: colors.expense, fontSize: 15 },
-  errorBtn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  errorBtn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 20, borderRadius: 16, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   errorBtnText: { fontFamily: fonts.semiBold, color: colors.primaryDark, fontSize: 15 },
 });

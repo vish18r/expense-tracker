@@ -1,3 +1,7 @@
+import {DURATION as timings} from '../motion';
+import {useAnimationsOn} from '../ui/useMotionOn';
+import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
+import Overlay from '../ui/Overlay';
 import {apiFetch} from '../api/client';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -5,8 +9,6 @@ import {
   AppState,
   FlatList,
   ScrollView,
-  Modal,
-
   Pressable,
   Share,
   StyleSheet,
@@ -21,7 +23,7 @@ import {syncDailyCloudBestEffort} from '../dailyCloudSync';
 import {sourceKey, breakdown, isSale} from '../collectionStats';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle,  useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { countDailyPending, markCollectionReversed, listCollectionBetween, setSyncMeta, shopSources } from '../db';
 import { ledgerSyncNow, refreshLedgerCounts } from '../ledgerSync';
@@ -75,12 +77,12 @@ const Row = memo(function Row({
 }) {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   const flash = useSharedValue(fresh && !reduce ? 1 : 0);
   useEffect(() => {
     if (fresh && !reduce) {
       flash.value = 1;
-      flash.value = withTiming(0, { duration: 2200 });
+      flash.value = withTiming(0, { duration: timings.pulse });
     }
   }, [fresh, reduce, flash]);
   const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value }));
@@ -128,7 +130,7 @@ function CloudLabel({pending}: {pending:number}) {
   </PressableScale>;
 }
 
-export default function DailyCollectionScreen() {
+function DailyCollectionScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -315,18 +317,18 @@ export default function DailyCollectionScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      <ScreenHeader style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <HamburgerButton />
-        <Text style={styles.title} accessibilityRole="header">Daily collection</Text>
+        <HeaderTitle>Daily collection</HeaderTitle>
         <PressableScale accessibilityRole="button" accessibilityLabel="Export day to CSV" onPress={exportCsv} style={styles.navBtn}>
           <Ionicons name="share-outline" size={22} color={colors.textPrimary} />
         </PressableScale>
-      </View>
+      </ScreenHeader>
 
       <FlatList
         data={filter?stats.dayRows.filter(r=>sourceKey(r)===filter):stats.dayRows}
         keyExtractor={(r) => String(r.id)}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 110, gap: 10 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 110, gap: 10 }}
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             <View style={styles.dateRow}>
@@ -446,7 +448,7 @@ export default function DailyCollectionScreen() {
       {addOpen&&<IncomeSheet channels={channels} editing={editing} day={dayKey} owner={!!role&&role!=='STAFF'}
         last={rows.find(r=>isSale(r)&&sourceKey(r)!=='PAYTM')} saved={saved} close={()=>setAddOpen(false)}/>}
 
-      <Modal visible={picked !== null} transparent animationType="fade" onRequestClose={() => setPicked(null)}>
+      <Overlay visible={picked !== null} transparent animationType="fade" onRequestClose={() => setPicked(null)}>
         <Pressable style={styles.backdrop} onPress={() => setPicked(null)} accessibilityLabel="Close options">
           <Pressable style={styles.modal} onPress={() => undefined}>
             {picked ? (
@@ -479,7 +481,7 @@ export default function DailyCollectionScreen() {
             </PressableScale>
           </Pressable>
         </Pressable>
-      </Modal>
+      </Overlay>
 
     </View>
   );
@@ -487,12 +489,12 @@ export default function DailyCollectionScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
   title: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   dateLabel: { flex: 1, textAlign: 'center', fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary },
-  todayChip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  todayChip: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   todayChipText: { fontFamily: fonts.semiBold, color: colors.primaryPressed, fontSize: 13 },
   // Ink hero: the day's total on the dark ink surface, with the text tokens for ink.
   hero: { backgroundColor: colors.ink, borderRadius: 20, padding: 24, gap: 4 },
@@ -522,7 +524,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   axisText: { fontFamily: fonts.regular, fontSize: 10, color: colors.textSecondary },
   // Timeline entry: a channel-tinted rail on the left, then the time, name and amount.
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 20, paddingVertical: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, overflow: 'hidden' },
   flash: { ...StyleSheet.absoluteFill, backgroundColor: colors.primaryPale },
   railIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   rowTimeBox: { width: 76 },
@@ -536,9 +538,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
   modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, padding: 24, gap: 12 },
   modalTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
-  input: { minHeight: 48, borderRadius: 16, backgroundColor: colors.inputBackground, paddingHorizontal: 16, color: colors.textPrimary, fontFamily: fonts.regular, fontSize: 15 },
+  input: { minHeight: 48, borderRadius: 16, backgroundColor: colors.inputBackground, paddingHorizontal: 20, color: colors.textPrimary, fontFamily: fonts.regular, fontSize: 15 },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 },
-  cancel: { minHeight: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  cancel: { minHeight: 44, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   cancelText: { fontFamily: fonts.medium, color: colors.textSecondary },
   waitDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.warning, marginRight: 4 },
   ledgerLabel: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
@@ -552,6 +554,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   sheetBtn: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   sheetBtnText: { fontFamily: fonts.medium, color: colors.textPrimary, fontSize: 15 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
-  printBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.primaryPale, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  printBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryPale, flexDirection: 'row', alignItems: 'center', gap: 6 },
   printText: { fontFamily: fonts.semiBold, color: colors.primaryPressed, fontSize: 13 },
 });
+
+export default withScreen(DailyCollectionScreen, { keyboard:true });

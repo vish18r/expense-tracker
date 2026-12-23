@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {Animated,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import {collectionViewer} from '../api/client';
@@ -39,7 +39,7 @@ export default function SearchBar({onChange,empty=false,initial='',label='Search
   const route=label.replace(/[^a-z0-9-]/gi,'-');
   const key=useRef('');
   const input=useRef<React.ElementRef<typeof TextInput>>(null);
-  const space=useRef(new Animated.Value(8)).current;
+
   useEffect(()=>{
     let alive=true;
     collectionViewer().then(async id=>{
@@ -53,9 +53,6 @@ export default function SearchBar({onChange,empty=false,initial='',label='Search
     const timer=setTimeout(()=>onChange(value.trim()),250);
     return ()=>clearTimeout(timer);
   },[value,onChange]);
-  useEffect(()=>{
-    Animated.timing(space,{toValue:focus?0:8,duration:180,useNativeDriver:false}).start();
-  },[focus,space]);
   function store(items:string[]){
     setRecent(items);
     if(key.current)void SecureStore.setItemAsync(key.current,JSON.stringify(items)).catch(()=>{});
@@ -66,7 +63,7 @@ export default function SearchBar({onChange,empty=false,initial='',label='Search
     onChange(q);
   }
   function clear(){set('');onChange('');}
-  return <Animated.View style={{marginHorizontal:space,marginVertical:8}}>
+  return <View style={{marginVertical:8}}>
     <View style={styles.field}>
       <Ionicons name="search" color={c.textSecondary} size={20}/>
       <TextInput ref={input} style={styles.input} placeholder={label}
@@ -81,7 +78,7 @@ export default function SearchBar({onChange,empty=false,initial='',label='Search
     </ScrollView>}
     {empty&&!!value.trim()&&<Pressable onPress={clear} style={styles.emptyRow}>
       <Text style={styles.emptyText}>No results for “{value}” · Clear</Text></Pressable>}
-  </Animated.View>;
+  </View>;
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({

@@ -1,6 +1,8 @@
+import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
+import Overlay from '../ui/Overlay';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
@@ -58,7 +60,7 @@ function Ring({ percent, saved, target }: { percent: number; saved: number; targ
 
 type Sheet = null | { kind: 'form'; goal: Goal | null } | { kind: 'actions'; goal: Goal } | { kind: 'contribute'; goal: Goal };
 
-export default function SavingsGoalsScreen() {
+function SavingsGoalsScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [data, setData] = useState<GoalsResponse | null>(null);
@@ -168,15 +170,15 @@ export default function SavingsGoalsScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={styles.navRow}>
+      <ScreenHeader style={styles.navRow}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.navBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
         </PressableScale>
-        <Text style={styles.navTitle} accessibilityRole="header">Savings Goals</Text>
+        <HeaderTitle>Savings Goals</HeaderTitle>
         <PressableScale accessibilityRole="button" accessibilityLabel="Add goal" onPress={() => openForm(null)} style={styles.navBtn}>
           <Ionicons name="add" size={24} color={colors.primary} />
         </PressableScale>
-      </View>
+      </ScreenHeader>
 
       <FlatList<Goal>
         style={styles.list}
@@ -266,7 +268,7 @@ export default function SavingsGoalsScreen() {
         ) : undefined}
       />
 
-      <Modal visible={sheet !== null} transparent animationType="fade" onRequestClose={() => setSheet(null)}>
+      <Overlay visible={sheet !== null} transparent animationType="fade" onRequestClose={() => setSheet(null)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.backdrop}>
           <ScrollView
             key={sheet?.kind}
@@ -331,7 +333,7 @@ export default function SavingsGoalsScreen() {
             ) : null}
           </ScrollView>
         </KeyboardAvoidingView>
-      </Modal>
+      </Overlay>
     </SafeAreaView>
   );
 }
@@ -339,10 +341,10 @@ export default function SavingsGoalsScreen() {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingTop: 8 },
   list: { flex: 1 },
-  navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
+  navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   navTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
-  content: { padding: 16, paddingBottom: 40 },
+  content: { padding: 20, paddingBottom: 24 },
   hero: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 20, flexDirection: 'row', alignItems: 'center', gap: 16 },
   ringWrap: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
   ringCenter: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
@@ -386,3 +388,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   sheetCancelText: { fontFamily: fonts.semiBold, color: colors.expense, fontSize: 15 },
   cancelPlain: { fontFamily: fonts.semiBold, color: colors.textSecondary, fontSize: 15 },
 });
+
+export default withScreen(SavingsGoalsScreen);

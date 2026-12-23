@@ -89,3 +89,8 @@ export function useStyles<T>(make: (p: Palette) => T): T {
   const p = useTheme();
   return useMemo(() => make(p), [p, make]);
 }
+
+export function PreviewTheme({children,dark}:{children:ReactNode;dark:boolean}){
+  return <ThemeCtx.Provider value={{choice:'SYSTEM',resolvedDark:dark,ready:true,
+    palette:dark?darkPalette:lightPalette,setChoice:()=>{}}}>{children}</ThemeCtx.Provider>;
+}

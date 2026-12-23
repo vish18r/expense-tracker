@@ -1,3 +1,4 @@
+import { withScreen } from '../ui/Screen';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -24,7 +25,7 @@ const WILL_BE_DELETED = [
 
 const BACKUP_FILE = () => `${FileSystem.cacheDirectory}expense-tracker-backup.json`;
 
-export default function DeleteAccountScreen() {
+function DeleteAccountScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [password, setPassword] = useState('');
@@ -72,7 +73,7 @@ export default function DeleteAccountScreen() {
   }, [password]);
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.warning} accessibilityRole="alert">
           <View style={styles.warningHead}>
@@ -133,7 +134,7 @@ export default function DeleteAccountScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, gap: 16, paddingBottom: 40 },
+  content: { padding: 20, gap: 16, paddingBottom: 24 },
   warning: { backgroundColor: colors.expensePale, borderRadius: 20, padding: 16, gap: 8, borderWidth: 1, borderColor: colors.cardBorder },
   warningHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   warningTitle: { flex: 1, fontSize: 16, fontFamily: fonts.semiBold, color: colors.textPrimary },
@@ -147,7 +148,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   retryBtn: {
     alignSelf: 'flex-start',
     minHeight: 44,
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     borderRadius: 16,
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -160,3 +161,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   deleteBtnDisabled: { opacity: 0.4 },
   deleteText: { color: colors.white, fontFamily: fonts.semiBold, fontSize: 16 },
 });
+
+export default withScreen(DeleteAccountScreen, { bottom:true });

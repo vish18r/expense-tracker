@@ -1,5 +1,7 @@
+import {KeyboardAvoidingView,Platform} from 'react-native';
+import Overlay from '../ui/Overlay';
 import {useState} from 'react';
-import {Alert,Modal,Pressable,ScrollView,Text,TextInput,View} from 'react-native';
+import {Alert,Pressable,ScrollView,Text,TextInput,View} from 'react-native';
 import {randomUUID} from 'expo-crypto';
 import {incomeDefaults,sourceIcons} from './IncomeSheet';
 import {type IncomeSource,writeSources} from '../incomeStore';
@@ -47,10 +49,10 @@ export function IncomeSources({items,role,close,refresh}:{items:IncomeSource[];r
     return <Pressable accessibilityRole="button" onPress={fn} disabled={busy} style={{minWidth:44,minHeight:44,justifyContent:'center',alignItems:'center'}}>
       <Text style={{color:c.primary,fontWeight:'700'}}>{text}</Text></Pressable>;
   }
-  return <Modal transparent animationType="slide" onRequestClose={close}>
-    <View style={{flex:1,backgroundColor:c.overlay,justifyContent:'flex-end'}}>
+  return <Overlay transparent animationType="slide" onRequestClose={close}>
+    <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1,backgroundColor:c.overlay,justifyContent:'flex-end'}}>
       <ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:'90%',backgroundColor:c.card,borderTopLeftRadius:24,borderTopRightRadius:24}}
-        contentContainerStyle={{padding:20,gap:12,paddingBottom:48}}>
+        contentContainerStyle={{padding:20,gap:12,paddingBottom:24}}>
         <View style={{...line,justifyContent:'space-between'}}><Text style={heading}>Manage sources</Text>{action('Done',close)}</View>
         <TextInput accessibilityLabel="Source name" placeholder="Custom source name" placeholderTextColor={c.textSecondary} value={name}
           maxLength={60} onChangeText={setName} style={{...label,backgroundColor:c.inputBackground,borderWidth:1,borderColor:c.cardBorder,padding:14,borderRadius:16}}/>
@@ -71,6 +73,6 @@ export function IncomeSources({items,role,close,refresh}:{items:IncomeSource[];r
           {action(x.deletedAt?'Show':'Hide',()=>void commit([{...x,deletedAt:x.deletedAt?null:Date.now()}]))}
         </View>)}
       </ScrollView>
-    </View>
-  </Modal>;
+    </KeyboardAvoidingView>
+  </Overlay>;
 }

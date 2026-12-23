@@ -17,6 +17,7 @@ export type ChatMessage = {
 };
 
 type RawMsg = {
+  id?: string;
   message?: string;
   text?: string;
   content?: string;
@@ -67,7 +68,7 @@ export async function fetchHistory(limit = 50): Promise<ChatMessage[]> {
     ? [...list].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))
     : [...list].reverse();
   return ordered.map((m) => ({
-    id: newMessageId(),
+    id: m.id ?? newMessageId(),
     role: toRole(m.role),
     text: textOf(m),
     replyType: toReplyType(m.replyType),

@@ -1,3 +1,4 @@
+import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import { useCallback, useState } from 'react';
 import { Alert, Image, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -29,7 +30,7 @@ import { haptic } from '../ui/motion';
 
 const reference = (id: number) => `#TX-${String(id).padStart(6, '0')}`;
 
-export default function TransactionDetailsScreen() {
+function TransactionDetailsScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -113,15 +114,15 @@ export default function TransactionDetailsScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.topRow, { paddingTop: insets.top + 8 }]}>
+      <ScreenHeader style={[styles.topRow, { paddingTop: insets.top + 8 }]}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.iconBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
         </PressableScale>
-        <Text style={styles.heroTitle} accessibilityRole="header">Details</Text>
+        <HeaderTitle>Details</HeaderTitle>
         <PressableScale accessibilityRole="button" accessibilityLabel="Share transaction" onPress={share} style={styles.iconBtn}>
           <Ionicons name="share-outline" size={22} color={colors.textPrimary} />
         </PressableScale>
-      </View>
+      </ScreenHeader>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Stagger index={0}>
@@ -214,18 +215,18 @@ function DetailRow({ label, value, last }: { label: string; value: string; last?
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   heroTitle: { fontFamily: fonts.semiBold, color: colors.textPrimary, fontSize: 18 },
-  content: { paddingHorizontal: 16, paddingBottom: 40, gap: 16 },
-  hero: { alignItems: 'center', paddingVertical: 24, paddingHorizontal: 16 },
+  content: { paddingHorizontal: 20, paddingBottom: 24, gap: 16 },
+  hero: { alignItems: 'center', paddingVertical: 24, paddingHorizontal: 20 },
   avatarWrap: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   category: { fontFamily: fonts.semiBold, color: colors.textPrimary, fontSize: 18, maxWidth: '90%' },
   merchant: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 12, marginTop: 2 },
   amount: { fontFamily: fonts.bold, fontSize: 34, marginTop: 12, fontVariant: ['tabular-nums'] },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.incomePale, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginTop: 12 },
   statusText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.income },
-  detailCard: { paddingHorizontal: 16, paddingVertical: 0 },
+  detailCard: { paddingHorizontal: 20, paddingVertical: 0 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
   detailRowLast: { borderBottomWidth: 0 },
   detailLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
@@ -239,3 +240,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   editBtn: { flex: 1, minHeight: 52, flexDirection: 'row', gap: 8, backgroundColor: colors.primary, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   editText: { fontFamily: fonts.semiBold, color: colors.onPrimary, fontSize: 15 },
 });
+
+export default withScreen(TransactionDetailsScreen, { bottom:true });

@@ -1,3 +1,5 @@
+import {DURATION as timings} from '../../motion';
+import {cancelAnimation} from 'react-native-reanimated';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useAnimationsOn } from '../../ui/useMotionOn';
 import { standardEasing } from '../../ui/useMotion';
@@ -93,7 +95,8 @@ function Shimmer() {
   useEffect(() => {
     if (!on) return;
     x.value = 0;
-    x.value = withRepeat(withTiming(1, { duration: 4500, easing: standardEasing }), -1, false);
+    x.value = withTiming(1, { duration: timings.pulse, easing: standardEasing });
+    return ()=>cancelAnimation(x);
   }, [on, x]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: -160 + x.value * 520 }, { rotate: '20deg' }] }));
   if (!on) return null;

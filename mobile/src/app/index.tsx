@@ -1,3 +1,5 @@
+import {DURATION as timings} from '../motion';
+import { withScreen } from '../ui/Screen';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
@@ -20,7 +22,7 @@ import { useFontFamily } from '../theme/FontContext';
 import { CoinMark } from '../ui/Logo';
 import { DURATION } from '../ui/motion';
 
-export default function LaunchGate() {
+function LaunchGate() {
   const styles = useStyles(makeStyles);
   const reduce = !useAnimationsOn();
   const coin = useSharedValue(0);
@@ -48,7 +50,7 @@ export default function LaunchGate() {
     coin.value = withTiming(1, { duration: DURATION.splash, easing: Easing.out(Easing.cubic) }, (finished) => {
       if (finished) runOnJS(go)();
     });
-    name.value = withDelay(500, withTiming(1, { duration: 700, reduceMotion: ReduceMotion.System }));
+    name.value = withDelay(90, withTiming(1, { duration: timings.pulse, reduceMotion: ReduceMotion.System }));
     return () => {
       cancelled = true;
     };
@@ -77,3 +79,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
   name: { color: colors.textPrimary, fontSize: 24, marginTop: 24, letterSpacing: 0.5 },
 });
+
+export default withScreen(LaunchGate, { top:true, bottom:true });

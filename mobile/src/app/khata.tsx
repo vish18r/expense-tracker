@@ -1,3 +1,4 @@
+import { withScreen } from '../ui/Screen';
 import {BakiPanel,Status} from '../components/Baki';
 import {Blocked,Waiting,Summary,Header,type Profile,type Metrics} from '../components/ViewedDashboard';
 import {useCallback,useEffect,useState,useRef} from 'react';
@@ -23,7 +24,7 @@ function totals(rows:Row[],key:(r:Row)=>string,top=false){
  return Object.fromEntries(top?sorted.slice(0,10):sorted.slice(-14));
 }
 
-export default function Khata(){
+function Khata(){
  const role=useRole();
  return role==='GENERAL_USER'?<MemberBook/>:<Book key={role}/>;
 }
@@ -170,3 +171,5 @@ export function Book({target}:{target?:string}){
   </Sheet>}
  </Page>
 }
+
+export default withScreen(Khata, { keyboard:true });

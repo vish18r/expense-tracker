@@ -27,6 +27,19 @@ import java.util.Optional;
  */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+    private static final String VERIFIED = JwtAuthenticationFilter.class.getName() + ".verified";
+
+    // GET handlers may reuse this request's verified identity. Writes need a managed entity.
+    public static Optional<UserEntity> verifiedRead(java.security.Principal principal) {
+        var attributes = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (attributes instanceof org.springframework.web.context.request.ServletRequestAttributes servlet
+                && servlet.getRequest().getAttribute(VERIFIED) instanceof UserEntity account
+                && principal != null && account.getEmail().equalsIgnoreCase(principal.getName())) {
+            return Optional.of(account);
+        }
+        return Optional.empty();
+    }
+
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
@@ -84,6 +97,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 if (!passwordRoute && (account.isMustChangePassword()
                         || account.getRole().name().equals("GENERAL_USER") && !path.equals("/api/auth/me")
                         && !("GET".equals(request.getMethod()) && (path.equals("/api/me/ledger") || path.equals("/api/notifications") || path.matches("/api/users/[^/]+/ledger")))
+                        && !("GET".equals(request.getMethod()) && path.equals("/api/notifications/unread-count"))
+                        && !("POST".equals(request.getMethod()) && path.equals("/api/notifications/read-all"))
+                        && !("PATCH".equals(request.getMethod()) && path.matches("/api/notifications/[a-fA-F0-9-]{36}/read"))
+                        && !("DELETE".equals(request.getMethod()) && path.matches("/api/notifications/[a-fA-F0-9-]{36}"))
                         && !path.equals("/api/me/profile") && !path.equals("/api/me/dashboard")
                         && !("GET".equals(request.getMethod()) && path.matches("/api/(users/[^/]+(/dashboard|/khata)?|admin/admins/[^/]+/dashboard)"))
                         && !(path.equals("/api/khata") && ("GET".equals(request.getMethod()) || "POST".equals(request.getMethod())))
@@ -99,6 +116,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             subject.get(), null,
                             List.of(new SimpleGrantedAuthority("ROLE_" + user.get().getRole().name())));
                     SecurityContextHolder.getContext().setAuthentication(authentication);
+                    if ("GET".equals(request.getMethod())) request.setAttribute(VERIFIED, account);
                 }
             }
         }

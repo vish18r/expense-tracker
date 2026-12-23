@@ -1,3 +1,5 @@
+import {useContext} from 'react';
+import { ScreenHeader,PreviewSize } from '../../ui/Screen';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,13 +8,14 @@ import type { Palette } from '../../theme';
 import AccountMenu from './AccountMenu';
 import PressableScale from '../../ui/PressableScale';
 
-type Props = { unread: boolean; pending?: number; onMenu?: () => void };
+type Props = { unread: number; pending?: number; onMenu?: () => void };
 
 export default function HomeHeader({ unread, pending = 0, onMenu }: Props) {
   const colors = useTheme();
+  const preview=useContext(PreviewSize);
   const styles = useStyles(makeStyles);
   return (
-    <View style={styles.row}>
+    <ScreenHeader style={styles.row}>
       <View style={styles.brand}>
         {onMenu ? (
           <PressableScale
@@ -33,31 +36,29 @@ export default function HomeHeader({ unread, pending = 0, onMenu }: Props) {
           <Ionicons name="scan-outline" size={22} color={colors.textPrimary} />
         </PressableScale>
       </View>
-      <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72} accessibilityRole="header">Expense Tracker</Text>
+      <Text style={[styles.name,{fontSize:18*preview.scale}]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72} accessibilityRole="header">Expense Tracker</Text>
       <View style={styles.actions}>
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel={pending > 0 ? `${pending} captured payments to review` : unread ? 'Notifications, unread' : 'Notifications'}
-          onPress={() => router.push(pending > 0 ? '/import-notifications' : '/notifications')}
+          accessibilityLabel={pending > 0 && !unread ? `${pending} captured payments to review` : unread ? 'Notifications, unread' : 'Notifications'}
+          onPress={() => router.push(pending > 0 && !unread ? '/import-notifications' : '/notifications')}
           style={styles.iconBtn}
         >
           <Ionicons name="notifications-outline" size={22} color={colors.textPrimary} />
-          {pending > 0 ? (
+          {pending + unread > 0 ? (
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>{pending > 9 ? '9+' : pending}</Text>
+              <Text style={styles.badgeText}>{(unread||pending) > 9 ? '9+' : unread||pending}</Text>
             </View>
-          ) : unread ? (
-            <View style={styles.dot} />
           ) : null}
         </PressableScale>
-        <AccountMenu />
+        {preview.width?<View style={styles.iconBtn}><Text style={{color:colors.primary}}>AB</Text></View>:<AccountMenu />}
       </View>
-    </View>
+    </ScreenHeader>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -8, gap: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal:0,marginHorizontal: -8, gap: 4 },
   brand: { width: 92, flexDirection: 'row', alignItems: 'center', gap: 4 },
   name: { flex: 1, minWidth: 0, textAlign: 'center', color: colors.textPrimary, fontSize: 18, fontWeight: '700', includeFontPadding: false },
   actions: { width: 92, flexDirection: 'row', alignItems: 'center', gap: 4 },

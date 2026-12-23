@@ -31,7 +31,8 @@ public class KhataController {
     private static final String FIELDS="client_id,owner_admin_id,added_by,party_name,item_name,amount_paise,note,occurred_at,created_at,updated_at,deleted_at,deleted_reason,revision";
 
     private UserEntity actor(Principal principal,boolean manage) {
-        var u=users.findByEmailIgnoreCase(principal.getName()).orElseThrow();
+        var u=com.expensetracker.config.JwtAuthenticationFilter.verifiedRead(principal)
+                .orElseGet(() -> users.findByEmailIgnoreCase(principal.getName()).orElseThrow());
         if (u.getRole()!=SUPER_ADMIN && u.getRole()!=ADMIN && (manage || u.getRole()!=GENERAL_USER))
             throw new ResponseStatusException(FORBIDDEN);
         return u;

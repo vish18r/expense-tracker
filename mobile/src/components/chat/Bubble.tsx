@@ -14,27 +14,8 @@ export const DEFAULT_CLARIFY_CHIPS = ['Remaining balance this month', 'Total spe
 
 function TypedText({ text, animate, style }: { text: string; animate: boolean; style: object }) {
   const reduce = !useAnimationsOn();
-  const [count, setCount] = useState(animate && !reduce ? 0 : text.length);
-
-  useEffect(() => {
-    if (!animate || reduce) {
-      setCount(text.length);
-      return;
-    }
-    const step = Math.max(1, Math.ceil(text.length / 80));
-    const id = setInterval(() => {
-      setCount((c) => {
-        if (c + step >= text.length) {
-          clearInterval(id);
-          return text.length;
-        }
-        return c + step;
-      });
-    }, 20);
-    return () => clearInterval(id);
-  }, [text, animate, reduce]);
-
-  return <Text style={style} accessibilityLabel={text}>{text.slice(0, count)}</Text>;
+  return <Animated.Text entering={animate&&!reduce?FadeIn.duration(MOTION.base):undefined}
+    style={style} accessibilityLabel={text}>{text}</Animated.Text>;
 }
 
 /** Suggestion chips under a Munshi reply. Each chip fades in 120 ms after the previous one. */

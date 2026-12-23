@@ -1,3 +1,7 @@
+import { ScreenHeader } from '../ui/Screen';
+import {confirmLogout} from './confirmLogout';
+import {useInbox,refreshCount} from '../api/notifications';
+import {isExiting} from '../sessionExit';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {BakiPanel,BakiNotices,Status} from './Baki';
 import {Ionicons} from '@expo/vector-icons';
@@ -30,6 +34,8 @@ export default function MemberBook(){
  const [saving,saveBusy]=useState(false),[now,clock]=useState(Date.now);
  const list=useRef<SectionList<Row>>(null),syncing=useRef(false),again=useRef(false);
  const sync=useCallback(async()=>{
+  if(isExiting())return;
+  void refreshCount().catch(()=>{});
   if(syncing.current){again.current=true;return}
   syncing.current=true;working(true);
   try{
@@ -71,34 +77,31 @@ export default function MemberBook(){
    haptic.success();requestAnimationFrame(top);void sync();
   }catch{Alert.alert('Could not save','Please try again.')}finally{saveBusy(false)}
  }
- async function logout(){
-  if(saving)return;
-  saveBusy(true);
-  try{
+ const inbox=useInbox();
+ const logout=()=>{if(!saving)confirmLogout(()=>open(''),async()=>{
    if((await localRows()).some(r=>r.pending)){
     try{await syncKhata()}catch{}
     if((await localRows()).some(r=>r.pending)){
-     Alert.alert('Sync needed','Connect to the internet and refresh before logging out to keep your pending entries.');return;
+     Alert.alert('Sync needed','Connect to the internet and refresh before logging out to keep your pending entries.');return false;
     }
    }
-   await authedRequest('/api/auth/logout',{method:'POST'}).catch(()=>{});
-   await clearToken();clearWhoAmI();router.replace('/login');
-  }catch{Alert.alert('Could not log out','Please try again.')}finally{saveBusy(false)}
- }
+   return true;
+ })};
  const close=()=>open('');
  return <SafeAreaView style={{flex:1,backgroundColor:c.background}}>
-  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',padding:16}}>
+  <ScreenHeader style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingVertical:8}}>
    <Label big>Khata book</Label>
    <Pressable style={{marginLeft:'auto',padding:12}} accessibilityRole="button" accessibilityLabel="Baki notifications" onPress={()=>open('notifications')}>
     <Ionicons name="notifications-outline" size={23} color={c.textPrimary}/>
+    {inbox.count>0&&<Text style={{color:c.primary,fontWeight:'700'}}>{inbox.count}</Text>}
    </Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel="Account menu" onPress={()=>open('menu')}
     style={{width:40,height:40,borderRadius:20,backgroundColor:c.primaryPale,alignItems:'center',justifyContent:'center'}}>
     <Text style={{fontWeight:'700',color:c.primaryDark}}>{who.name.trim().charAt(0).toUpperCase()||'U'}</Text>
    </Pressable>
-  </View>
+  </ScreenHeader>
   <SectionList ref={list} sections={summary.sections} stickySectionHeadersEnabled
-   contentContainerStyle={{paddingHorizontal:16,paddingBottom:16}} keyboardShouldPersistTaps="handled"
+   contentContainerStyle={{paddingHorizontal: 20,paddingBottom:16}} keyboardShouldPersistTaps="handled"
    refreshing={!loading&&busy} onRefresh={sync} keyExtractor={item=>item.client_id} extraData={highlight}
    ListHeaderComponent={<View style={{gap:12}}>
     <BakiPanel revision={now}/>
@@ -120,14 +123,14 @@ export default function MemberBook(){
    renderItem={({item})=><View style={{padding:14,borderRadius:14,marginBottom:6,flexDirection:'row',gap:12,
      backgroundColor:highlight===item.client_id?c.primaryPale:c.card}}>
     <View style={{flex:1}}><Label big>{item.party_name}</Label><Label>{item.item_name}</Label>{!!item.status&&<Status value={item.status}/>}</View>
-    <View style={{alignItems:'flex-end'}}><Label big>{money(item.amount_paise)}</Label>
+    <View style={{alignItems:'flex-end',maxWidth:'48%'}}><Label big>{money(item.amount_paise)}</Label>
      <Label>{item.pending?'Pending · ':''}{formatTimeIST(Date.parse(item.occurred_at))}</Label></View>
    </View>}/>
-  <View style={{padding:16,gap:8,borderTopWidth:1,borderColor:c.cardBorder}}>
+  <View style={{paddingHorizontal:20,paddingVertical:8,gap:8,borderTopWidth:1,borderColor:c.cardBorder}}>
    {!!highlight&&<FadeSlideIn><Label>✓ Saved</Label></FadeSlideIn>}
    <Button label="Add baki" onPress={()=>open('add')}/>
   </View>
-  {panel==='notifications'&&<BakiNotices close={close}/>}
+  {panel==='notifications'&&<BakiNotices close={close} showLedger={()=>{close();top()}}/>}
   {!!panel&&panel!=='notifications'&&<Sheet close={close} menu={panel==='menu'}>
    {panel==='menu'&&<>
     <Link text="Profile" press={()=>open('profile')}/>

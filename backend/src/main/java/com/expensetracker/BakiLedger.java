@@ -25,7 +25,8 @@ public class BakiLedger {
     private final UserRepository users;
 
     private UserEntity actor(Principal p) {
-        return users.findByEmailIgnoreCase(p.getName()).orElseThrow();
+        return com.expensetracker.config.JwtAuthenticationFilter.verifiedRead(p)
+                .orElseGet(() -> users.findByEmailIgnoreCase(p.getName()).orElseThrow());
     }
 
     private static String metrics(boolean single) {

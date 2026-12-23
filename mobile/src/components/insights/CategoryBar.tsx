@@ -22,7 +22,7 @@ export default function CategoryBar({ query="",category, amount, percent, index,
     const fillTarget = amount > 0 ? Math.min(Math.max(percent, 2), 100) : 0;
     w.value = reduce ? fillTarget : withDelay(index * 60, withSpring(fillTarget, SPRING.gentle));
   }, [percent, amount, index, reduce, w]);
-  const fill = useAnimatedStyle(() => ({ width: `${w.value}%` }));
+  const fill = useAnimatedStyle(() => ({transform:[{scaleX:w.value/100}]}));
   const catStyle = categoryStyle(category);
 
   return (
@@ -41,7 +41,7 @@ export default function CategoryBar({ query="",category, amount, percent, index,
           <Amount text={formatMoney(amount)} style={styles.amount} />
         </View>
         <View style={styles.track}>
-          <Animated.View style={[styles.fill, fill, { backgroundColor: catStyle.color }]} />
+          <Animated.View style={[styles.fill, {width:'100%',transformOrigin:'left'}, fill, { backgroundColor: catStyle.color }]} />
         </View>
         <Text style={styles.percent}>{Math.round(percent)}%</Text>
       </View>

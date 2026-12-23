@@ -1,3 +1,4 @@
+import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import { useCallback, useState } from 'react';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -30,7 +31,7 @@ function groupByDay(rows: CollectionRow[]): Section[] {
     });
 }
 
-export default function DailyCollectionAllScreen() {
+function DailyCollectionAllScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -58,12 +59,12 @@ export default function DailyCollectionAllScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
+      <ScreenHeader style={styles.header}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.navBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
         </PressableScale>
-        <Text style={styles.title} accessibilityRole="header">All payments</Text>
-      </View>
+        <HeaderTitle>All payments</HeaderTitle>
+      </ScreenHeader>
 
       <SectionList
         sections={sections}
@@ -99,17 +100,19 @@ export default function DailyCollectionAllScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 8 },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary, flexShrink: 1 },
-  content: { paddingHorizontal: 16, paddingBottom: 40 },
+  content: { paddingHorizontal: 20, paddingBottom: 24 },
   // Day group heading: date as a section title, the day's total beneath it.
   dayHeader: { marginTop: 24, marginBottom: 8 },
   dayTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
   dayTotal: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 20, paddingVertical: 12, marginBottom: 8 },
   time: { fontFamily: fonts.medium, fontSize: 12, color: colors.textSecondary, width: 64 },
   payer: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary },
   amount: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.income, fontVariant: ['tabular-nums'] },
   empty: { fontFamily: fonts.regular, color: colors.textSecondary, textAlign: 'center', paddingVertical: 24 },
 });
+
+export default withScreen(DailyCollectionAllScreen, { bottom:true });

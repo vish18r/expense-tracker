@@ -35,7 +35,8 @@ public class CurrentUserResolver {
      */
     public UserEntity resolve(Authentication authentication) {
         String email = (String) authentication.getPrincipal();
-        return userRepository.findByEmailIgnoreCase(email)
+        return com.expensetracker.config.JwtAuthenticationFilter.verifiedRead(authentication)
+                .or(() -> userRepository.findByEmailIgnoreCase(email))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "UserEntity not found"));
     }
 }

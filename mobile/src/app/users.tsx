@@ -1,3 +1,4 @@
+import { withScreen } from '../ui/Screen';
 import {useCallback,useEffect,useState,useRef} from 'react';
 import {Alert,View} from 'react-native';
 import {router} from 'expo-router';
@@ -16,7 +17,7 @@ type User={id:string;first_name:string;last_name:string;role:string;shop_name:st
  enabled:boolean;must_change_password:boolean;entries:number;members:number;last_login_at:string};
 type Overview={total:number;active:number;admins:number;members:number;disabled:number;registrations:number;days:{day_key:string;registrations:number}[]};
 const blank={firstName:'',lastName:'',email:'',mobile:'',shopName:''};
-export default function Users(){ return <UserList key={useRole()}/> }
+function Users(){ return <UserList key={useRole()}/> }
 function UserList(){
  const c=useTheme();
  const role=useRole(),root=role==='SUPER_ADMIN';
@@ -43,10 +44,18 @@ function UserList(){
   if(busy)return;
   working(true);
   try{
-   const result=await request<{sent?:boolean;id:string}>(path,'POST',body);
+   const result=await request<{sent?:boolean;id:string;emailError?:string;passwordUnchanged?:boolean}>(path,'POST',body);
    toggle(false);edit(blank);
-   if(result.sent===false)Alert.alert('Email failed','The account was saved. Resend to generate a new password.',[
-    {text:'Later'},{text:'Resend',onPress:()=>void save('users/'+result.id+'/reset-password')}]);
+   if(result.sent===false){
+    const status=result.passwordUnchanged?'The password was not changed.':
+     path==='users'?'The account was saved.':'Check the account before retrying.';
+    if(result.emailError==='NOT_CONFIGURED'){
+     Alert.alert('Email setup required',status+' Ask the service administrator to configure email, then use Resend.');
+    }else{
+     Alert.alert('Email could not be sent',status+' Check the email address and mail service before trying again.',[
+      {text:'Later'},{text:'Resend',onPress:()=>void save('users/'+result.id+'/reset-password')}]);
+    }
+   }
    if(result.sent)Alert.alert('Email sent','The temporary password expires in 72 hours.');
    await load();
   }catch(e){Alert.alert('Could not save',String(e))}finally{working(false)}
@@ -100,3 +109,5 @@ function UserList(){
   </Sheet>}
  </Page>
 }
+
+export default withScreen(Users, { keyboard:true });

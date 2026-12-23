@@ -1,3 +1,5 @@
+import { withScreen } from '../ui/Screen';
+import {confirmLogout} from '../components/confirmLogout';
 import {nextRouteAfterLogin} from '../afterLogin';
 import { useCallback, useState } from 'react';
 import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -17,7 +19,7 @@ import type { Palette } from '../theme';
 import { fonts } from '../theme';
 
 /** First login of an account created by an admin: a new password is required before anything else. */
-export default function SetPasswordScreen() {
+function SetPasswordScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [current, setCurrent] = useState('');
@@ -56,16 +58,11 @@ export default function SetPasswordScreen() {
     setError(failureText(res, 'Could not change the password. Try again.'));
   };
 
-  const logOut = async () => {
-    await authedRequest('/api/auth/logout',{method:'POST'}).catch(()=>{});
-    await clearToken();
-    clearWhoAmI();
-    router.replace('/login');
-  };
+  const logOut = () => confirmLogout();
 
   return (
     <SafeAreaView style={styles.screen}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.badge}>
             <Ionicons name="lock-closed" size={28} color={colors.primaryDark} />
@@ -116,14 +113,16 @@ function Rule({ ok, text }: { ok: boolean; text: string }) {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: 24, paddingTop: 32, paddingBottom: 32, gap: 16 },
+  content: { paddingHorizontal: 20, paddingTop: 32, paddingBottom: 32, gap: 16 },
   badge: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
   title: { fontSize: 24, fontFamily: fonts.semiBold, color: colors.textPrimary, textAlign: 'center' },
   sub: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginBottom: 8, lineHeight: 22 },
-  rules: { gap: 8, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card },
+  rules: { gap: 8, paddingVertical: 8, paddingHorizontal: 20, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card },
   ruleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ruleText: { fontSize: 13, color: colors.textSecondary },
   error: { color: colors.expense, fontSize: 13 },
   logout: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   logoutText: { color: colors.textSecondary, fontSize: 14 },
 });
+
+export default withScreen(SetPasswordScreen);

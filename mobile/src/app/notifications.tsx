@@ -1,7 +1,6 @@
-import {apiFetch} from '../api/client';
-import {useEffect} from 'react';
-import type {Hit} from '../search';
-import {Highlight} from '../components/SearchBar';
+import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
+import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
+import {grouped} from '../noticeModel';
 import { AI_NAME } from '../brand';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
@@ -17,9 +16,7 @@ import { haptic } from '../ui/motion';
 import OfflineBanner from '../components/OfflineBanner';
 import {
   fetchNotifications,
-  loadCachedNotifications,
-  markAllNotificationsRead,
-  markNotificationRead,
+  useInbox, matchesFilter, changeNotices, openNotice,
   type AppNotification,
   type NotificationFilter,
 } from '../api/notifications';
@@ -50,38 +47,24 @@ function timeLabel(iso: string): string {
 
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
 
-export default function NotificationsScreen() {
-  const query = '';
+function NotificationsScreen() {
+
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<NotificationFilter>('all');
-  const [items, setItems] = useState<AppNotification[]>([]);
+  const {rows,pending}=useInbox();
+  const items=useMemo(()=>grouped(rows.filter(n=>matchesFilter(n,filter))),[rows,filter]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [offline, setOffline] = useState(false);
 
-  const load = useCallback(async (f: NotificationFilter, isRefresh = false) => {
-    if (!isRefresh) setLoading(true);
-    try {
-      const list = await fetchNotifications(f);
-      setItems(list);
-      setOffline(false);
-    } catch {
-      const cached = await loadCachedNotifications(f);
-      setItems(cached ?? []);
-      setOffline(true);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+  const load = useCallback(async () => {
+    try {await fetchNotifications();setOffline(false)}
+    catch {setOffline(true)}
+    finally {setLoading(false);setRefreshing(false)}
   }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      load(filter);
-    }, [load, filter]),
-  );
+  useFocusEffect(useCallback(()=>{void load()},[load]));
 
   const sections = useMemo(() => {
     const today = items.filter((n) => isToday(n.createdAt));
@@ -92,39 +75,20 @@ export default function NotificationsScreen() {
     ];
   }, [items]);
 
-  const markRead = useCallback(async (n: AppNotification) => {
-    if (n.isRead) return;
-    setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, isRead: true, readAt: new Date().toISOString() } : x)));
-    markNotificationRead(n.id).catch(() => {});
-  }, []);
+  const markAll=()=>{haptic.light();changeNotices('all')};
 
-  const markAll = async () => {
-    haptic.light();
-    setItems((prev) => prev.map((x) => ({ ...x, isRead: true })));
-    markAllNotificationsRead().catch(() => {});
-  };
-
-  const [older,setOlder]=useState<Hit[]>([]);
-  useEffect(()=>{
-    let live=true;
-    setOlder([]);
-    if(query&&filter==='all')void apiFetch<Hit[]>('/api/search?scope=Notifications&q='+encodeURIComponent(query))
-      .then(rows=>{if(live)setOlder(rows.filter(r=>!items.some(n=>n.id===r.id)));}).catch(()=>{});
-    return ()=>{live=false;};
-  },[query,items,filter]);
-  const found=sections.map(g=>({...g,data:g.data})).filter(g=>g.data.length);
   return (
     <View style={styles.screen}>
       <OfflineBanner />
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      <ScreenHeader style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.iconBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
         </PressableScale>
-        <Text style={styles.title} accessibilityRole="header">Notifications</Text>
+        <HeaderTitle>Notifications</HeaderTitle>
         <PressableScale accessibilityRole="button" accessibilityLabel="Mark all read" onPress={markAll} style={styles.iconBtn}>
           <Ionicons name="checkmark-done" size={22} color={colors.primary} />
         </PressableScale>
-      </View>
+      </ScreenHeader>
 
       <View style={styles.chips}>
         {FILTERS.map((f) => {
@@ -135,20 +99,19 @@ export default function NotificationsScreen() {
         })}
       </View>
 
-      {offline ? <Text style={styles.offlineNote}>Showing saved notifications (offline)</Text> : null}
+      {offline || pending.length ? <Text style={styles.offlineNote}>{pending.length?'Changes waiting to sync':'Showing saved notifications (offline)'}</Text> : null}
 
       {loading ? (
         <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
       ) : (
         <SectionList
-          sections={found}
+          sections={sections}
           keyExtractor={(n) => n.id}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24 }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(filter, true); }} />}
-          ListEmptyComponent={query?undefined:<Text style={styles.empty}>No notifications yet.</Text>}
-          ListFooterComponent={<View>{older.map(r=><Text key={r.id} style={styles.cardTitle}><Highlight text={r.title} query={query}/></Text>)}</View>}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 24 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
+          ListEmptyComponent={<Text style={styles.empty}>No notifications yet.</Text>}
           renderSectionHeader={({ section }) => <Text style={styles.sectionHeader}>{section.title.toUpperCase()}</Text>}
-          renderItem={({ item, index }) => <Card query={query} n={item} index={index} onRead={markRead} />}
+          renderItem={({ item, index }) => <Card n={item} index={index} />}
           stickySectionHeadersEnabled={false}
         />
       )}
@@ -156,18 +119,23 @@ export default function NotificationsScreen() {
   );
 }
 
-function Card({ n, index, onRead,query }: {query:string; n: AppNotification; index: number; onRead: (n: AppNotification) => void }) {
+function Card({n,index}:{n:AppNotification;index:number}) {
   const styles = useStyles(makeStyles);
   const dark = n.type === 'AI_INSIGHT';
   const colors = useTheme();
   const types = makeTypeStyles(colors);
-  const s = types[n.type] ?? types.ALERT;
+  const s = types[n.type as keyof typeof types] ?? types.ALERT;
   return (
     <Stagger index={Math.min(index, 8)}>
+      <ReanimatedSwipeable onSwipeableOpen={()=>changeNotices('dismiss',[n])} overshootRight={false} renderRightActions={()=>(
+        <PressableScale accessibilityRole="button" accessibilityLabel="Dismiss notification"
+          style={{backgroundColor:colors.expense,padding:16,justifyContent:'center',borderRadius:16,marginBottom:8}}
+          onPress={()=>changeNotices('dismiss',[n])}><Text style={{color:colors.white}}>Dismiss</Text></PressableScale>
+      )}>
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={`${n.title}. ${n.body}${n.isRead ? '' : '. Unread'}`}
-        onPress={() => onRead(n)}
+        onPress={() => void openNotice(n)}
         style={[styles.card, dark && styles.cardDark]}
       >
         <View style={[styles.iconWrap, { backgroundColor: dark ? colors.card : s.bg }]}>
@@ -175,34 +143,25 @@ function Card({ n, index, onRead,query }: {query:string; n: AppNotification; ind
         </View>
         <View style={{ flex: 1 }}>
           <View style={styles.cardTop}>
-            <Text style={[styles.cardTitle, dark && { color: colors.textPrimary }]} numberOfLines={1}>{dark ? `${AI_NAME} Insight` : <Highlight query={query} text={n.title}/>}</Text>
+            <Text style={[styles.cardTitle, n.isRead && { fontFamily: fonts.regular }]} numberOfLines={1}>{dark ? `${AI_NAME} · ${n.ids?.length??1}` : n.title}</Text>
             <Text style={[styles.time, dark && { color: colors.textSecondary }]}>{timeLabel(n.createdAt)}</Text>
             {!n.isRead ? <View style={styles.dot} accessibilityLabel="Unread" /> : null}
           </View>
-          <Text style={[styles.cardBody, dark && { color: colors.textSecondary }]}>{dark && n.title ? <Highlight text={n.title+'. '+n.body} query={query}/> : n.body}</Text>
-          {dark ? (
-            <View style={styles.actions}>
-              <PressableScale onPress={() => { onRead(n); router.push('/ai-chat'); }} style={styles.showBtn} accessibilityRole="button">
-                <Text style={styles.showText}>Show me</Text>
-              </PressableScale>
-              <PressableScale onPress={() => onRead(n)} style={styles.laterBtn} accessibilityRole="button">
-                <Text style={styles.laterText}>Later</Text>
-              </PressableScale>
-            </View>
-          ) : null}
+          <Text style={[styles.cardBody, dark && { color: colors.textSecondary }]}>{n.body}</Text>
         </View>
       </PressableScale>
+      </ReanimatedSwipeable>
     </Stagger>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
-  offlineNote: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, paddingHorizontal: 16, paddingBottom: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, paddingVertical: 8 },
+  offlineNote: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, paddingHorizontal: 20, paddingBottom: 4 },
   // Section titles: a caption-size heading with the group label kept in capitals.
   sectionHeader: { fontFamily: fonts.semiBold, fontSize: 12, letterSpacing: 1, color: colors.textSecondary, marginTop: 24, marginBottom: 8 },
   empty: { fontFamily: fonts.regular, textAlign: 'center', color: colors.textSecondary, marginTop: 48 },
@@ -216,8 +175,10 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
   cardBody: { fontFamily: fonts.regular, fontSize: 13, color: colors.textSecondary, marginTop: 4, lineHeight: 18 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  showBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.primaryButton, justifyContent: 'center' },
+  showBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryButton, justifyContent: 'center' },
   showText: { fontFamily: fonts.semiBold, color: colors.onPrimary, fontSize: 13 },
-  laterBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, justifyContent: 'center' },
+  laterBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, justifyContent: 'center' },
   laterText: { fontFamily: fonts.medium, color: colors.textPrimary, fontSize: 13 },
 });
+
+export default withScreen(NotificationsScreen);

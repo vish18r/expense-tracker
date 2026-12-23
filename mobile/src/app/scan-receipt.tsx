@@ -1,3 +1,7 @@
+import {DURATION as timings} from '../motion';
+import {cancelAnimation} from 'react-native-reanimated';
+import {useAnimationsOn} from '../ui/useMotionOn';
+import { withScreen } from '../ui/Screen';
 import { useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
@@ -5,7 +9,7 @@ import { router } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
 import TextRecognition from '@react-native-ml-kit/text-recognition';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle,  useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { parseReceiptText, type ParsedReceipt } from '../api/receipts';
 import { extractAmountFromText, extractMerchantFromText } from '../receiptOcr';
@@ -18,12 +22,13 @@ const FRAME = 270;
 const CORNER = 34;
 
 function Brackets() {
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   const styles = useStyles(makeStyles);
   const pulse = useSharedValue(1);
   useEffect(() => {
     if (reduce) return;
-    pulse.value = withRepeat(withSequence(withTiming(1.05, { duration: 1400 }), withTiming(1, { duration: 1400 })), -1);
+    pulse.value = withRepeat(withSequence(withTiming(1.05, { duration: timings.pulse }), withTiming(1, { duration: timings.pulse })), -1);
+    return ()=>cancelAnimation(pulse);
   }, [reduce, pulse]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }], opacity: 0.6 + (pulse.value - 1) * 8 }));
   return (
@@ -36,7 +41,7 @@ function Brackets() {
   );
 }
 
-export default function ScanReceiptScreen() {
+function ScanReceiptScreen() {
   const insets = useSafeAreaInsets();
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -166,7 +171,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cameraBackground },
   center: { ...(StyleSheet.absoluteFill as object), alignItems: 'center', justifyContent: 'center', padding: 24 },
   dim: { ...(StyleSheet.absoluteFill as object), backgroundColor: colors.overlay },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
   roundBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onDarkFaint, alignItems: 'center', justifyContent: 'center' },
   title: { color: colors.cameraText, fontSize: 18, fontFamily: fonts.semiBold },
   frame: { width: FRAME, height: FRAME * 1.25 },
@@ -175,7 +180,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   tr: { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0, borderTopRightRadius: 14 },
   bl: { bottom: 0, left: 0, borderRightWidth: 0, borderTopWidth: 0, borderBottomLeftRadius: 14 },
   br: { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0, borderBottomRightRadius: 14 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 16, paddingHorizontal: 24 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 16, paddingHorizontal: 20 },
   hint: { color: colors.cameraText, fontFamily: fonts.regular, fontSize: 12, opacity: 0.85 },
   messageBox: { backgroundColor: colors.cameraPanel, borderRadius: 20, padding: 16, alignItems: 'center', gap: 4 },
   messageText: { color: colors.cameraText, fontFamily: fonts.regular, fontSize: 15, textAlign: 'center' },
@@ -185,6 +190,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   permBody: { color: colors.cameraMuted, fontSize: 15, fontFamily: fonts.regular, textAlign: 'center', marginTop: 8 },
   permBtn: { minHeight: 52, paddingHorizontal: 32, borderRadius: 16, backgroundColor: colors.cameraText, alignItems: 'center', justifyContent: 'center', marginTop: 24 },
   permBtnText: { color: colors.cameraBackground, fontFamily: fonts.semiBold, fontSize: 15 },
-  linkBtn: { minHeight: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  linkBtn: { minHeight: 44, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   linkText: { color: colors.cameraText, fontFamily: fonts.semiBold, fontSize: 15 },
 });
+
+export default withScreen(ScanReceiptScreen);

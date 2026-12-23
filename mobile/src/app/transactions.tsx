@@ -1,3 +1,4 @@
+import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, SectionList, StyleSheet, Text, View } from 'react-native';
 import Chip from '../ui/Chip';
@@ -64,7 +65,7 @@ const SwipeRow = memo(function SwipeRow({ item, onDelete }: { item: Transaction;
   );
 });
 
-export default function TransactionsScreen() {
+function TransactionsScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -77,22 +78,27 @@ export default function TransactionsScreen() {
   const [loading, setLoading] = useState(true);
   const month = currentMonth();
 
+  const generation=useRef(0);
   const load = useCallback(async () => {
-    try {
-      await syncNow();
-    } catch {
-      // Show local data even if sync fails.
+    const id=++generation.current;
+    const pendingSync=syncNow().catch(()=>{});
+    async function showLocal(){
+      const [rows, sum] = await Promise.all([listRecentTransactions(MAX_ROWS), monthSummary(month)]);
+      if(id!==generation.current)return;
+      setAll(rows);
+      setIncome(sum.income);
+      setExpense(sum.expense);
+      setLoading(false);
     }
-    const [rows, sum] = await Promise.all([listRecentTransactions(MAX_ROWS), monthSummary(month)]);
-    setAll(rows);
-    setIncome(sum.income);
-    setExpense(sum.expense);
-    setLoading(false);
+    await showLocal();
+    await pendingSync;
+    if(id===generation.current)await showLocal();
   }, [month]);
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      void load();
+      return ()=>{generation.current++};
     }, [load]),
   );
 
@@ -121,13 +127,13 @@ export default function TransactionsScreen() {
   return (
     <View style={styles.screen}>
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
-        <View style={styles.navRow}>
+        <ScreenHeader style={[styles.navRow,{paddingHorizontal:0}]}>
           <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.navBtn}>
             <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
           </PressableScale>
-          <Text style={styles.navTitle} accessibilityRole="header">Transactions</Text>
+          <HeaderTitle>Transactions</HeaderTitle>
           <View style={styles.navBtn} />
-        </View>
+        </ScreenHeader>
 
         <Stagger index={0}>
           <Card style={styles.flowCard}>
@@ -190,7 +196,7 @@ export default function TransactionsScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  top: { paddingHorizontal: 16 },
+  top: { paddingHorizontal: 20 },
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   navTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
@@ -201,11 +207,13 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   flowTile: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 4 },
   flowTileLabel: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
-  catPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16, marginTop: 4, borderRadius: 999, backgroundColor: colors.primaryPale },
+  catPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 20, marginTop: 4, borderRadius: 999, backgroundColor: colors.primaryPale },
   catPillText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.primaryPressed },
-  list: { paddingHorizontal: 16, paddingBottom: 40, paddingTop: 8 },
+  list: { paddingHorizontal: 20, paddingBottom: 24, paddingTop: 8 },
   skeletons: { padding: 16 },
   sectionHeader: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.textSecondary, letterSpacing: 0.6, marginTop: 16, marginBottom: 4 },
   deleteAction: { width: 84, backgroundColor: colors.expenseFill, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 16 },
   deleteText: { color: colors.onButton, fontSize: 12, fontFamily: fonts.semiBold },
 });
+
+export default withScreen(TransactionsScreen, { bottom:true });

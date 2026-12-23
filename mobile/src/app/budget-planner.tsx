@@ -1,7 +1,9 @@
+import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
+import Overlay from '../ui/Overlay';
 import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Chip from '../ui/Chip';
 import Button from '../components/Button';
 import { router, useFocusEffect } from 'expo-router';
@@ -24,7 +26,7 @@ function statusOf(pct: number, colors: Palette): { text: string; color: string }
   return { text: 'On track', color: colors.income };
 }
 
-export default function BudgetPlannerScreen() {
+function BudgetPlannerScreen() {
   const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -101,15 +103,15 @@ export default function BudgetPlannerScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.navRow}>
+      <ScreenHeader style={styles.navRow}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.navBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
         </PressableScale>
-        <Text style={styles.navTitle} accessibilityRole="header">Budget Planner</Text>
+        <HeaderTitle>Budget Planner</HeaderTitle>
         <PressableScale accessibilityRole="button" accessibilityLabel="Add budget" onPress={() => openForm(null)} style={styles.navBtn}>
           <Ionicons name="add" size={24} color={colors.primary} />
         </PressableScale>
-      </View>
+      </ScreenHeader>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {loading ? (
@@ -210,9 +212,9 @@ export default function BudgetPlannerScreen() {
         )}
       </ScrollView>
 
-      <Modal visible={formOpen} transparent animationType="fade" onRequestClose={() => setFormOpen(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-          <View style={{ flexShrink: 1, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+      <Overlay visible={formOpen} transparent animationType="fade" onRequestClose={() => setFormOpen(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.backdrop}>
+          <View style={{ flexShrink: 1 }}>
             <View style={styles.sheet}>
               <Text style={styles.sheetTitle}>{editing ? 'Edit budget' : 'Set a budget'}</Text>
               <ScrollView
@@ -259,17 +261,17 @@ export default function BudgetPlannerScreen() {
             </View>
           </View>
         </KeyboardAvoidingView>
-      </Modal>
+      </Overlay>
     </View>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, paddingTop: 52 },
-  navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
+  screen: { flex: 1, backgroundColor: colors.background, paddingTop: 8 },
+  navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   navTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
-  content: { padding: 16, paddingBottom: 40 },
+  content: { padding: 20, paddingBottom: 24 },
   hero: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 20 },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   heroLabel: { fontFamily: fonts.medium, color: colors.textSecondary, fontSize: 12 },
@@ -307,3 +309,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   formError: { fontFamily: fonts.medium, color: colors.expense, fontSize: 12, marginTop: 12 },
   sheetActions: { flexDirection: 'row', gap: 8, marginTop: 16 },
 });
+
+export default withScreen(BudgetPlannerScreen, { top:true, bottom:true });

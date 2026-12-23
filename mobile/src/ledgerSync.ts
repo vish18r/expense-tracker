@@ -1,3 +1,4 @@
+import {isExiting} from './sessionExit';
 import * as SecureStore from 'expo-secure-store';
 import { ApiError, AuthError, NetworkError, apiFetch, isLoggedIn } from './api/client';
 import {
@@ -91,7 +92,18 @@ export async function refreshLedgerCounts(): Promise<void> {
  * logged out or already running, never throws, and keeps entries pending (retrying after 30 s,
  * 2 min, then 10 min) when the phone is offline or the server is not ready.
  */
+let sessionWork: Promise<void>|undefined;
+export async function stopLedgerForLogout(){
+  await sessionWork?.catch(()=>{});
+  if(retryTimer)clearTimeout(retryTimer);
+  retryTimer=null;
+}
 export async function ledgerSyncNow(): Promise<void> {
+  if(isExiting()||sessionWork)return;
+  sessionWork=runForSession();
+  try{await sessionWork}finally{sessionWork=undefined}
+}
+async function runForSession(): Promise<void> {
   if (running) return;
   try {
     if (!(await isLoggedIn())) return;

@@ -1,3 +1,4 @@
+import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Switch, Text, View } from 'react-native';
@@ -10,7 +11,7 @@ import { fonts, type Palette } from '../theme';
 import PressableScale from '../ui/PressableScale';
 
 /** Temporary tool: shows the last 20 Paytm for Business notifications on screen, from memory only. */
-export default function CaptureDebugScreen() {
+function CaptureDebugScreen() {
   const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -29,13 +30,13 @@ export default function CaptureDebugScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 8 }]}>
-      <View style={styles.header}>
+      <ScreenHeader style={styles.header}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.navBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
         </PressableScale>
-        <Text style={styles.title} accessibilityRole="header">Capture debug</Text>
+        <HeaderTitle>Capture debug</HeaderTitle>
         <View style={styles.navBtn} />
-      </View>
+      </ScreenHeader>
       <View style={styles.warn}>
         <Text style={styles.warnTitle}>Temporary tool, off by default</Text>
         <Text style={styles.warnText}>
@@ -58,7 +59,7 @@ export default function CaptureDebugScreen() {
       <FlatList
         data={items}
         keyExtractor={(i) => String(i.at) + i.title}
-        contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: insets.bottom + 24 }}
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Text style={styles.cardTime}><Highlight text={item.app} query={query}/> · {new Date(item.at).toLocaleTimeString()}</Text>
@@ -77,10 +78,10 @@ export default function CaptureDebugScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
   title: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary },
   navBtn: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
-  warn: { marginHorizontal: 16, marginVertical: 8, padding: 16, borderRadius: 20, backgroundColor: colors.primaryPale, gap: 8 },
+  warn: { marginHorizontal: 20, marginVertical: 8, padding: 16, borderRadius: 20, backgroundColor: colors.primaryPale, gap: 8 },
   warnTitle: { fontFamily: fonts.semiBold, color: colors.primary, fontSize: 15 },
   warnText: { color: colors.textPrimary, fontSize: 13, lineHeight: 20 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
@@ -91,3 +92,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   cardText: { fontSize: 13, color: colors.textPrimary, lineHeight: 20 },
   empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
 });
+
+export default withScreen(CaptureDebugScreen);

@@ -1,5 +1,8 @@
+import { withScreen } from '../ui/Screen';
+import Animated from 'react-native-reanimated';
+import { useShake } from '../ui/useMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
@@ -17,7 +20,7 @@ import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
 
-export default function LoginScreen() {
+function LoginScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [identifier, setIdentifier] = useState('');
@@ -31,33 +34,7 @@ export default function LoginScreen() {
   const titleFont = useFontFamily('Poppins_700Bold');
   const regularFont = useFontFamily('Poppins_400Regular');
 
-  // Shakes the form when sign-in fails, so the error is noticed.
-  const shake = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!error) return;
-    shake.setValue(0);
-    Animated.sequence([
-      Animated.timing(shake, { toValue: 10, duration: 50, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: -10, duration: 50, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: 8, duration: 50, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: -8, duration: 50, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: 0, duration: 50, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-    ]).start();
-  }, [error, shake]);
-
-  // A gentle pulse on the fingerprint button, only when a saved session can be unlocked.
-  const pulse = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (!hasSavedSession) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1.08, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [hasSavedSession, pulse]);
+  const shake = useShake(error);
 
   useFocusEffect(
     useCallback(() => {
@@ -140,7 +117,7 @@ export default function LoginScreen() {
           <View style={styles.header}>
           </View>
 
-          <Animated.View style={[styles.column, { transform: [{ translateX: shake }] }]}>
+          <Animated.View style={[styles.column, shake]}>
             <FadeSlideIn>
               <Text style={[styles.title, { fontFamily: titleFont }]}>Welcome back 👋</Text>
               <Text style={[styles.subtitle, { fontFamily: regularFont }]}>
@@ -181,7 +158,7 @@ export default function LoginScreen() {
                 <View style={styles.signInFlex}>
                   <Button label="Sign In" onPress={handleLogin} disabled={!canSubmit} loading={loading} variant="solid" />
                 </View>
-                <Animated.View style={{ transform: [{ scale: hasSavedSession ? pulse : 1 }] }}>
+                <Animated.View >
                   <PressableScale
                     onPress={handleFingerprint}
                     accessibilityRole="button"
@@ -251,7 +228,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   flex: { flex: 1 },
   content: { flexGrow: 1, alignItems: 'center', paddingBottom: 32 },
   header: { width: '100%', height: 0 },
-  column: { width: '100%', maxWidth: 420, paddingHorizontal: 24, paddingTop: 32 },
+  column: { width: '100%', maxWidth: 420, paddingHorizontal: 20, paddingTop: 32 },
   signInRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   signInFlex: { flex: 1 },
   bioBtn: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
@@ -265,7 +242,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   title: { fontSize: 24, color: colors.textPrimary, marginBottom: 4 },
   subtitle: { fontSize: 15, color: colors.textSecondary, marginBottom: 32, lineHeight: 22 },
   fieldSpacer: { marginBottom: 0 },
-  input: { height: 52, borderRadius: 16, paddingHorizontal: 16, fontSize: 16 },
+  input: { height: 52, borderRadius: 16, paddingHorizontal: 20, fontSize: 16 },
   forgotRow: { alignItems: 'flex-end', marginTop: -8, marginBottom: 24 },
   forgotText: { fontSize: 14, color: colors.primary },
   errorText: { fontSize: 13, color: colors.expense, textAlign: 'center', marginTop: 12 },
@@ -275,3 +252,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   signupLink: { color: colors.primary, textDecorationLine: 'underline' },
   devServerBlock: { marginTop: 24 },
 });
+
+export default withScreen(LoginScreen);

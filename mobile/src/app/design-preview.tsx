@@ -1,3 +1,5 @@
+import {Redirect} from 'expo-router';
+import { withScreen } from '../ui/Screen';
 // Hidden design preview (Settings → About, tap the version 7 times). Shows both palettes in light and dark.
 // It reads colours from explicit palette objects, so it looks the same whichever palette is active.
 import { useMemo } from 'react';
@@ -13,9 +15,15 @@ const PANELS: Panel[] = [
   { title: 'B · Indigo · Dark', palette: designPalettes.indigo.dark },
 ];
 
-export default function DesignPreview() {
+function DesignPreview() {
+  if(!__DEV__)return <Redirect href="/home"/>;
+  const Gallery=require('../ui/Gallery').default;
+  return <Gallery/>;
+}
+
+export function PaletteSamples() {
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 24, backgroundColor: designPalettes.emerald.dark.surface }}>
+    <ScrollView contentContainerStyle={{ padding: 20, gap: 24, backgroundColor: designPalettes.emerald.dark.surface }}>
       {PANELS.map((p) => (
         <Sample key={p.title} title={p.title} palette={p.palette} />
       ))}
@@ -148,3 +156,5 @@ function makeStyles(p: Palette) {
     fabText: { fontFamily: fonts.bold, fontSize: 28, color: p.onAccent, marginTop: -2 },
   });
 }
+
+export default withScreen(DesignPreview, { bottom:true });

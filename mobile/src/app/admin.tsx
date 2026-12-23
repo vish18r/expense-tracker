@@ -1,3 +1,4 @@
+import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import {matcher} from '../search';
 import { StyleSheet, Text, View } from 'react-native';
@@ -29,7 +30,7 @@ const GROUPS: { heading: string; items: Section[] }[] = [
   },
 ];
 
-export default function AdminHub() {
+function AdminHub() {
   const query = '';
   const matches=matcher(query);
   const colors = useTheme();
@@ -73,12 +74,14 @@ export default function AdminHub() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32 },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
   sectionTitle: { marginTop: 24, marginBottom: 8 },
   group: { padding: 0, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingHorizontal: 16, paddingVertical: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingHorizontal: 20, paddingVertical: 12 },
   rowDivider: { borderTopWidth: 1, borderTopColor: colors.border },
   icon: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   rowTitle: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary },
   rowSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
 });
+
+export default withScreen(AdminHub, { bottom:true });

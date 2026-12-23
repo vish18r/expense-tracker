@@ -1,9 +1,11 @@
+import {useAnimationsOn} from '../ui/useMotionOn';
+import {MOTION} from '../motion';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { clearToken } from '../api/client';
+import { exitAccount } from './confirmLogout';
 import { useSyncStatus } from '../useSyncStatus';
 import { useStyles, useTheme } from '../themeMode';
 import { fonts, type Palette } from '../theme';
@@ -16,6 +18,7 @@ const plural = (n: number) => `change${n === 1 ? '' : 's'}`;
  * server "offline".
  */
 export default function OfflineBanner() {
+  const animate=useAnimationsOn();
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const { state, pendingCount, reason } = useSyncStatus();
@@ -36,8 +39,8 @@ export default function OfflineBanner() {
 
   const body = (
     <Animated.View
-      entering={FadeInUp.duration(250)}
-      exiting={FadeOutUp.duration(200)}
+      entering={animate?FadeInUp.duration(MOTION.base):undefined}
+      exiting={animate?FadeOutUp.duration(MOTION.fast):undefined}
       style={[styles.wrap, { paddingTop: insets.top + 8 }]}
       accessibilityRole="alert"
     >
@@ -56,8 +59,7 @@ export default function OfflineBanner() {
         accessibilityRole="button"
         accessibilityLabel="Session expired. Log in again"
         onPress={async () => {
-          await clearToken();
-          router.replace('/login');
+          await exitAccount();
         }}
       >
         {body}

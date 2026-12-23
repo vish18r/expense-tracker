@@ -128,7 +128,7 @@ export function Report({income=false}:{income?:boolean}){
       </View>)}
     </View>;
   }
-  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:14,gap:12,paddingBottom:76}}>
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,gap:16,paddingBottom:24}}>
     <View style={line}>
       <Pressable onPress={()=>router.push('/admin')} style={{paddingVertical:13}}><Text style={{color:c.primary}}>All admin tools ›</Text></Pressable>
       <Chip label="Refresh" selected={false} onPress={()=>reload(n=>n+1)}/>

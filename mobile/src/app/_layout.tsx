@@ -1,3 +1,9 @@
+import {useSyncExternalStore} from 'react';
+import {AppState} from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
+import {isLoggedIn} from '../api/client';
+import {signedIn,sessionChanged,watchSession,isExiting} from '../sessionExit';
+import {handleResponse,refreshCount} from '../api/notifications';
 import {memberDestination} from '../memberBook';
 import {bootstrapRole} from '../useRole';
 import {refreshWhoAmI,useRole} from '../useRole';
@@ -42,17 +48,25 @@ function ThemedRoot() {
   const role=useRole();
   const [checked,check]=useState(false);
   const path=usePathname();
-  const member=role==='GENERAL_USER';
-  useEffect(()=>{void bootstrapRole().finally(()=>check(true))},[]);
+  const authenticated=useSyncExternalStore(watchSession,signedIn,signedIn);
+  const member=authenticated&&role==='GENERAL_USER';
+  useEffect(()=>{void bootstrapRole().finally(async()=>{sessionChanged(await isLoggedIn());check(true)})},[]);
   useEffect(()=>{
     const redirect=memberDestination(path,role);
-    if(checked && ready && redirect)router.replace(redirect);
-  },[checked,role,path,ready]);
+    if(authenticated && checked && ready && redirect)router.replace(redirect);
+  },[authenticated,checked,role,path,ready]);
   useEffect(()=>{
-    if(!role)return;
-    const timer=setInterval(()=>void refreshWhoAmI(),30000);
-    return ()=>clearInterval(timer);
-  },[role]);
+    if(!role||!authenticated)return;
+    const timer=setInterval(()=>{if(!isExiting()&&AppState.currentState==='active')void refreshWhoAmI()},30000);
+    const refresh=()=>{if(!isExiting())void refreshCount().catch(()=>{})};
+    const sub=AppState.addEventListener('change',state=>{if(state==='active')refresh()});
+    let offline=false;
+    const off=NetInfo.addEventListener(state=>{
+      if(state.isConnected&&offline)refresh();
+      offline=state.isConnected===false;
+    });
+    return ()=>{clearInterval(timer);sub.remove();off()};
+  },[authenticated,role]);
   // Falls back to the system font automatically if Poppins fails to load (fontsLoaded stays false).
   const [fontsLoaded] = useFonts({
     Poppins_400Regular,
@@ -67,16 +81,23 @@ function ThemedRoot() {
     NavigationBar.setStyle(resolvedDark ? 'light' : 'dark');
   }, [resolvedDark]);
 
-  // Tapping the daily reminder notification opens the add-entry screen.
-  useEffect(() => {
-    if(member||!checked)return;
-    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      if (response.notification.request.identifier === DAILY_REMINDER_IDENTIFIER) {
-        router.push('/add');
-      }
-    });
-    return () => subscription.remove();
-  }, [member,checked]);
+  useEffect(()=>{
+    if(!authenticated||!checked||!role||!ready||!fontsLoaded||path==='/'||path==='/login'||path==='/restore')return;
+    let last='';
+    const receive=(response:Notifications.NotificationResponse)=>{
+      const request=response.notification.request;
+      const key=request.identifier+response.notification.date;
+      if(last===key)return;
+      last=key;
+      Notifications.clearLastNotificationResponse();
+      void handleResponse(request,member,DAILY_REMINDER_IDENTIFIER).catch(()=>{});
+    };
+    const sub=Notifications.addNotificationResponseReceivedListener(receive);
+    const incoming=Notifications.addNotificationReceivedListener(()=>void refreshCount().catch(()=>{}));
+    const launch=Notifications.getLastNotificationResponse();
+    if(launch)receive(launch);
+    return ()=>{sub.remove();incoming.remove()};
+  },[authenticated,checked,role,member,ready,fontsLoaded,path==='/'||path==='/login'||path==='/restore']);
 
   // Circular reveal on a theme change: the new background grows out from the top-right corner.
   // Instant when animations are off.
@@ -114,36 +135,38 @@ function ThemedRoot() {
       <StatusBar style={resolvedDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
+          headerTitleAlign:'center',
           headerTintColor: palette.primaryButton,
           headerTitleStyle: { color: palette.textPrimary },
           contentStyle: { backgroundColor: palette.background },
-          animation: 'slide_from_right',
+          animation: reduceMotion ? 'none' : 'slide_from_right',
           animationDuration: 250,
         }}
       >
         <Stack.Protected guard={!member}>
-        <Stack.Screen name="index" options={{ headerShown: false, animation: 'fade' }} />
-        <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'fade' }} />
-        <Stack.Screen name="login" options={{ title: 'Log in', headerShown: false, animation: 'fade_from_bottom' }} />
-        <Stack.Screen name="signup" options={{ title: 'Sign up', headerShown: false, animation: 'fade_from_bottom' }} />
-        <Stack.Screen name="verify" options={{ title: 'Verify email', headerShown: false, animation: 'fade_from_bottom' }} />
-        <Stack.Screen name="forgot" options={{ title: 'Forgot password', headerShown: false, animation: 'fade' }} />
-        <Stack.Screen name="set-password" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
-        <Stack.Screen name="users/[id]" options={{headerShown:false,animation:'slide_from_right'}}/>
-        <Stack.Screen name="admins/[id]" options={{headerShown:false,animation:'slide_from_right'}}/>
+        <Stack.Screen name="index" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade' }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade' }} />
+        <Stack.Screen name="login" options={{ title: 'Log in', headerShown: false, animation: reduceMotion ? 'none' : 'fade' }} />
+        <Stack.Screen name="signup" options={{ title: 'Sign up', headerShown: false, animation: reduceMotion ? 'none' : 'fade' }} />
+        <Stack.Screen name="verify" options={{ title: 'Verify email', headerShown: false, animation: reduceMotion ? 'none' : 'fade' }} />
+        <Stack.Screen name="forgot" options={{ title: 'Forgot password', headerShown: false, animation: reduceMotion ? 'none' : 'fade' }} />
+        <Stack.Protected guard={authenticated}>
+        <Stack.Screen name="set-password" options={{ headerShown: false, gestureEnabled: false, animation: reduceMotion ? 'none' : 'fade' }} />
+        <Stack.Screen name="users/[id]" options={{headerShown:false,animation: reduceMotion ? 'none' : 'slide_from_right'}}/>
+        <Stack.Screen name="admins/[id]" options={{headerShown:false,animation: reduceMotion ? 'none' : 'slide_from_right'}}/>
         <Stack.Screen name="shop-dashboard" options={{headerShown:false}}/>
         <Stack.Screen name="shop-profile" options={{headerShown:false}}/>
         <Stack.Screen name="baki-tracker" options={{headerShown:false}}/>
         <Stack.Screen name="users" options={{headerShown:false}}/>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
-        <Stack.Screen name="add" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="success" options={{ headerShown: false, animation: 'fade', gestureEnabled: false }} />
-        <Stack.Screen name="daily-collection-all" options={{ headerShown: false, animation: 'slide_from_right' }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade' }} />
+        <Stack.Screen name="add" options={{ headerShown: false, presentation: 'modal', animation: reduceMotion ? 'none' : 'slide_from_bottom' }} />
+        <Stack.Screen name="success" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="daily-collection-all" options={{ headerShown: false, animation: reduceMotion ? 'none' : 'slide_from_right' }} />
         <Stack.Screen name="transactions" options={{ headerShown: false }} />
-        <Stack.Screen name="scan-receipt" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="scan-receipt" options={{ headerShown: false, presentation: 'fullScreenModal', animation: reduceMotion ? 'none' : 'fade' }} />
         <Stack.Screen name="notifications" options={{ headerShown: false }} />
-        <Stack.Screen name="ai-chat" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="permissions" options={{ headerShown: false, presentation: 'modal', animation: 'slide_from_bottom', gestureEnabled: false }} />
+        <Stack.Screen name="ai-chat" options={{ headerShown: false, presentation: 'modal', animation: reduceMotion ? 'none' : 'slide_from_bottom' }} />
+        <Stack.Screen name="permissions" options={{ headerShown: false, presentation: 'modal', animation: reduceMotion ? 'none' : 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="transaction-details" options={{ headerShown: false }} />
         <Stack.Screen name="budget-planner" options={{ headerShown: false }} />
         <Stack.Screen name="savings-goals" options={{ headerShown: false }} />
@@ -157,7 +180,7 @@ function ThemedRoot() {
         <Stack.Screen name="admin-summary" options={{ headerShown: false }} />
         <Stack.Screen name="admin-users" options={{ headerShown: false }} />
         <Stack.Screen name="admin-audit" options={{ headerShown: false }} />
-        <Stack.Screen name="restore" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="restore" options={{ headerShown: false, gestureEnabled: false, animation: reduceMotion ? 'none' : 'fade' }} />
         <Stack.Screen name="daily-income" options={{headerShown:false}}/>
         <Stack.Screen name="admin-income" options={{headerShown:false}}/>
         <Stack.Screen name="daily-collection" options={{ headerShown: false }} />
@@ -167,7 +190,10 @@ function ThemedRoot() {
         <Stack.Screen name="import-sms" options={{ title: 'Messages', headerLeft: () => <HamburgerButton /> }} />
         <Stack.Screen name="import-notifications" options={{ title: 'Captured payments' }} />
         </Stack.Protected>
+        </Stack.Protected>
+        <Stack.Protected guard={authenticated}>
         <Stack.Screen name="khata" options={{headerShown:false,gestureEnabled:!member}}/>
+        </Stack.Protected>
       </Stack>
       {!member&&<SideMenuHost />}
       <AppLockGate />

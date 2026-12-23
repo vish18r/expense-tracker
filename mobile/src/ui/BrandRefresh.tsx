@@ -1,3 +1,4 @@
+import {DURATION as timings} from '../motion';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
@@ -15,7 +16,7 @@ export default function BrandRefresh({ visible }: { visible: boolean }) {
     show.value = withTiming(visible ? 1 : 0, { duration: MOTION.fast });
     if (visible && on) {
       spin.value = 0;
-      spin.value = withRepeat(withTiming(360, { duration: 900, easing: Easing.linear }), -1, false);
+      spin.value = withRepeat(withTiming(360, { duration: timings.pulse, easing: Easing.linear }), -1, false);
     } else {
       cancelAnimation(spin);
       spin.value = 0;

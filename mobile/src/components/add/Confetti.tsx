@@ -1,6 +1,7 @@
+import {useAnimationsOn} from '../../ui/useMotionOn';
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle,  useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useTheme } from '../../themeMode';
 
 const DURATION_MS = 1500;
@@ -39,7 +40,7 @@ function Piece({ spec }: { spec: PieceSpec }) {
 /** A one-off burst of ~40 pieces from the centre of its parent, lasting 1.5 s. Renders nothing when reduce-motion is on. */
 export default function Confetti({ count = 40 }: { count?: number }) {
   const colors = useTheme();
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   const pieces = useMemo<PieceSpec[]>(
     () => {
       const palette = [colors.primary, colors.incomeFill, colors.accent, colors.expenseFill, colors.primaryLight];

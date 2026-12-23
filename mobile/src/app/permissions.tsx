@@ -1,3 +1,4 @@
+import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
@@ -20,7 +21,7 @@ import { haptic } from '../ui/motion';
 
 type Status = 'unknown' | 'granted' | 'denied';
 
-export default function PermissionsScreen() {
+function PermissionsScreen() {
   const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -117,14 +118,16 @@ export default function PermissionsScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 16 },
+  screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 20 },
   content: { alignItems: 'center', paddingBottom: 16, gap: 12 },
   title: { color: colors.textPrimary, fontSize: 24, fontFamily: fonts.semiBold, marginTop: 16 },
   sub: { color: colors.textSecondary, fontSize: 15, lineHeight: 22, textAlign: 'center', marginBottom: 8 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, alignSelf: 'stretch' },
   cardTitle: { color: colors.textPrimary, fontFamily: fonts.medium, fontSize: 15 },
   cardWhy: { color: colors.textSecondary, fontSize: 12, marginTop: 2, lineHeight: 18 },
-  allowBtn: { minHeight: 40, minWidth: 72, borderRadius: 999, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  allowBtn: { minHeight: 40, minWidth: 72, borderRadius: 999, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   allowText: { color: colors.onButton, fontFamily: fonts.semiBold, fontSize: 13 },
   iconBadge: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });
+
+export default withScreen(PermissionsScreen);

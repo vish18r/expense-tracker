@@ -1,3 +1,4 @@
+import { withScreen } from '../ui/Screen';
 import {useLocalSearchParams} from 'expo-router';
 import {settings,settingText} from '../search';
 import {Highlight} from '../components/SearchBar';
@@ -73,6 +74,7 @@ function SettingsScreenInner() {
   const versionTaps = useRef(0);
   const versionTapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onVersionTap = useCallback(() => {
+    if(!__DEV__)return;
     versionTaps.current += 1;
     if (versionTapTimer.current) clearTimeout(versionTapTimer.current);
     versionTapTimer.current = setTimeout(() => { versionTaps.current = 0; }, 2000);
@@ -81,7 +83,15 @@ function SettingsScreenInner() {
       router.push('/design-preview');
     }
   }, []);
-  const {setting}=useLocalSearchParams<{setting?:string}>();
+  const {section,setting}=useLocalSearchParams<{section?:string;setting?:string}>();
+  const scroll=useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const jumped=useRef('');
+  function jump(key:string,y:number){
+    if(section===key&&jumped.current!==key){
+      jumped.current=key;
+      requestAnimationFrame(()=>scroll.current?.scrollTo({y:Math.max(0,y-16),animated:false}));
+    }
+  }
   const query = '';
   const matches=matcher(query);
   const styles = useStyles(makeStyles);
@@ -212,7 +222,7 @@ function SettingsScreenInner() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
     >
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={scroll} style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {matches(settingText("Profile photo"))&&<>
       <SectionTitle><Highlight query={query} text="Profile photo"/></SectionTitle>
       <Card style={styles.group}>
@@ -242,7 +252,7 @@ function SettingsScreenInner() {
       </Card>
       </>}
       {matches(settingText("Appearance"))&&<>
-      <SectionTitle><Highlight query={query} text="Appearance"/></SectionTitle>
+      <View onLayout={e=>jump('appearance',e.nativeEvent.layout.y)}><SectionTitle><Highlight query={query} text="Appearance"/></SectionTitle></View>
       <Card style={styles.group}>
       <View style={styles.appearanceRow}>
         {APPEARANCE_OPTIONS.map((opt) => {
@@ -379,7 +389,7 @@ function SettingsScreenInner() {
       </Card>
       </>}
       {matches(settingText("Account"))&&<>
-      <SectionTitle><Highlight query={query} text="Account"/></SectionTitle>
+      <View onLayout={e=>jump('account',e.nativeEvent.layout.y)}><SectionTitle><Highlight query={query} text="Account"/></SectionTitle></View>
       <Card style={styles.group}>
       {loggedIn ? (
         <View>
@@ -426,7 +436,7 @@ function SettingsScreenInner() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16 },
+  content: { padding: 20 },
   group: { gap: 12 },
   reminderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   label: { fontSize: 13, color: colors.textSecondary, marginBottom: 4 },
@@ -513,10 +523,12 @@ async function verifyCloudAndShow(): Promise<void> {
   }
 }
 
-export default function SettingsScreen() {
+function SettingsScreen() {
   return (
     <RoleGuard>
       <SettingsScreenInner />
     </RoleGuard>
   );
 }
+
+export default withScreen(SettingsScreen, { bottom:true });

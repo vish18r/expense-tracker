@@ -1,3 +1,5 @@
+import { withScreen } from '../ui/Screen';
+import {ScrollView} from 'react-native';
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -9,7 +11,7 @@ import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
 import { useFontFamily } from '../theme/FontContext';
 
-export default function ForgotPasswordScreen() {
+function ForgotPasswordScreen() {
   const styles = useStyles(makeStyles);
   const [identifier, setIdentifier] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -39,8 +41,9 @@ export default function ForgotPasswordScreen() {
     <KeyboardAvoidingView
       style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+      keyboardVerticalOffset={0}
     >
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:24}}>
       <AuthHeaderBand />
       <View style={styles.body}>
       <Text style={[styles.title, { fontFamily: titleFont }]}>Forgot Password</Text>
@@ -69,14 +72,17 @@ export default function ForgotPasswordScreen() {
         Back to login
       </Text>
       </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  body: { paddingHorizontal: 24, paddingTop: 32 },
+  body: { paddingHorizontal: 20, paddingTop: 32 },
   title: { fontSize: 24, color: colors.textPrimary, textAlign: 'center', marginBottom: 8 },
   subtitle: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginBottom: 32, lineHeight: 22 },
   sentText: { fontSize: 13, color: colors.income, textAlign: 'center', marginTop: 16 },  backLink: { fontSize: 14, color: colors.primary, textAlign: 'center', marginTop: 24, textDecorationLine: 'underline' },
 });
+
+export default withScreen(ForgotPasswordScreen, { top:true, bottom:true });

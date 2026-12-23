@@ -45,6 +45,29 @@ class ShopIntegrationTest {
             .andExpect(status().is(code)).andReturn().getResponse().getContentAsString();
     }
 
+    @Autowired com.expensetracker.core.service.notification.NotificationService notices;
+
+    @Test void notificationOwnershipAndPersistence() throws Exception {
+        var a=users.create("notice-a@example.test",ADMIN);
+        var b=users.create("notice-b@example.test",ADMIN);
+        var kind=com.expensetracker.domain.entity.notification.NotificationEntity.Type.AI_INSIGHT;
+        String base="/api/notifications";
+        notices.createOnce(a.getId(),kind,"Insight","Body","OPEN_INSIGHTS","first");
+        var item=mapper.readTree(call(a,get(base),200)).path("items").get(0);
+        assertEquals("CHAT",item.at("/target/type").asText());
+        String url=base+"/"+item.path("id").asText();
+        call(b,org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(url+"/read"),404);
+        call(b,delete(url),404);
+        for(int i=0;i<2;i++)call(a,org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(url+"/read"),200);
+        assertEquals(0,mapper.readTree(call(a,get(base+"/unread-count"),200)).get("unreadCount").asInt());
+        call(a,delete(url),200);
+        call(a,delete(url),200);
+        assertTrue(mapper.readTree(call(a,get(base),200)).path("items").isEmpty());
+        notices.createOnce(a.getId(),kind,"Insight","Body","OPEN_INSIGHTS","second");
+        call(a,post(base+"/read-all"),200);
+        assertTrue(mapper.readTree(call(a,get(base),200)).path("items").get(0).path("read").asBoolean());
+    }
+
     @Test void scopedLedgerAndHistory() throws Exception {
         var admin=users.create("owner@example.test",ADMIN);
         var other=users.create("other@example.test",ADMIN);
@@ -113,6 +136,12 @@ class ShopIntegrationTest {
         user.setCreatedBy(owner.getId());
         repo.save(user);
         String url="/api/users/"+user.getId();
+        when(mail.send(any(),anyString(),eq(true))).thenReturn(false,true);
+        var failure=mapper.readTree(call(owner,post(url+"/reset-password"),200));
+        assertTrue(failure.path("passwordUnchanged").asBoolean());
+        var unchanged=repo.findById(user.getId()).orElseThrow();
+        assertEquals(user.getSessionVersion(),unchanged.getSessionVersion());
+        assertTrue(java.util.Objects.equals(user.getPasswordHash(),unchanged.getPasswordHash()));
         call(owner,post(url+"/reset-password"),200);
         call(user,get("/api/auth/me"),401);
         var reset=repo.findById(user.getId()).orElseThrow();

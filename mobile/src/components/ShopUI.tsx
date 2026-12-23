@@ -1,6 +1,13 @@
+import Animated,{useSharedValue,useAnimatedStyle,withSpring,runOnJS} from 'react-native-reanimated';
+import {Gesture,GestureDetector} from 'react-native-gesture-handler';
+import {SPRING} from '../motion';
+import {useAnimationsOn} from '../ui/useMotionOn';
+import {Card as Surface} from '../ui/kit';
+import { ScreenHeader, HeaderTitle } from '../ui/Screen';
+import Overlay from '../ui/Overlay';
 import {router} from 'expo-router';
 import React from 'react';
-import {Text,View,TextInput,Pressable,ScrollView,RefreshControl,Modal,KeyboardAvoidingView} from 'react-native';
+import {Text,View,TextInput,Pressable,ScrollView,RefreshControl,KeyboardAvoidingView} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useTheme} from '../themeMode';
 import {fonts} from '../theme';
@@ -10,19 +17,18 @@ import HamburgerButton from './HamburgerButton';
 type Children={children:React.ReactNode};
 export function Label({children,big=false}:Children & {big?:boolean}){
  const c=useTheme();
- return <Text style={{color:c.textPrimary,fontFamily:big?fonts.semiBold:fonts.regular,fontSize:big?19:14}}>{children}</Text>
+ return <Text style={{flexShrink:1,fontVariant:['tabular-nums'],color:c.textPrimary,fontFamily:big?fonts.semiBold:fonts.regular,fontSize:big?19:14}}>{children}</Text>
 }
 export function Page({title,children,refresh,busy=false,back=false}:Children & {back?:boolean;title:string;refresh?:()=>void;busy?:boolean}){
  const c=useTheme();
- return <SafeAreaView style={{flex:1,backgroundColor:c.background}}>
-  <View style={{flexDirection:'row',alignItems:'center',padding:12,gap:12}}>{back?<Link text="‹ Back" press={()=>router.canGoBack()?router.back():router.replace('/')} />:<HamburgerButton/>}<Label big>{title}</Label></View>
-  <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:16,gap:14,paddingBottom:90}}
+ return <SafeAreaView edges={['top','bottom']} style={{flex:1,backgroundColor:c.background}}>
+  <ScreenHeader style={{flexDirection:'row',alignItems:'center',paddingVertical:8,gap:8}}>{back?<Link text="‹ Back" press={()=>router.canGoBack()?router.back():router.replace('/')} />:<HamburgerButton/>}<HeaderTitle>{title}</HeaderTitle><View style={{width:44}}/></ScreenHeader>
+  <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,gap:16,paddingBottom:24}}
    refreshControl={refresh?<RefreshControl refreshing={busy} onRefresh={refresh}/>:undefined}>{children}</ScrollView>
  </SafeAreaView>
 }
 export function Card({children}:Children){
- const c=useTheme();
- return <View style={{backgroundColor:c.card,borderColor:c.cardBorder,borderRadius:18,borderWidth:1,padding:16,gap:9}}>{children}</View>
+ return <Surface style={{gap:8}}>{children}</Surface>
 }
 export function Field({label,value,set,numeric,locked}:{
  label:string;value:string;set:(v:string)=>void;numeric?:boolean;locked?:boolean}){
@@ -33,19 +39,33 @@ export function Field({label,value,set,numeric,locked}:{
 }
 export function Link({text,press}:{text:string;press:()=>void}){
  const c=useTheme();
- return <Pressable accessibilityRole="button" onPress={press} style={{paddingVertical:9,paddingRight:12}}><Text style={{color:c.primary,fontFamily:fonts.semiBold}}>{text}</Text></Pressable>
+ return <Pressable accessibilityRole="button" onPress={press} style={{minHeight:44,justifyContent:'center',paddingRight:12}}><Text style={{color:c.primary,fontFamily:fonts.semiBold}}>{text}</Text></Pressable>
 }
 export function Sheet({children,close,menu=false}:Children & {close:()=>void;menu?:boolean}){
  const c=useTheme();
- return <Modal transparent animationType="slide" onRequestClose={close}>
+ const move=useSharedValue(0),motion=useAnimationsOn();
+ const slide=useAnimatedStyle(()=>({transform:[{translateY:move.value}]}));
+ const drag=Gesture.Pan().activeOffsetY(6).onUpdate(e=>{move.value=Math.max(0,e.translationY)})
+  .onFinalize((e,success)=>{
+   if(success&&(e.translationY>80||e.velocityY>900))runOnJS(close)();
+   else move.value=motion?withSpring(0,SPRING.snappy):0;
+  });
+ return <Overlay transparent animationType="slide"  onRequestClose={close}>
   <KeyboardAvoidingView behavior="padding" style={{flex:1,justifyContent:'flex-end',backgroundColor:c.overlay}}>
    <Pressable accessibilityLabel="Dismiss" style={{flex:1}} onPress={close}/>
-   <ScrollView keyboardShouldPersistTaps="handled" style={{flexGrow:0,maxHeight:'90%',backgroundColor:c.background,borderTopLeftRadius:24,borderTopRightRadius:24}}
-    contentContainerStyle={{padding:22,gap:12,paddingBottom:60}}>
+   <Animated.View style={[{maxHeight:'90%',backgroundColor:c.background,borderTopLeftRadius:24,borderTopRightRadius:24},slide]}>
+    <GestureDetector gesture={drag}>
+     <Animated.View style={{height:32,alignItems:'center',justifyContent:'center'}}>
+      <View style={{width:40,height:4,borderRadius:2,backgroundColor:c.border}}/>
+     </Animated.View>
+    </GestureDetector>
+   <ScrollView keyboardShouldPersistTaps="handled" style={{flexGrow:0}}
+    contentContainerStyle={{padding:20,gap:16,paddingBottom:24}}>
     {children}{!menu&&<Link text="Cancel" press={close}/>}
    </ScrollView>
+   </Animated.View>
   </KeyboardAvoidingView>
- </Modal>
+ </Overlay>
 }
 export function Bars({title,values}:{title:string;values:Record<string,number>}){
  const c=useTheme(),max=Math.max(1,...Object.values(values));

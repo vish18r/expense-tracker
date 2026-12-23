@@ -103,5 +103,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   mid: { flex: 1 },
   title: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
   sub: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  amount: { fontSize: 15, fontWeight: '700', marginLeft: 8 },
+  amount: { maxWidth:'46%',textAlign:'right',fontVariant:['tabular-nums'],fontSize: 15, fontWeight: '700', marginLeft: 8 },
 });

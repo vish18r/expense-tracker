@@ -1,3 +1,4 @@
+import {sessionChanged} from './sessionExit';
 import * as SecureStore from 'expo-secure-store';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Notifications from 'expo-notifications';
@@ -47,6 +48,7 @@ export function wipeThisPhone(): Promise<string[]> {
     },
     deleteLocalFiles,
     clearMemoryState: () => {
+      sessionChanged(false);
       clearWhoAmI();
       setCaptureDebug(false);
       resetSyncStatus();

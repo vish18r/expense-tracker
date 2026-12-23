@@ -1,3 +1,4 @@
+import { withScreen } from '../ui/Screen';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -9,7 +10,7 @@ import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
 import { fonts } from '../theme';
 
-export default function RestoreScreen() {
+function RestoreScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [count, setCount] = useState(0);
@@ -65,3 +66,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   box: { alignSelf: 'stretch', gap: 12, marginTop: 24 },
   error: { color: colors.expense, textAlign: 'center', fontSize: 14, lineHeight: 20 },
 });
+
+export default withScreen(RestoreScreen, { top:true, bottom:true });

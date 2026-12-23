@@ -1,8 +1,10 @@
+import {useAnimationsOn} from '../ui/useMotionOn';
+import { withScreen } from '../ui/Screen';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle,  useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchCategoryBudget, type CategoryBudget } from '../api/insights';
 import Confetti from '../components/add/Confetti';
@@ -21,12 +23,12 @@ function prettyDate(iso: string): string {
   return `${d} ${monthLabel(`${y}-${String(m).padStart(2, '0')}`).split(' ')[0].slice(0, 3)} ${y}`;
 }
 
-export default function SuccessScreen() {
+function SuccessScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const { amount, type, category, date } = useLocalSearchParams<{ amount?: string; type?: string; category?: string; date?: string }>();
   const insets = useSafeAreaInsets();
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   const value = Number(amount) || 0;
   const isExpense = type !== 'income';
   const cat = category ?? 'Other';
@@ -55,7 +57,7 @@ export default function SuccessScreen() {
   }, [isExpense, day, cat, reduce, barW]);
 
   const circle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }], opacity: scale.value }));
-  const bar = useAnimatedStyle(() => ({ width: `${barW.value}%` }));
+  const bar = useAnimatedStyle(() => ({transform:[{scaleX:barW.value/100}]}));
   const over = budget ? budget.percentUsed >= 100 : false;
 
   return (
@@ -96,7 +98,7 @@ export default function SuccessScreen() {
                 </Text>
               </View>
               <View style={styles.track}>
-                <Animated.View style={[styles.fill, over && { backgroundColor: colors.expenseFill }, bar]} />
+                <Animated.View style={[styles.fill, {width:'100%',transformOrigin:'left'}, over && { backgroundColor: colors.expenseFill }, bar]} />
               </View>
             </View>
           ) : null}
@@ -132,7 +134,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   circleWrap: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center' },
   circle: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.primary, borderWidth: 4, borderColor: colors.onPrimaryMuted, alignItems: 'center', justifyContent: 'center' },
-  body: { paddingHorizontal: 16, gap: 24, marginTop: -8 },
+  body: { paddingHorizontal: 20, gap: 24, marginTop: -8 },
   title: { fontFamily: fonts.bold, fontSize: 24, color: colors.textPrimary, textAlign: 'center' },
   subtitle: { fontFamily: fonts.regular, fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginTop: 8 },
   card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 16 },
@@ -150,3 +152,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   linkBtn: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   linkText: { fontFamily: fonts.semiBold, color: colors.primary, fontSize: 15 },
 });
+
+export default withScreen(SuccessScreen);

@@ -10,9 +10,9 @@ export type Row={status?:string;paid_paise?:number;due_date?:string;id:string;cl
  occurred_at:string;added_by:string;deleted_at?:string;revision:number;pending?:boolean;reason?:string;action?:string};
 export type Draft={partyName:string;itemName:string;amountPaise:number;note:string};
 export async function request<T>(path:string,method='GET',data?:unknown,expected?:string):Promise<T>{
- const token=await getToken();
+ const [token,server]=await Promise.all([getToken(),getServerAddress()]);
  if(!token || (expected && expected!==token))throw Error('Session changed');
- const response=await fetch((await getServerAddress())+'/api/'+path,{method,headers:{
+ const response=await fetch(server+'/api/'+path,{method,headers:{
   Authorization:'Bearer '+token,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
  if(token!==await getToken())throw Error('Session changed');
  if(response.status===401){await clearToken();clearWhoAmI();router.replace('/login');throw Error('Sign in again');}

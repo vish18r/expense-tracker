@@ -1,3 +1,4 @@
+import Overlay from '../ui/Overlay';
 import {haptic} from '../ui/motion';
 import {prepareManualEntry} from '../collectionEntry';
 import {collectionColors, fonts} from '../theme';
@@ -6,7 +7,7 @@ import {Gesture,GestureDetector} from 'react-native-gesture-handler';
 import {SPRING} from '../motion';
 import {useAnimationsOn} from '../ui/useMotionOn';
 import {useRef,useEffect, useState} from 'react';
-import {Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View} from 'react-native';
+import {Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View} from 'react-native';
 import * as Crypto from 'expo-crypto';
 import Button from './Button';
 import {useTheme} from '../themeMode';
@@ -111,7 +112,7 @@ export function IncomeSheet({channels,editing,last,day,close,saved,owner,onEntry
     } catch {Alert.alert('Could not save. Try again.');}
     finally {lock.current=false;}
   }
-  return <Modal transparent animationType="slide" onRequestClose={close}>
+  return <Overlay transparent animationType="slide" onRequestClose={close}>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1,justifyContent:'flex-end',backgroundColor:c.overlay}}>
       <Animated.View style={[{backgroundColor:c.card,borderTopLeftRadius:24,borderTopRightRadius:24,maxHeight:'94%'},sheetStyle]}>
         <GestureDetector gesture={sheetPan}>
@@ -119,7 +120,7 @@ export function IncomeSheet({channels,editing,last,day,close,saved,owner,onEntry
             <View style={{width:44,height:5,borderRadius:3,backgroundColor:c.border}}/>
           </View>
         </GestureDetector>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,paddingBottom:40,gap:12}}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,paddingBottom:24,gap:12}}>
           <View style={{...row,justifyContent:'space-between'}}>
             <Text style={{color:c.textPrimary,fontFamily:fonts.semiBold,fontSize:18}}>{manage?'Manage sources':editing?'Edit income':'Add income'}</Text>
             {!!check&&<Animated.Text key={check} entering={FadeInUp} exiting={FadeOut} style={{color:c.income,fontFamily:fonts.semiBold}}>✓ Saved</Animated.Text>}
@@ -144,5 +145,5 @@ export function IncomeSheet({channels,editing,last,day,close,saved,owner,onEntry
         </ScrollView>
       </Animated.View>
     </KeyboardAvoidingView>
-  </Modal>;
+  </Overlay>;
 }

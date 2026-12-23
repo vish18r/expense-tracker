@@ -1,3 +1,4 @@
+import { withScreen } from '../ui/Screen';
 import {indexMessages} from '../db';
 import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
@@ -174,7 +175,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   // Intro card with the two scan actions.
   intro: { margin: 16, padding: 16, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
   introText: { fontFamily: fonts.regular, fontSize: 14, color: colors.textSecondary, lineHeight: 22 },
-  list: { padding: 16, paddingBottom: 40 },
+  list: { padding: 16, paddingBottom: 24 },
   headerText: { fontFamily: fonts.regular, fontSize: 13, color: colors.textSecondary, marginBottom: 16, lineHeight: 20 },
   row: {
     flexDirection: 'row',
@@ -196,10 +197,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   ctaSpacing: { marginTop: 16 },
 });
 
-export default function ImportSmsScreen() {
+function ImportSmsScreen() {
   return (
     <RoleGuard>
       <ImportSmsScreenInner />
     </RoleGuard>
   );
 }
+
+export default withScreen(ImportSmsScreen, { bottom:true });

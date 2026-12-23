@@ -1,3 +1,4 @@
+import { withScreen, useGrid, ScreenHeader, HeaderTitle } from '../../ui/Screen';
 import DonutChart from '../../components/insights/DonutChart';
 import { categoryStyle } from '../../categoryStyle';
 import BrandRefresh from '../../ui/BrandRefresh';
@@ -72,6 +73,7 @@ async function fetchFresh(t: InsightType, r: InsightRange): Promise<InsightsData
 }
 
 function InsightsScreenInner() {
+  const grid = useGrid();
   const query = '';
   const matches=matcher(query);
   const colors = useTheme();
@@ -122,11 +124,9 @@ function InsightsScreenInner() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <View style={styles.titleRow}>
-          <HamburgerButton />
-          <Text style={styles.title} accessibilityRole="header">Insights</Text>
-        </View>
+      <ScreenHeader style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <HamburgerButton />
+        <HeaderTitle>Insights</HeaderTitle>
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Notifications"
@@ -135,11 +135,11 @@ function InsightsScreenInner() {
         >
           <Ionicons name="notifications-outline" size={22} color={colors.textPrimary} />
         </PressableScale>
-      </View>
+      </ScreenHeader>
 
       <BrandRefresh visible={refreshing} />
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content,{paddingBottom:grid.tabBottom}]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="transparent" colors={['transparent']} />}
         showsVerticalScrollIndicator={false}
       >
@@ -249,11 +249,11 @@ function InsightsScreenInner() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontFamily: fonts.bold, fontSize: 24, color: colors.textPrimary },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
-  content: { paddingHorizontal: 16, paddingBottom: 120, gap: 16 },
+  content: { paddingHorizontal: 20, paddingBottom: 0, gap: 16 },
   totalBlock: { gap: 4 },
   rangeTitle: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
   total: { fontFamily: fonts.bold, fontSize: 34, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
@@ -268,10 +268,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   dayChip: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, overflow: 'hidden' },
 });
 
-export default function InsightsScreen() {
+function InsightsScreen() {
   return (
     <RoleGuard>
       <InsightsScreenInner />
     </RoleGuard>
   );
 }
+
+export default withScreen(InsightsScreen);

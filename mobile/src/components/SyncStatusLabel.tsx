@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { clearToken } from '../api/client';
+import { exitAccount } from './confirmLogout';
 import { refreshPendingCount } from '../sync';
 import { useSyncStatus } from '../useSyncStatus';
 import { useStyles } from '../themeMode';
@@ -40,8 +40,7 @@ export default function SyncStatusLabel({ warningsOnly = false }: { warningsOnly
   if (!text || (warningsOnly && (tone !== 'warn'))) return null;
 
   const logInAgain = async () => {
-    await clearToken();
-    router.replace('/login');
+    await exitAccount();
   };
 
   const content = (

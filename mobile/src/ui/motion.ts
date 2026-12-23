@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useAnimationsOn } from './useMotionOn';
 
-export const DURATION = { screen: 250, countUp: 800, splash: 1200, stagger: 60 } as const;
+export { DURATION } from '../motion';
 
 export const haptic = {
   light: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}),

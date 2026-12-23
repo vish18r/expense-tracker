@@ -1,3 +1,4 @@
+import {isExiting} from './sessionExit';
 import {
   ApiError,
   AuthError,
@@ -293,7 +294,18 @@ function scheduleRetry(delayMs: number) {
  * No-op when not logged in or already running. Updates the sync status store and, on failure,
  * schedules a retry after 30 s, then 2 min, then 10 min.
  */
+let sessionWork: Promise<void>|undefined;
+export async function stopSyncForLogout(){
+  await sessionWork?.catch(()=>{});
+  if(retryTimer)clearTimeout(retryTimer);
+  retryTimer=null;
+}
 export async function syncNow(): Promise<void> {
+  if(isExiting()||sessionWork)return;
+  sessionWork=runForSession();
+  try{await sessionWork}finally{sessionWork=undefined}
+}
+async function runForSession(): Promise<void> {
   if (syncing) return;
   if (!(await isLoggedIn())||await getMustChangePassword()) return;
 

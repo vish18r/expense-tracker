@@ -1,3 +1,5 @@
+import {DURATION as timings} from '../../motion';
+import {cancelAnimation} from 'react-native-reanimated';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
@@ -16,7 +18,8 @@ function Dot({ delay }: { delay: number }) {
       o.value = 0.7;
       return;
     }
-    o.value = withDelay(delay, withRepeat(withSequence(withTiming(1, { duration: 400 }), withTiming(0.3, { duration: 400 })), -1));
+    o.value = withDelay(delay, withRepeat(withSequence(withTiming(1, { duration: timings.countUp }), withTiming(0.3, { duration: timings.countUp })), -1));
+    return ()=>cancelAnimation(o);
   }, [delay, reduce, o]);
   const a = useAnimatedStyle(() => ({ opacity: o.value }));
   return <Animated.View style={[styles.dot, a]} />;

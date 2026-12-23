@@ -1,6 +1,8 @@
+import { withScreen } from '../ui/Screen';
+import Overlay from '../ui/Overlay';
 import {Highlight} from '../components/SearchBar';
 import { memo, ReactNode, useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import AdminScreen, { ErrorNote } from '../components/admin/AdminScreen';
@@ -81,8 +83,8 @@ function FormModal({ title, onClose, children }: { title: string; onClose: () =>
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Overlay visible transparent animationType="fade" onRequestClose={onClose}>
+      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.sheet}>
           <View style={styles.sheetHeader}>
             <Text style={styles.sheetTitle}>{title}</Text>
@@ -95,7 +97,7 @@ function FormModal({ title, onClose, children }: { title: string; onClose: () =>
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </Overlay>
   );
 }
 
@@ -104,7 +106,7 @@ function SubmitButton({ label, onPress, disabled, busy, danger }: { label: strin
   return <Button label={label} onPress={onPress} disabled={disabled} loading={busy} style={danger ? styles.submitDanger : undefined} />;
 }
 
-export default function AdminUsersScreen() {
+function AdminUsersScreen() {
   const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -303,7 +305,7 @@ function DeleteDialog({ user, onClose, onDone }: { user: AdminUser; onClose: () 
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  list: { paddingHorizontal: 16, paddingTop: 8, gap: 12, paddingBottom: 40 },
+  list: { paddingHorizontal: 20, paddingTop: 8, gap: 12, paddingBottom: 24 },
   row: { padding: 16, gap: 8 },
   rowDisabled: { opacity: 0.7 },
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -315,7 +317,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   flag: { fontFamily: fonts.medium, fontSize: 12, color: colors.textSecondary, backgroundColor: colors.surface, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
   flagBad: { color: colors.expense, backgroundColor: colors.expensePale },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  action: { minHeight: 44, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  action: { minHeight: 44, paddingHorizontal: 20, borderRadius: 16, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   actionDanger: { backgroundColor: colors.expensePale },
   actionText: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.primaryDark },
   addBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
@@ -330,3 +332,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   error: { fontFamily: fonts.regular, fontSize: 13, color: colors.expense },
   warn: { fontFamily: fonts.regular, fontSize: 13, color: colors.textPrimary, backgroundColor: colors.expensePale, padding: 12, borderRadius: 16 },
 });
+
+export default withScreen(AdminUsersScreen, { bottom:true });

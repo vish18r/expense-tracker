@@ -1,3 +1,4 @@
+import { withScreen } from '../ui/Screen';
 import {useCallback,useState,useRef} from 'react';
 import {router,useFocusEffect} from 'expo-router';
 import {View,Alert,Pressable} from 'react-native';
@@ -12,7 +13,7 @@ import Skeleton from '../ui/Skeleton';
 import {Blocked} from '../components/ViewedDashboard';
 
 type Report={summary:{total:number;received:number;waived:number;due:number;owing:number;overdue:number;members:number};rows:Balance[]};
-export default function Tracker(){
+function Tracker(){
  const role=useRole(),c=useTheme();
  const [filters,apply]=useState({q:'',status:'',shop:'',admin:'',overdue:'',sort:'due'});
  const [report,update]=useState<Report>(),[page,setPage]=useState(0),[busy,working]=useState(false),[error,fail]=useState(false);
@@ -90,3 +91,5 @@ export default function Tracker(){
   {s&&s.members>(page+1)*50&&<Link text="Next" press={()=>setPage(page+1)}/>}
  </Page>
 }
+
+export default withScreen(Tracker, { keyboard:true });

@@ -77,7 +77,7 @@ export async function refreshWhoAmI(): Promise<void> {
 export function clearWhoAmI(): void {
   bootstrap=undefined;
   loadedFromCache = false;
-  SecureStore.deleteItemAsync(PROFILE_CACHE_KEY).catch(() => {});
+  // Session teardown already awaited SecureStore cleanup.
   set({ role: undefined, name: '', email: '', ready: false });
 }
 

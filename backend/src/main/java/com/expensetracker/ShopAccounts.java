@@ -89,7 +89,15 @@ public class ShopAccounts {
         user.revokeSessions();
         users.saveAndFlush(user);
         audit.record(actor.getId(),reset?"PASSWORD_RESET":"USER_CREATED",user.getId(),null,null);
-        return Map.of("id",user.getId(),"sent",mail.send(user,password,reset));
+        boolean sent=mail.send(user,password,reset);
+        if (!sent) {
+            // Keep newly created accounts for retry. A failed reset must not revoke working credentials.
+            if (reset) org.springframework.transaction.interceptor.TransactionAspectSupport
+                    .currentTransactionStatus().setRollbackOnly();
+            return Map.of("id",user.getId(),"sent",false,"emailError",mail.canInvite()?"DELIVERY_FAILED":"NOT_CONFIGURED",
+                    "passwordUnchanged",reset);
+        }
+        return Map.of("id",user.getId(),"sent",true);
     }
 
     @PostMapping("/users/{id}/{action:reset-password|disable|enable}")

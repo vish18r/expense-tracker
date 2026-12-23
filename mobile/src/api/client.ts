@@ -1,3 +1,4 @@
+import {sessionChanged} from '../sessionExit';
 import * as SecureStore from 'expo-secure-store';
 
 const SERVER_ADDRESS_KEY = 'server_address';
@@ -22,6 +23,7 @@ export async function setToken(token: string): Promise<void> {
   await SecureStore.deleteItemAsync('collection_viewer');
   await SecureStore.deleteItemAsync('profile_cache_v1');
   await SecureStore.setItemAsync(TOKEN_KEY, token);
+  sessionChanged(true);
 }
 
 export async function clearToken(): Promise<void> {
@@ -34,6 +36,7 @@ export async function clearToken(): Promise<void> {
   await SecureStore.deleteItemAsync('collection_viewer');
   await SecureStore.deleteItemAsync(TOKEN_KEY);
   await SecureStore.deleteItemAsync(MUST_CHANGE_KEY);
+  sessionChanged(false);
 }
 
 /** True when the server said this account must set a new password before anything else (first login of a staff account). */
@@ -61,10 +64,22 @@ export class AuthError extends ApiError {}
 /** The request never got an HTTP answer (no connection, DNS failure, timeout). */
 export class NetworkError extends ApiError {}
 
+// Only concurrent profile reads share work. Never retain a response after settlement.
+let profileRead: {server:string; token:string; work:Promise<unknown>} | undefined;
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const serverAddress = await getServerAddress();
-  const token = await getToken();
+  const [serverAddress, token] = await Promise.all([getServerAddress(), getToken()]);
 
+  if(path==='/api/auth/me' && token && Object.keys(options).length===0){
+    if(profileRead?.server===serverAddress && profileRead.token===token)return profileRead.work as Promise<T>;
+    const work=requestJson<T>(serverAddress,token,path,options);
+    profileRead={server:serverAddress,token,work};
+    try{return await work}
+    finally{if(profileRead?.work===work)profileRead=undefined}
+  }
+  return requestJson<T>(serverAddress,token,path,options);
+}
+
+async function requestJson<T>(serverAddress:string,token:string|null,path:string,options:RequestInit):Promise<T>{
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string> | undefined),

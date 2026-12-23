@@ -31,7 +31,8 @@ public class HomeSummary {
     @GetMapping("/api/home/summary")
     @Transactional(readOnly=true)
     public ResponseEntity<?> summary(Principal principal, WebRequest request) {
-        UUID id=users.findByEmailIgnoreCase(principal.getName()).orElseThrow().getId();
+        UUID id=com.expensetracker.config.JwtAuthenticationFilter.verifiedRead(principal)
+                .orElseGet(() -> users.findByEmailIgnoreCase(principal.getName()).orElseThrow()).getId();
         LocalDate today=LocalDate.now(ZoneId.of("Asia/Kolkata"));
         LocalDate first=today.withDayOfMonth(1);
         var data=db.queryForObject("""
@@ -56,7 +57,7 @@ public class HomeSummary {
             from transactions t left join categories c on c.id=t.category_id and c.user_id=t.user_id
             where t.user_id=? and not t.deleted order by t.transaction_date desc,t.created_at desc,t.id limit 5
             """,id));
-        data.put("unreadCount",db.queryForObject("select count(*) from notifications where user_id=? and read_at is null",Long.class,id));
+        data.put("unreadCount",db.queryForObject("select count(*) from notifications where user_id=? and read_at is null and dismissed_at is null",Long.class,id));
         String tag="W/\""+Integer.toHexString(Objects.hash(id,today,data))+"\"";
         if(request.checkNotModified(tag))return ResponseEntity.status(NOT_MODIFIED).eTag(tag).build();
         return ResponseEntity.ok().cacheControl(CacheControl.noCache().cachePrivate()).eTag(tag).body(data);

@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Easing, ViewStyle } from 'react-native';
+import Animated, { FadeInUp } from 'react-native-reanimated';
+import type { ViewStyle } from 'react-native';
+import { MOTION } from '../motion';
+import { useAnimationsOn } from '../ui/useMotionOn';
 
 type Props = {
   children: React.ReactNode;
@@ -9,33 +11,8 @@ type Props = {
 
 /** Fades and slides its children up on mount — used for a polished screen entrance. */
 export default function FadeSlideIn({ children, style, delay = 0 }: Props) {
-  const progress = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.timing(progress, {
-      toValue: 1,
-      duration: 600,
-      delay,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [progress, delay]);
-
-  return (
-    <Animated.View
-      style={[
-        style,
-        {
-          opacity: progress,
-          transform: [
-            {
-              translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }),
-            },
-          ],
-        },
-      ]}
-    >
-      {children}
-    </Animated.View>
-  );
+  const on=useAnimationsOn();
+  return <Animated.View style={style} entering={on?FadeInUp.duration(MOTION.base).delay(Math.min(delay,180)):undefined}>
+    {children}
+  </Animated.View>;
 }

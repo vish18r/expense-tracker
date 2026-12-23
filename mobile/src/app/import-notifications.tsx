@@ -1,3 +1,4 @@
+import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -20,7 +21,7 @@ import { useStyles, useTheme } from '../themeMode';
 import { fonts, type Palette } from '../theme';
 import Button from '../components/Button';
 
-export default function ImportNotificationsScreen() {
+function ImportNotificationsScreen() {
   const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -127,7 +128,7 @@ export default function ImportNotificationsScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  list: { padding: 16, paddingBottom: 40 },
+  list: { padding: 16, paddingBottom: 24 },
   // Notice card: primary tint, 20 px radius.
   permBox: { backgroundColor: colors.primaryPale, borderRadius: 20, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.primaryStrongTint },
   permTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.primaryPressed, marginBottom: 4 },
@@ -148,9 +149,11 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   rowTitle: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary },
   rowMeta: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   rowAmount: { fontFamily: fonts.semiBold, fontSize: 15, fontVariant: ['tabular-nums'] },
-  solidBtn: { minHeight: 44, minWidth: 72, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
+  solidBtn: { minHeight: 44, minWidth: 72, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
   solidBtnText: { fontFamily: fonts.semiBold, color: colors.onPrimary, fontSize: 13 },
-  ghostBtn: { minHeight: 44, minWidth: 72, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  ghostBtn: { minHeight: 44, minWidth: 72, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   dismissText: { fontFamily: fonts.medium, color: colors.expense, fontSize: 13 },
   ctaSpacing: { marginTop: 16 },
 });
+
+export default withScreen(ImportNotificationsScreen, { bottom:true });

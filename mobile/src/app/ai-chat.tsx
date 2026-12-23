@@ -1,3 +1,4 @@
+import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import {incomeRows} from '../incomeStore';
 import {incomeQuestion,incomeStats} from '../incomeStats';
 import {useRole} from '../useRole';
@@ -13,7 +14,9 @@ import { AI_NAME } from '../brand';
 import { ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Chip from '../ui/Chip';
-import { router } from 'expo-router';
+import { router,useLocalSearchParams,useFocusEffect } from 'expo-router';
+import {fetchNotifications,changeNotices,useInbox} from '../api/notifications';
+import {targetOf} from '../noticeModel';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStyles, useTheme } from '../themeMode';
@@ -29,9 +32,25 @@ const SUGGESTIONS = ['Create a budget', 'How can I save more?', 'Analyze spendin
 const OFFLINE_TEXT = "I couldn't reach the server. Check your connection and try again.";
 const SESSION_TEXT = 'Your session has expired. Please log in again.';
 
-export default function AiChatScreen() {
+function AiChatScreen() {
   const role=useRole();
   const query = '';
+  const {notice,thread='personal'}=useLocalSearchParams<{notice?:string;thread?:string}>();
+  const {rows}=useInbox();
+  const [responded,setResponded]=useState(false);
+  const insight=rows.find(n=>n.id===notice);
+  useFocusEffect(useCallback(()=>{
+    let active=true;
+    const read=(list:typeof rows)=>{
+      if(active)changeNotices('read',list.filter(n=>n.type==='AI_INSIGHT'&&(targetOf(n).conversationId||'personal')===thread));
+    };
+    read(rows);
+    void fetchNotifications('ai').then(list=>{
+      read(list);
+      if(active&&notice&&!list.some(n=>n.id===notice))router.replace('/notifications');
+    }).catch(()=>{});
+    return ()=>{active=false};
+  },[thread,notice]));
   const matches=matcher(query);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -78,8 +97,15 @@ export default function AiChatScreen() {
     }).catch(()=>{});
     return ()=>{live=false;};
   },[query,messages]);
+  const selected=insight&&messages.find(m=>m.id===targetOf(insight).id);
+  const focus:ChatMessage[]=insight&&!selected&&!responded?[{id:'notice-'+insight.id,role:'assistant',text:insight.body}]:[];
   const shown=[...older,...messages.filter(x=>matches(x.text))];
-  const scrollEnd = useCallback(() => setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 50), []);
+  const scrollEnd = useCallback(() => listRef.current?.scrollToEnd({ animated: false }), []);
+  const targetIndex=selected&&!responded?shown.indexOf(selected):-1;
+  const position=()=>{
+    if(targetIndex<0)scrollEnd();
+    else listRef.current?.scrollToIndex({index:targetIndex,animated:false,viewPosition:0.5});
+  };
 
   const send = useCallback(
     async (raw: string) => {
@@ -88,6 +114,7 @@ export default function AiChatScreen() {
       haptic.light();
       // Tapping the send button takes focus away from the text box; take it back so the keyboard stays open.
       inputRef.current?.focus();
+      setResponded(true);
       setInput('');
       setMessages((m) => [...m, { id: newMessageId(), role: 'user', text }]);
       setThinking(true);
@@ -143,11 +170,11 @@ export default function AiChatScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding">
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      <ScreenHeader style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Close chat" onPress={() => router.back()} style={styles.iconBtn}>
           <Ionicons name="close" size={22} color={colors.textPrimary} />
         </PressableScale>
-        <Text style={styles.title} accessibilityRole="header">{AI_NAME}</Text>
+        <HeaderTitle>{AI_NAME}</HeaderTitle>
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Chat menu"
@@ -156,14 +183,17 @@ export default function AiChatScreen() {
         >
           <Ionicons name="ellipsis-horizontal" size={22} color={colors.textPrimary} />
         </PressableScale>
-      </View>
+      </ScreenHeader>
 
       <FlatList
         ref={listRef}
-        data={shown}
+        data={[...shown,...focus]}
+        onScrollToIndexFailed={({averageItemLength,index})=>{
+          listRef.current?.scrollToOffset({offset:averageItemLength*index,animated:false});
+        }}
         keyExtractor={(m) => m.id}
         contentContainerStyle={styles.list}
-        onContentSizeChange={scrollEnd}
+        onContentSizeChange={position}
         ListHeaderComponent={
           <View style={styles.divider}>
             <Text style={styles.dividerTitle}>TODAY</Text>
@@ -219,16 +249,18 @@ export default function AiChatScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
-  list: { paddingHorizontal: 16, paddingBottom: 16 },
+  list: { paddingHorizontal: 20, paddingBottom: 16 },
   divider: { alignItems: 'center', marginVertical: 16 },
   dividerTitle: { fontFamily: fonts.semiBold, fontSize: 12, letterSpacing: 1.2, color: colors.textSecondary },
   dividerSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 4 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
-  inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8, backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.cardBorder },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, paddingBottom: 8 },
+  inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 8, backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.cardBorder },
   plusBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, minHeight: 48, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 16, fontFamily: fonts.regular, color: colors.textPrimary, fontSize: 15 },
+  input: { flex: 1, minHeight: 48, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 20, fontFamily: fonts.regular, color: colors.textPrimary, fontSize: 15 },
   sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
 });
+
+export default withScreen(AiChatScreen);

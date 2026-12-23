@@ -1,5 +1,6 @@
+import Overlay from '../ui/Overlay';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { closeRename, refreshPayeeNames, savePayeeRename, usePayeeNames, useRenameTarget } from '../payeeStore';
 import { displayNameFor } from '../utils/payee';
 import { useStyles } from '../themeMode';
@@ -29,8 +30,8 @@ export default function RenamePayeeHost() {
   };
 
   return (
-    <Modal transparent animationType="fade" visible onRequestClose={closeRename}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
+    <Overlay transparent animationType="fade" visible onRequestClose={closeRename}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.backdrop}>
         <View style={styles.card}>
           <Text style={styles.title}>Rename payee</Text>
           <Text style={styles.sub} numberOfLines={2}>Original name: {raw}</Text>
@@ -53,7 +54,7 @@ export default function RenamePayeeHost() {
           </View>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </Overlay>
   );
 }
 
@@ -64,7 +65,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   sub: { fontSize: 12, color: colors.textSecondary, marginTop: 4, marginBottom: 12 },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 14, minHeight: 48, fontSize: 16, color: colors.textPrimary },
   row: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 16, gap: 8 },
-  btn: { minHeight: 44, minWidth: 80, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  btn: { minHeight: 44, minWidth: 80, paddingHorizontal: 20, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   cancel: { color: colors.textSecondary, fontWeight: '600' },
   save: { backgroundColor: colors.primary },
   saveText: { color: colors.onPrimary, fontWeight: '700' },

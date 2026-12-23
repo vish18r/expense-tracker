@@ -1,6 +1,8 @@
+import { withScreen } from '../ui/Screen';
+import Overlay from '../ui/Overlay';
 import {Highlight} from '../components/SearchBar';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import AdminScreen, { ErrorNote } from '../components/admin/AdminScreen';
 import { handleForbidden } from '../components/admin/adminFailure';
@@ -60,7 +62,7 @@ const Row = memo(function Row({ item, onReverse,query }: {query:string; item: Le
   );
 });
 
-export default function AdminLedgerScreen() {
+function AdminLedgerScreen() {
   const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -222,8 +224,8 @@ function ReverseDialog({ entry, onClose, onDone }: { entry: LedgerEntry; onClose
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Overlay visible transparent animationType="fade" onRequestClose={onClose}>
+      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.sheet}>
           <Text style={styles.sheetTitle}>Reverse entry #{entry.entryNumber}?</Text>
           <Text style={styles.sheetText}>
@@ -242,7 +244,7 @@ function ReverseDialog({ entry, onClose, onDone }: { entry: LedgerEntry; onClose
           </View>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </Overlay>
   );
 }
 
@@ -259,14 +261,14 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  list: { paddingHorizontal: 16, paddingTop: 8, gap: 12, paddingBottom: 40 },
+  list: { paddingHorizontal: 20, paddingTop: 8, gap: 12, paddingBottom: 24 },
   filters: { padding: 16, gap: 12 },
   dateRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   dateCol: { flex: 1, gap: 4 },
   label: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
   dateInput: { minHeight: 44, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.inputBackground, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary },
   dateBad: { borderColor: colors.expense },
-  applyBtn: { width: 'auto', height: 44, paddingHorizontal: 16 },
+  applyBtn: { width: 'auto', height: 44, paddingHorizontal: 20 },
   applyOff: { opacity: 0.45 },
   chipRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   totals: { flexDirection: 'row', gap: 8 },
@@ -284,7 +286,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   badgeWarn: { backgroundColor: colors.expensePale },
   badgeText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.primaryDark },
   meta: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
-  reverseBtn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.expensePale, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  reverseBtn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 20, borderRadius: 16, backgroundColor: colors.expensePale, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   reverseText: { fontFamily: fonts.semiBold, color: colors.expense, fontSize: 15 },
   more: { marginTop: 8 },
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 20 },
@@ -299,3 +301,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   confirmText: { fontFamily: fonts.semiBold, color: colors.onPrimary, fontSize: 15 },
   error: { fontFamily: fonts.regular, fontSize: 13, color: colors.expense },
 });
+
+export default withScreen(AdminLedgerScreen, { bottom:true });

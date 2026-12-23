@@ -1,3 +1,4 @@
+import {useAnimationsOn} from '../ui/useMotionOn';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Constants from 'expo-constants';
@@ -8,7 +9,7 @@ import Animated, {
   ReduceMotion,
   runOnJS,
   useAnimatedStyle,
-  useReducedMotion,
+
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
@@ -49,7 +50,7 @@ export default function SideMenu({ visible, onClose }: Props) {
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   const pathname = usePathname();
   const who = useWhoAmI();
   const panelWidth = Math.round(width * 0.8);
@@ -99,10 +100,10 @@ export default function SideMenu({ visible, onClose }: Props) {
         },
         onPanResponderRelease: (_e, g) => {
           if (g.dx < -panelWidth * 0.3 || g.vx < -0.5) onClose();
-          else progress.value = withTiming(1, { duration: reduce ? 0 : 150 });
+          else progress.value = withTiming(1, { duration: reduce ? 0 : DURATION.quick });
         },
         onPanResponderTerminate: () => {
-          progress.value = withTiming(1, { duration: reduce ? 0 : 150 });
+          progress.value = withTiming(1, { duration: reduce ? 0 : DURATION.quick });
         },
       }),
     [panelWidth, onClose, progress, reduce],
@@ -169,7 +170,7 @@ export default function SideMenu({ visible, onClose }: Props) {
               return (
                 <Animated.View
                   key={item.key}
-                  entering={FadeInLeft.duration(220).delay(index * 40).reduceMotion(ReduceMotion.System)}
+                  entering={reduce?undefined:FadeInLeft.duration(DURATION.screen).delay(Math.min(index,4)*DURATION.stagger).reduceMotion(ReduceMotion.System)}
                 >
                   {item.separatorAbove ? <View style={styles.separator} /> : null}
                   <PressableScale
@@ -218,13 +219,13 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   root: { flex: 1, flexDirection: 'row' },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay },
   panel: { backgroundColor: colors.background, height: '100%', borderTopRightRadius: 24, borderBottomRightRadius: 24, borderRightWidth: 1, borderColor: colors.cardBorder },
-  header: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
+  header: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   brandName: { flex: 1, color: colors.textPrimary, fontFamily: fonts.semiBold, fontSize: 18 },
   userName: { color: colors.textPrimary, fontFamily: fonts.medium, fontSize: 15, marginTop: 8 },
   rolePill: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.primaryPale },
   roleText: { color: colors.primaryDark, fontFamily: fonts.semiBold, fontSize: 12 },
-  quickRow: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 12, gap: 8 },
+  quickRow: { flexDirection: 'row', flexWrap:'wrap', paddingHorizontal: 20, paddingTop: 12, gap: 8 },
   quickBtn: { flexDirection: 'row', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 16, alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
   quickText: { color: colors.primary, fontFamily: fonts.semiBold, fontSize: 14 },
   list: { paddingHorizontal: 12, paddingVertical: 12, gap: 4 },

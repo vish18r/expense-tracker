@@ -1,3 +1,4 @@
+import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Alert,FlatList,Pressable,ScrollView,Text,View} from 'react-native';
 import {router,useFocusEffect,useLocalSearchParams} from 'expo-router';
@@ -25,7 +26,7 @@ import {haptic} from '../ui/motion';
 const money=(paise:number)=>formatMoney(paise/100);
 const sheetRow=(r:IncomeEntry)=>({id:0,source:r.sourceId,amount:r.amountPaise/100,payerName:r.customerName,note:r.note,occurredAt:r.occurredAt});
 
-export default function DailyIncome(){
+function DailyIncome(){
   const c=useTheme(), insets=useSafeAreaInsets(), who=useWhoAmI();
   const params=useLocalSearchParams<{day?:string;entry?:string}>();
   const staff=who.role==='STAFF';
@@ -119,11 +120,11 @@ export default function DailyIncome(){
   }
   const add=<Button label="Add income" onPress={()=>begin()} disabled={!who.role}/>;
   return <View style={{flex:1,paddingTop:insets.top,backgroundColor:c.background}}>
-    <View style={{...line,paddingHorizontal:14,paddingVertical:6}}>
-      <HamburgerButton/><Text style={[title,{flex:1,fontSize:24}]}>Daily income</Text>
+    <ScreenHeader>
+      <HamburgerButton/><HeaderTitle>Daily income</HeaderTitle>
       {who.role==='SUPER_ADMIN'&&<Pressable style={touch} onPress={()=>router.push('/admin-income')}>
         <Text style={{...title,color:c.income}}>Admin</Text></Pressable>}
-    </View>
+    </ScreenHeader>
     <View style={{...line,justifyContent:'space-between',paddingHorizontal:12}}>
       <Pressable accessibilityLabel="Previous day" disabled={staff} style={touch} onPress={()=>{setFocus(undefined);setDay(shiftDay(day,-1));}}>
         {!staff&&<Ionicons name="chevron-back" size={21} color={c.textPrimary}/>}</Pressable>
@@ -135,7 +136,7 @@ export default function DailyIncome(){
     </View>
     {!loaded?<View style={{padding:16,gap:12}}><Skeleton height={180} radius={20}/><Skeleton height={70} radius={14}/></View>:
     <FlatList data={visible} keyExtractor={r=>r.clientId} refreshing={refreshing} onRefresh={refresh}
-      contentContainerStyle={{padding:14,paddingBottom:insets.bottom+90,gap:10}} keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{padding:20,paddingBottom:insets.bottom+90,gap:16}} keyboardShouldPersistTaps="handled"
       ListHeaderComponent={<View style={{gap:12}}>
         {!query&&<>
           <View style={{...card,backgroundColor:c.ink,borderColor:c.ink,padding:24,gap:4}}>
@@ -197,3 +198,5 @@ export default function DailyIncome(){
       onEntry={input=>writeIncome({...input,clientId:editing?.clientId??input.clientId},who.role,who.name,editing)}/>}
   </View>;
 }
+
+export default withScreen(DailyIncome, { keyboard:true });

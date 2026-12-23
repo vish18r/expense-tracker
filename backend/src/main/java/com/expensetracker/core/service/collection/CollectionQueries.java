@@ -190,7 +190,7 @@ public class CollectionQueries {
                 f.search(p,"cast(created_at as date)",null,"content");f.order=" order by created_at desc,id";
             }
             case "notifications" -> {
-                select="select id,title,'',cast(created_at as date),null from notifications where user_id=:id";
+                select="select id,title,'',cast(created_at as date),null from notifications where user_id=:id and dismissed_at is null";
                 f.search(p,"cast(created_at as date)",null,"title");f.order=" order by created_at desc,id";
             }
             default -> throw invalid();

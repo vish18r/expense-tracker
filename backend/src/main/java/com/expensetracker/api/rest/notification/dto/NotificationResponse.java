@@ -11,6 +11,8 @@ public record NotificationResponse(
         String actionType,
         Instant createdAt,
         Instant readAt,
-        boolean read
+        boolean read, Target target
 ) {
+    public enum Kind { CHAT, LEDGER, TRANSACTION, BUDGET, ADD, INBOX }
+    public record Target(Kind type, String id, String conversationId) {}
 }

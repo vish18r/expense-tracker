@@ -60,4 +60,5 @@ public class NotificationEntity {
     private Instant createdAt = Instant.now();
 
     private Instant readAt;
+    private Instant dismissedAt;
 }

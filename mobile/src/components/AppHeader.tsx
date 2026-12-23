@@ -1,5 +1,8 @@
+import {MOTION} from '../motion';
+import Animated,{FadeInLeft} from 'react-native-reanimated';
+import {useAnimationsOn} from '../ui/useMotionOn';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -32,16 +35,7 @@ export function AppHeaderLeft() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const [drawerVisible, setDrawerVisible] = useState(false);
-  const slideAnim = useRef(new Animated.Value(-DRAWER_WIDTH)).current;
-
-  useEffect(() => {
-    Animated.timing(slideAnim, {
-      toValue: drawerVisible ? 0 : -DRAWER_WIDTH,
-      duration: 240,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [drawerVisible, slideAnim]);
+  const motion = useAnimationsOn();
 
   const goTo = (path: (typeof DRAWER_ITEMS)[number]['path']) => {
     setDrawerVisible(false);
@@ -56,7 +50,7 @@ export function AppHeaderLeft() {
 
       <Modal visible={drawerVisible} transparent animationType="none" onRequestClose={() => setDrawerVisible(false)}>
         <Pressable style={styles.drawerBackdrop} onPress={() => setDrawerVisible(false)}>
-          <Animated.View style={[styles.drawerPanel, { transform: [{ translateX: slideAnim }] }]}>
+          <Animated.View entering={motion?FadeInLeft.duration(MOTION.base):undefined} style={styles.drawerPanel}>
             <Pressable onStartShouldSetResponder={() => true}>
               <View style={styles.drawerHeader}>
                 <Image source={require('../../assets/header-logo.png')} style={styles.drawerLogo} />

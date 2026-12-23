@@ -1,3 +1,4 @@
+import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { memo, useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
@@ -31,7 +32,7 @@ const Row = memo(function Row({ item,query }: {query:string; item: AuditEntry })
   );
 });
 
-export default function AdminAuditScreen() {
+function AdminAuditScreen() {
   const query = '';
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -86,7 +87,7 @@ export default function AdminAuditScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  list: { paddingHorizontal: 16, paddingTop: 8, gap: 12, paddingBottom: 40 },
+  list: { paddingHorizontal: 20, paddingTop: 8, gap: 12, paddingBottom: 24 },
   row: { padding: 16, gap: 6 },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   action: { flexShrink: 1, fontFamily: fonts.semiBold, fontSize: 15, color: colors.primary },
@@ -95,3 +96,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   meta: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
   more: { marginTop: 8 },
 });
+
+export default withScreen(AdminAuditScreen, { bottom:true });

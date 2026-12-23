@@ -1,5 +1,7 @@
+import { withScreen } from '../ui/Screen';
+import Overlay from '../ui/Overlay';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import TextField from '../components/TextField';
 import FadeSlideIn from '../components/FadeSlideIn';
@@ -22,7 +24,7 @@ import {
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
 
-export default function SignupScreen() {
+function SignupScreen() {
   const styles = useStyles(makeStyles);
   const [firstName, setFirstName] = useState('');
   const [shopName,setShopName] = useState('');
@@ -271,8 +273,9 @@ export default function SignupScreen() {
       </View>
       </FadeSlideIn>
 
-      <Modal visible={otpVisible} transparent animationType="fade" onRequestClose={handleCancelOtp}>
-        <View style={styles.modalBackdrop}>
+      <Overlay visible={otpVisible} transparent animationType="fade" onRequestClose={handleCancelOtp}>
+        <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={styles.modalBackdrop}>
+          <ScrollView style={{flexGrow:0,width:'100%'}} keyboardShouldPersistTaps="handled">
           <View style={styles.modalCard}>
             <Text style={[styles.modalTitle, { fontFamily: titleFont }]}>Enter verification code</Text>
             <Text style={[styles.modalSubtitle, { fontFamily: regularFont }]}>
@@ -316,8 +319,9 @@ export default function SignupScreen() {
               Cancel
             </Text>
           </View>
-        </View>
-      </Modal>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </Overlay>
     </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -326,7 +330,7 @@ export default function SignupScreen() {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 32 },
-  body: { paddingHorizontal: 24, paddingTop: 8 },
+  body: { paddingHorizontal: 20, paddingTop: 8 },
   title: { fontSize: 24, color: colors.textPrimary, textAlign: 'center', marginBottom: 32, marginTop: 24 },
   row: { flexDirection: 'row', gap: 12 },
   halfField: { flex: 1 },
@@ -366,3 +370,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   codeBoxError: { borderColor: colors.expense },
   otpErrorText: { fontSize: 12, color: colors.expense, textAlign: 'center', marginBottom: 12 },
 });
+
+export default withScreen(SignupScreen, { top:true, bottom:true });

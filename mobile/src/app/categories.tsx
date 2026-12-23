@@ -1,3 +1,5 @@
+import { withScreen } from '../ui/Screen';
+import Overlay from '../ui/Overlay';
 import SearchResults from '../components/SearchResults';
 import SearchBar,{Highlight} from '../components/SearchBar';
 import {matcher} from '../search';
@@ -7,7 +9,6 @@ import RoleGuard from '../components/RoleGuard';
 import {
   Alert,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -184,7 +185,7 @@ function CategoriesScreenInner() {
       <SectionList
         sections={found}
         keyExtractor={(c) => String(c.id)}
-        contentContainerStyle={{ padding: 16, paddingTop: 0 }}
+        contentContainerStyle={{ padding: 20, paddingTop: 0 }}
         keyboardShouldPersistTaps="handled"
         renderSectionHeader={({ section }) => (
           <SectionTitle>{section.title}</SectionTitle>
@@ -217,7 +218,7 @@ function CategoriesScreenInner() {
         )}
       />
 
-      <Modal visible={editing !== null} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
+      <Overlay visible={editing !== null} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
         <View style={styles.backdrop}>
           <View style={styles.modal}>
             <Text style={styles.modalTitle}>Rename category</Text>
@@ -243,7 +244,7 @@ function CategoriesScreenInner() {
             </View>
           </View>
         </View>
-      </Modal>
+      </Overlay>
       </>}
     </KeyboardAvoidingView>
   );
@@ -293,10 +294,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   modalActions: { gap: 8, marginTop: 16 },
 });
 
-export default function CategoriesScreen() {
+function CategoriesScreen() {
   return (
     <RoleGuard>
       <CategoriesScreenInner />
     </RoleGuard>
   );
 }
+
+export default withScreen(CategoriesScreen, { bottom:true, keyboard:true });

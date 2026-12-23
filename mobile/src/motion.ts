@@ -1,7 +1,7 @@
 // Shared motion timing. Pure (no React Native imports) so it can be unit-tested with node:test.
 
-/** Every animation in the app uses one of these durations (150–350 ms). */
-export const MOTION = { fast: 150, base: 250, slow: 350 } as const;
+/** Every animation in the app uses one of these durations (180–350 ms). */
+export const MOTION = { fast: 180, base: 250, slow: 350 } as const;
 
 /** Cubic-bezier control points shared by all animations. */
 export const EASING = {
@@ -10,7 +10,7 @@ export const EASING = {
   exit: [0.4, 0, 1, 1],
 } as const;
 
-/** Keeps a requested duration inside the 150–350 ms range; reduce-motion turns animation off (0 ms). */
+/** Keeps a requested duration inside the 180–350 ms range; reduce-motion turns animation off (0 ms). */
 export function motionDuration(ms: number, reduceMotion: boolean): number {
   if (reduceMotion) return 0;
   return Math.min(MOTION.slow, Math.max(MOTION.fast, ms));
@@ -27,3 +27,5 @@ export const SPRING = {
 export function animationsEnabled(osReduceMotion: boolean, appReduceAnimations: boolean): boolean {
   return !osReduceMotion && !appReduceAnimations;
 }
+
+export const DURATION = { screen: MOTION.base, quick:MOTION.fast, enter:MOTION.slow, pulse:450, countUp: 400, splash: 450, stagger: 40 } as const;

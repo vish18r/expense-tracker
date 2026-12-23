@@ -20,16 +20,16 @@ function shortMoney(n: number): string {
 
 function Bar({ value, max, color, index, reduce }: { value: number; max: number; color: string; index: number; reduce: boolean | undefined }) {
   const styles = useStyles(makeStyles);
+const target = max > 0 ? Math.max((value / max) * CHART_HEIGHT, value > 0 ? 3 : 0) : 0;
   const h = useSharedValue(0);
   useEffect(() => {
-    const target = max > 0 ? Math.max((value / max) * CHART_HEIGHT, value > 0 ? 3 : 0) : 0;
     h.value = reduce ? target : withDelay(index * 40, withSpring(target, SPRING.gentle));
   }, [value, max, index, reduce, h]);
-  const style = useAnimatedStyle(() => ({ height: h.value }));
+  const style = useAnimatedStyle(() => ({ transform: [{ scaleY: target ? Math.max(0,h.value/target) : 0 }] }));
   return (
     <View style={styles.barSlot}>
       <Text style={styles.barValue} numberOfLines={1}>{value > 0 ? shortMoney(value) : ''}</Text>
-      <Animated.View style={[styles.bar, { backgroundColor: color }, style]} />
+      <Animated.View style={[styles.bar, { height:target,transformOrigin:'bottom',backgroundColor: color }, style]} />
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import {useInbox,fetchNotifications,changeNotices} from '../api/notifications';
 import {useEffect,useState,useRef} from 'react';
 import {Alert,Text,View} from 'react-native';
 import {Circle,Svg} from 'react-native-svg';
@@ -125,19 +126,18 @@ export function BakiPanel({target,revision,changed}:{target?:string;revision:num
  </>
 }
 
-type Notice={id:string;body:string;createdAt:string};
-export function BakiNotices({close}:{close:()=>void}){
- const [page,setPage]=useState(0),[items,set]=useState<Notice[]>(),[error,fail]=useState(false);
- useEffect(()=>{
-  let live=true;
-  request<{items:Notice[]}>('notifications?filter=payments&page='+page+'&size=30').then(r=>{if(live)set(r.items)})
-   .catch(()=>{if(live)fail(true)});
-  return ()=>{live=false};
- },[page]);
+export function BakiNotices({close,showLedger}:{close:()=>void;showLedger:()=>void}){
+ const {rows}=useInbox();
+ const items=rows.filter(n=>n.type==='PAYMENT');
+ const [loading,setLoading]=useState(true),[error,fail]=useState(false);
+ useEffect(()=>{void fetchNotifications('payments').catch(()=>fail(true)).finally(()=>setLoading(false))},[]);
  return <Sheet close={close}><Label big>Notifications</Label>
-  {error?<Label>Connect to see notifications.</Label>:!items?<Label>Loading…</Label>:!items.length?<Label>No notifications yet</Label>:
-    items.map(n=><Card key={n.id}><Label>{n.body}</Label><Label>{when(n.createdAt)}</Label></Card>)}
-  {page>0&&<Link text="Newer" press={()=>setPage(page-1)}/>}
-  {items?.length===30&&<Link text="Older" press={()=>setPage(page+1)}/>}
+  {error&&<Label>Showing saved notifications.</Label>}
+  {loading&&!items.length?<Label>Loading…</Label>:!items.length?<Label>No notifications yet</Label>:<>
+    <Link text="Mark all as read" press={()=>changeNotices('read',items)}/>
+    {items.map(n=><Card key={n.id}>
+      <Link text={(n.isRead?'':'Unread · ')+n.body} press={()=>{changeNotices('read',[n]);showLedger()}}/>
+      <Label>{when(n.createdAt)}</Label><Link text="Dismiss" press={()=>changeNotices('dismiss',[n])}/>
+    </Card>)}</>}
  </Sheet>
 }

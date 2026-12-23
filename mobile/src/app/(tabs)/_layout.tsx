@@ -7,14 +7,16 @@ import PermissionsHost from '../../components/PermissionsHost';
 import MustChangeGate from '../../components/admin/MustChangeGate';
 import { startSyncTriggers } from '../../syncTriggers';
 
+import {useAnimationsOn} from '../../ui/useMotionOn';
 export default function TabsLayout() {
+  const motion=useAnimationsOn();
   useEffect(() => startSyncTriggers(), []);
 
   return (
     <View style={{ flex: 1 }}>
       <Tabs
         tabBar={(props) => <TabBar {...props} />}
-        screenOptions={{ headerShown: false, animation: 'fade', transitionSpec: undefined }}
+        screenOptions={{ headerShown: false, animation: motion?'fade':'none', transitionSpec: undefined }}
       >
         <Tabs.Screen name="home" />
         <Tabs.Screen name="dashboard" />

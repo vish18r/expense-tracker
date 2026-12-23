@@ -60,6 +60,30 @@ public class MailService {
 
     }
 
+    public boolean hasBrevoKey() {
+        return mailConfigured;
+    }
+
+    public void sendTransactional(String toEmail, String subject, String plainText, String html) {
+        if (!mailConfigured || fromAddress.isBlank()) throw new IllegalStateException("Email is not configured");
+        Map<String, Object> body = Map.of(
+                "sender", Map.of("email", fromAddress, "name", "Expense Tracker"),
+                "to", List.of(Map.of("email", toEmail)),
+                "subject", subject,
+                "htmlContent", html,
+                "textContent", plainText
+        );
+
+        restClient.post()
+                    .uri(BREVO_SEND_URL)
+                    .header("api-key", apiKey)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .body(body)
+                    .retrieve()
+                    .toBodilessEntity();
+    }
+
     public void sendOtp(String toEmail, String otpCode) {
         if (!mailConfigured) {
             log.warn("BREVO_API_KEY is not configured; email sending is disabled. No code was delivered.");
@@ -70,23 +94,8 @@ public class MailService {
         String plainText = "Your code is " + otpCode + ". " + detail;
         String html = com.expensetracker.MailLayout.render(logo,SUBJECT,"Your verification code",otpCode,detail,"","");
 
-        Map<String, Object> body = Map.of(
-                "sender", Map.of("email", fromAddress, "name", "Expense Tracker"),
-                "to", List.of(Map.of("email", toEmail)),
-                "subject", SUBJECT,
-                "htmlContent", html,
-                "textContent", plainText
-        );
-
         try {
-            restClient.post()
-                    .uri(BREVO_SEND_URL)
-                    .header("api-key", apiKey)
-                    .header("Content-Type", "application/json")
-                    .header("Accept", "application/json")
-                    .body(body)
-                    .retrieve()
-                    .toBodilessEntity();
+            sendTransactional(toEmail, SUBJECT, plainText, html);
         } catch (RestClientException e) {
             log.error("Failed to send OTP email to a recipient: {}", e.getClass().getSimpleName());
             throw new MailDeliveryException(FRIENDLY_SEND_FAILURE_MESSAGE, e);

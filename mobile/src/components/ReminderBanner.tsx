@@ -1,5 +1,6 @@
+import FadeSlideIn from './FadeSlideIn';
 import { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useStyles, useTheme } from '../themeMode';
 import { fonts, type Palette } from '../theme';
@@ -12,14 +13,8 @@ type Props = {
 export default function ReminderBanner({ onAddNow, onDismiss }: Props) {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
-  const opacity = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.timing(opacity, { toValue: 1, duration: 220, useNativeDriver: true }).start();
-  }, [opacity]);
-
   return (
-    <Animated.View style={[styles.banner, { opacity }]}>
+    <FadeSlideIn style={styles.banner}>
       <View style={styles.head}>
         <View style={styles.iconWrap}>
           <Ionicons name="time-outline" size={20} color={colors.primary} />
@@ -42,7 +37,7 @@ export default function ReminderBanner({ onAddNow, onDismiss }: Props) {
           <Text style={styles.laterText}>Later</Text>
         </Pressable>
       </View>
-    </Animated.View>
+    </FadeSlideIn>
   );
 }
 

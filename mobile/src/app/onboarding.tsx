@@ -1,9 +1,11 @@
+import {useAnimationsOn} from '../ui/useMotionOn';
+import { withScreen } from '../ui/Screen';
 import { useRef, useState } from 'react';
 import { FlatList, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle,  useSharedValue, withTiming } from 'react-native-reanimated';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
 import { fonts } from '../theme';
@@ -26,7 +28,7 @@ const SLIDES: Slide[] = [
 function Dot({ index, scrollX, width }: { index: number; scrollX: { value: number }; width: number }) {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   const style = useAnimatedStyle(() => {
     const active = Math.abs(scrollX.value / width - index) < 0.5;
     return {
@@ -37,7 +39,7 @@ function Dot({ index, scrollX, width }: { index: number; scrollX: { value: numbe
   return <Animated.View style={[styles.dot, style]} />;
 }
 
-export default function OnboardingScreen() {
+function OnboardingScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const { width } = useWindowDimensions();
@@ -133,7 +135,7 @@ export default function OnboardingScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  deletedBanner: { marginHorizontal: 16, marginTop: 8, minHeight: 44, borderRadius: 16, backgroundColor: colors.incomePale, paddingHorizontal: 16, justifyContent: 'center' },
+  deletedBanner: { marginHorizontal: 20, marginTop: 8, minHeight: 44, borderRadius: 16, backgroundColor: colors.incomePale, paddingHorizontal: 20, justifyContent: 'center' },
   deletedBannerText: { color: colors.textPrimary, fontSize: 14, fontFamily: fonts.semiBold },
   screen: { flex: 1, backgroundColor: colors.background },
   skip: { position: 'absolute', top: 48, right: 12, zIndex: 2, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
@@ -156,5 +158,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   text: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginTop: 12, lineHeight: 22 },
   dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginVertical: 24 },
   dot: { height: 8, borderRadius: 4 },
-  actions: { paddingHorizontal: 24, paddingBottom: 16, gap: 8 },
+  actions: { paddingHorizontal: 20, paddingBottom: 16, gap: 8 },
 });
+
+export default withScreen(OnboardingScreen);

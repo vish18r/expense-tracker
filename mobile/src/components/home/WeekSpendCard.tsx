@@ -1,6 +1,8 @@
+import {DURATION as timings} from '../../motion';
+import {useAnimationsOn} from '../../ui/useMotionOn';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { formatMoney } from '../../format';
 import { useStyles, useTheme } from '../../themeMode';
 import type { Palette } from '../../theme';
@@ -10,18 +12,18 @@ type Props = { days: { label: string; total: number }[]; lastWeekTotal: number }
 const MAX_H = 64;
 
 function Bar({ value, max, index, highlight }: { value: number; max: number; index: number; highlight: boolean }) {
-  const reduce = useReducedMotion();
+  const reduce = !useAnimationsOn();
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const h = useSharedValue(0);
   const target = max > 0 ? Math.max(4, (value / max) * MAX_H) : 4;
   useEffect(() => {
-    h.value = reduce ? target : withDelay(index * 60, withTiming(target, { duration: 500 }));
+    h.value = reduce ? target : withDelay(index * 60, withTiming(target, { duration: timings.pulse }));
   }, [target, index, reduce, h]);
-  const style = useAnimatedStyle(() => ({ height: h.value }));
+  const style = useAnimatedStyle(() => ({ transform: [{ scaleY: target ? Math.max(0,h.value/target) : 0 }] }));
   return (
     <Animated.View
-      style={[styles.bar, { backgroundColor: highlight ? colors.primary : colors.primaryLight, opacity: highlight ? 1 : 0.45 }, style]}
+      style={[styles.bar, { height:target,transformOrigin:'bottom',backgroundColor: highlight ? colors.primary : colors.primaryLight, opacity: highlight ? 1 : 0.45 }, style]}
     />
   );
 }
