@@ -1,5 +1,6 @@
+import { AppText as Text } from '../ui/AppText';
 import { useEffect, useState } from 'react';
-import { Text, TextProps } from 'react-native';
+import { TextProps } from 'react-native';
 import { cancelAnimation, runOnJS, useAnimatedReaction, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useAnimationsOn } from './useMotionOn';
 import { DURATION } from './motion';

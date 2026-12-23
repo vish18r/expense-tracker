@@ -1,6 +1,8 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
 import { ScreenHeader, HeaderTitle } from '../../ui/Screen';
 import { ReactNode, useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -81,13 +83,13 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingBottom: 8, gap: 12 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  title: { flex: 1, fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   rightSlot: { minWidth: 44, alignItems: 'flex-end' },
   body: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
-  muted: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 15 },
+  muted: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.body },
   error: { marginHorizontal: 20, marginVertical: 8, padding: 16, borderRadius: 20, backgroundColor: colors.expensePale, gap: 8 },
-  errorText: { fontFamily: fonts.regular, color: colors.expense, fontSize: 15 },
+  errorText: { fontWeight: fonts.regular, color: colors.expense, fontSize: typeScale.body },
   errorBtn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 20, borderRadius: 16, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  errorBtnText: { fontFamily: fonts.semiBold, color: colors.primaryDark, fontSize: 15 },
+  errorBtnText: { fontWeight: fonts.semiBold, color: colors.primaryDark, fontSize: typeScale.body },
 });

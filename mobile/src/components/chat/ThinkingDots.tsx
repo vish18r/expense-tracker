@@ -1,7 +1,9 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
 import {DURATION as timings} from '../../motion';
 import {cancelAnimation} from 'react-native-reanimated';
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useAnimationsOn } from '../../ui/useMotionOn';
 import { useStyles } from '../../themeMode';
@@ -41,6 +43,6 @@ export default function ThinkingDots() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 8, marginVertical: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
-  text: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 12 },
+  text: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
 });

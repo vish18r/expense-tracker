@@ -1,3 +1,4 @@
+import { AppText as Text } from '../ui/AppText';
 import {useEffect,useState} from 'react';
 import {router,useLocalSearchParams} from 'expo-router';
 import {request} from '../shop';
@@ -7,7 +8,7 @@ import {Page,Card,Label,Link,Bars} from './ShopUI';
 import Skeleton from '../ui/Skeleton';
 import FadeSlideIn from './FadeSlideIn';
 import {useTheme} from '../themeMode';
-import {Text} from 'react-native';
+
 
 export type Profile={id:string;first_name:string;last_name:string;shop_name:string;role:string;enabled:boolean;must_change_password:boolean;last_login_at:string};
 type Series={label:string;total:number}[];

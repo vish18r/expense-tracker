@@ -1,7 +1,9 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -131,8 +133,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   list: { padding: 16, paddingBottom: 24 },
   // Notice card: primary tint, 20 px radius.
   permBox: { backgroundColor: colors.primaryPale, borderRadius: 20, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.primaryStrongTint },
-  permTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.primaryPressed, marginBottom: 4 },
-  headerText: { fontFamily: fonts.regular, fontSize: 13, color: colors.textSecondary, marginBottom: 16, lineHeight: 20 },
+  permTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.primaryPressed, marginBottom: 4 },
+  headerText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginBottom: 16, lineHeight: 20 },
   // One grouped card per captured payment.
   row: {
     backgroundColor: colors.card,
@@ -146,13 +148,13 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   rowActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8 },
-  rowTitle: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary },
-  rowMeta: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  rowAmount: { fontFamily: fonts.semiBold, fontSize: 15, fontVariant: ['tabular-nums'] },
+  rowTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
+  rowMeta: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 2 },
+  rowAmount: { fontWeight: fonts.semiBold, fontSize: typeScale.body, fontVariant: ['tabular-nums'] },
   solidBtn: { minHeight: 44, minWidth: 72, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
-  solidBtnText: { fontFamily: fonts.semiBold, color: colors.onPrimary, fontSize: 13 },
+  solidBtnText: { fontWeight: fonts.semiBold, color: colors.onPrimary, fontSize: typeScale.caption },
   ghostBtn: { minHeight: 44, minWidth: 72, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
-  dismissText: { fontFamily: fonts.medium, color: colors.expense, fontSize: 13 },
+  dismissText: { fontWeight: fonts.medium, color: colors.expense, fontSize: typeScale.caption },
   ctaSpacing: { marginTop: 16 },
 });
 

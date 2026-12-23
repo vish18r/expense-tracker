@@ -1,6 +1,8 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
 import {useAnimationsOn} from '../../ui/useMotionOn';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle,  useSharedValue, withTiming } from 'react-native-reanimated';
 import { useStyles } from '../../themeMode';
 import { fonts, type Palette } from '../../theme';
@@ -50,6 +52,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   track: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 24, borderWidth: 1, borderColor: colors.cardBorder, padding: 4 },
   pill: { position: 'absolute', top: 4, left: 4, bottom: 4, borderRadius: 20, backgroundColor: colors.primary },
   option: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  text: { fontFamily: fonts.medium, fontSize: 15, color: colors.textSecondary },
-  textActive: { fontFamily: fonts.semiBold, color: colors.onPrimary },
+  text: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textSecondary },
+  textActive: { fontWeight: fonts.semiBold, color: colors.onPrimary },
 });

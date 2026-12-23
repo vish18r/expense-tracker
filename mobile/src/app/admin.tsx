@@ -1,7 +1,9 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import {matcher} from '../search';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import AdminScreen from '../components/admin/AdminScreen';
@@ -80,8 +82,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingHorizontal: 20, paddingVertical: 12 },
   rowDivider: { borderTopWidth: 1, borderTopColor: colors.border },
   icon: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
-  rowTitle: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary },
-  rowSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  rowTitle: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary },
+  rowSub: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 2 },
 });
 
 export default withScreen(AdminHub, { bottom:true });

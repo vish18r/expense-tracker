@@ -1,8 +1,10 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import Animated from 'react-native-reanimated';
 import { useShake } from '../ui/useMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
@@ -18,7 +20,6 @@ import { getGoogleIdToken } from '../googleSignIn';
 import { nextRouteAfterLogin } from '../afterLogin';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
-import { useFontFamily } from '../theme/FontContext';
 
 function LoginScreen() {
   const colors = useTheme();
@@ -31,8 +32,8 @@ function LoginScreen() {
   const [hasSavedSession, setHasSavedSession] = useState(false);
   const [bioHint, setBioHint] = useState<string | null>(null);
 
-  const titleFont = useFontFamily('Poppins_700Bold');
-  const regularFont = useFontFamily('Poppins_400Regular');
+  const titleFont = '700' as const;
+  const regularFont = '400' as const;
 
   const shake = useShake(error);
 
@@ -119,8 +120,8 @@ function LoginScreen() {
 
           <Animated.View style={[styles.column, shake]}>
             <FadeSlideIn>
-              <Text style={[styles.title, { fontFamily: titleFont }]}>Welcome back 👋</Text>
-              <Text style={[styles.subtitle, { fontFamily: regularFont }]}>
+              <Text style={[styles.title, { fontWeight: titleFont }]}>Welcome back 👋</Text>
+              <Text style={[styles.subtitle, { fontWeight: regularFont }]}>
                 Sign in to continue managing your money.
               </Text>
             </FadeSlideIn>
@@ -149,7 +150,7 @@ function LoginScreen() {
               />
 
               <View style={styles.forgotRow}>
-                <Text style={[styles.forgotText, { fontFamily: regularFont }]} onPress={() => router.push('/forgot')}>
+                <Text style={[styles.forgotText, { fontWeight: regularFont }]} onPress={() => router.push('/forgot')}>
                   Forgot Password?
                 </Text>
               </View>
@@ -169,11 +170,11 @@ function LoginScreen() {
                   </PressableScale>
                 </Animated.View>
               </View>
-              {bioHint ? <Text style={[styles.hintBio, { fontFamily: regularFont }]}>{bioHint}</Text> : null}
+              {bioHint ? <Text style={[styles.hintBio, { fontWeight: regularFont }]}>{bioHint}</Text> : null}
 
               <View style={styles.dividerRow}>
                 <View style={styles.dividerLine} />
-                <Text style={[styles.dividerText, { fontFamily: regularFont }]}>or continue with</Text>
+                <Text style={[styles.dividerText, { fontWeight: regularFont }]}>or continue with</Text>
                 <View style={styles.dividerLine} />
               </View>
               <PressableScale
@@ -183,13 +184,13 @@ function LoginScreen() {
                 style={styles.googleBtn}
               >
                 <Ionicons name="logo-google" size={20} color={colors.textPrimary} />
-                <Text style={[styles.googleText, { fontFamily: regularFont }]}>Continue with Google</Text>
+                <Text style={[styles.googleText, { fontWeight: regularFont }]}>Continue with Google</Text>
               </PressableScale>
 
-              {error ? <Text style={[styles.errorText, { fontFamily: regularFont }]}>{error}</Text> : null}
+              {error ? <Text style={[styles.errorText, { fontWeight: regularFont }]}>{error}</Text> : null}
 
               <View style={styles.footer}>
-                <Text style={[styles.footerText, { fontFamily: regularFont }]}>
+                <Text style={[styles.footerText, { fontWeight: regularFont }]}>
                   Don&apos;t have an account?{' '}
                   <Text style={styles.signupLink} onPress={() => router.replace('/signup')}>
                     Sign up
@@ -210,7 +211,7 @@ function LoginScreen() {
                     autoCorrect={false}
                   />
                 </View>
-                <Text style={[styles.hint, { fontFamily: regularFont }]}>
+                <Text style={[styles.hint, { fontWeight: regularFont }]}>
                   Use http://10.0.2.2:8080 for the Android emulator, or your computer's local IP (e.g.
                   http://192.168.1.23:8080) for a real phone on the same WiFi.
                 </Text>
@@ -231,24 +232,24 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   column: { width: '100%', maxWidth: 420, paddingHorizontal: 20, paddingTop: 32 },
   signInRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   signInFlex: { flex: 1 },
-  bioBtn: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
+  bioBtn: { width: 52, minHeight: 52, borderRadius: 16, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   bioBtnDim: { opacity: 0.55 },
-  hintBio: { fontSize: 12, color: colors.textSecondary, marginTop: 8 },
+  hintBio: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 8 },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 24 },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
-  dividerText: { fontSize: 12, color: colors.textSecondary },
-  googleBtn: { marginTop: 16, height: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  googleText: { fontSize: 15, color: colors.textPrimary },
-  title: { fontSize: 24, color: colors.textPrimary, marginBottom: 4 },
-  subtitle: { fontSize: 15, color: colors.textSecondary, marginBottom: 32, lineHeight: 22 },
+  dividerText: { fontSize: typeScale.caption, color: colors.textSecondary },
+  googleBtn: { marginTop: 16, minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  googleText: { fontSize: typeScale.body, color: colors.textPrimary },
+  title: { fontSize: typeScale.title, color: colors.textPrimary, marginBottom: 4 },
+  subtitle: { fontSize: typeScale.body, color: colors.textSecondary, marginBottom: 32, lineHeight: 22 },
   fieldSpacer: { marginBottom: 0 },
-  input: { height: 52, borderRadius: 16, paddingHorizontal: 20, fontSize: 16 },
+  input: { minHeight: 52, borderRadius: 16, paddingHorizontal: 20, fontSize: typeScale.body },
   forgotRow: { alignItems: 'flex-end', marginTop: -8, marginBottom: 24 },
-  forgotText: { fontSize: 14, color: colors.primary },
-  errorText: { fontSize: 13, color: colors.expense, textAlign: 'center', marginTop: 12 },
+  forgotText: { fontSize: typeScale.body, color: colors.primary },
+  errorText: { fontSize: typeScale.caption, color: colors.expense, textAlign: 'center', marginTop: 12 },
   footer: { marginTop: 32, alignItems: 'center' },
-  hint: { fontSize: 12, color: colors.textSecondary, marginTop: -6 },
-  footerText: { fontSize: 14, color: colors.textSecondary },
+  hint: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: -6 },
+  footerText: { fontSize: typeScale.body, color: colors.textSecondary },
   signupLink: { color: colors.primary, textDecorationLine: 'underline' },
   devServerBlock: { marginTop: 24 },
 });

@@ -1,5 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
-import { useFontFamily } from '../theme/FontContext';
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
+import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
 
@@ -20,7 +21,7 @@ type Props = {
 export default function Button({ label, onPress, disabled, loading, variant = 'solid', accessibilityLabel, style }: Props) {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
-  const semiBoldFont = useFontFamily('Poppins_600SemiBold');
+  const semiBoldFont = '600' as const;
   const off = disabled || loading;
   const textColor = variant === 'solid' ? colors.onPrimary : colors.primaryButton;
 
@@ -44,19 +45,19 @@ export default function Button({ label, onPress, disabled, loading, variant = 's
       {loading ? (
         <ActivityIndicator color={textColor} />
       ) : (
-        <Text style={[styles.text, { fontFamily: semiBoldFont, color: off && variant !== 'solid' ? colors.disabled : textColor }]}>{label}</Text>
+        <Text style={[styles.text, { fontWeight: semiBoldFont, color: off && variant !== 'solid' ? colors.disabled : textColor }]}>{label}</Text>
       )}
     </Pressable>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  base: { height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', width: '100%' },
+  base: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', width: '100%' },
   solid: { backgroundColor: colors.primaryButton },
   solidOff: { backgroundColor: colors.disabled },
   solidPressed: { backgroundColor: colors.primaryDark },
   outline: { backgroundColor: colors.background, borderWidth: 1.5, borderColor: colors.primaryButton },
   ghost: { backgroundColor: 'transparent' },
   pressedFaint: { opacity: 0.7 },
-  text: { fontSize: 16 },
+  text: { fontSize: typeScale.body },
 });

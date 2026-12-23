@@ -1,3 +1,5 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import {incomeRows} from '../incomeStore';
 import {incomeQuestion,incomeStats} from '../incomeStats';
@@ -12,7 +14,7 @@ import { listCollectionBetween } from '../db';
 import { formatMoney } from '../format';
 import { AI_NAME } from '../brand';
 import { ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import Chip from '../ui/Chip';
 import { router,useLocalSearchParams,useFocusEffect } from 'expo-router';
 import {fetchNotifications,changeNotices,useInbox} from '../api/notifications';
@@ -251,15 +253,15 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
-  title: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  title: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   list: { paddingHorizontal: 20, paddingBottom: 16 },
   divider: { alignItems: 'center', marginVertical: 16 },
-  dividerTitle: { fontFamily: fonts.semiBold, fontSize: 12, letterSpacing: 1.2, color: colors.textSecondary },
-  dividerSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 4 },
+  dividerTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, letterSpacing: 1.2, color: colors.textSecondary },
+  dividerSub: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 4 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, paddingBottom: 8 },
   inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 8, backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.cardBorder },
   plusBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
-  input: { flex: 1, minHeight: 48, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 20, fontFamily: fonts.regular, color: colors.textPrimary, fontSize: 15 },
+  input: { flex: 1, minHeight: 48, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 20, fontWeight: fonts.regular, color: colors.textPrimary, fontSize: typeScale.body },
   sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
 });
 

@@ -1,7 +1,9 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
-import {ScrollView} from 'react-native';
+import { ScrollView } from 'react-native';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Button from '../components/Button';
 import AuthHeaderBand from '../components/AuthHeaderBand';
@@ -9,7 +11,6 @@ import { verifyEmail } from '../api/client';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
 import { fonts } from '../theme';
-import { useFontFamily } from '../theme/FontContext';
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
@@ -26,8 +27,8 @@ function VerifyScreen() {
   const inputsRef = useRef<Array<ComponentRef<typeof TextInput> | null>>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const titleFont = useFontFamily('Poppins_600SemiBold');
-  const regularFont = useFontFamily('Poppins_400Regular');
+  const titleFont = '600' as const;
+  const regularFont = '400' as const;
 
   useEffect(() => {
     startCountdown();
@@ -94,8 +95,8 @@ function VerifyScreen() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:24}}>
       <AuthHeaderBand />
       <View style={styles.body}>
-      <Text style={[styles.title, { fontFamily: titleFont }]}>Verify Email</Text>
-      <Text style={[styles.subtitle, { fontFamily: regularFont }]}>
+      <Text style={[styles.title, { fontWeight: titleFont }]}>Verify Email</Text>
+      <Text style={[styles.subtitle, { fontWeight: regularFont }]}>
         Enter the 6-digit code sent to {email}
       </Text>
 
@@ -120,7 +121,7 @@ function VerifyScreen() {
 
       <View style={styles.resendRow}>
         {secondsLeft > 0 ? (
-          <Text style={[styles.resendText, { fontFamily: regularFont }]}>
+          <Text style={[styles.resendText, { fontWeight: regularFont }]}>
             Resend code in {secondsLeft}s
           </Text>
         ) : (
@@ -138,23 +139,23 @@ function VerifyScreen() {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   body: { paddingHorizontal: 20, paddingTop: 32 },
-  title: { fontSize: 24, color: colors.textPrimary, textAlign: 'center', marginBottom: 8 },
-  subtitle: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginBottom: 32, lineHeight: 22 },
+  title: { fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center', marginBottom: 8 },
+  subtitle: { fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginBottom: 32, lineHeight: 22 },
   codeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 32 },
   codeBox: {
     width: 44,
-    height: 52,
+    minHeight: 52,
     borderWidth: 1,
     borderColor: colors.cardBorder,
     borderRadius: 16,
     textAlign: 'center',
-    fontSize: 20,
+    fontSize: typeScale.heading,
     color: colors.textPrimary,
     backgroundColor: colors.inputBackground,
   },
   resendRow: { alignItems: 'center', marginTop: 16 },
-  resendText: { fontSize: 14, color: colors.textSecondary },
-  resendLink: { fontSize: 14, color: colors.primary, fontFamily: fonts.semiBold, textDecorationLine: 'underline' },
+  resendText: { fontSize: typeScale.body, color: colors.textSecondary },
+  resendLink: { fontSize: typeScale.body, color: colors.primary, fontWeight: fonts.semiBold, textDecorationLine: 'underline' },
 });
 
 export default withScreen(VerifyScreen, { top:true, bottom:true });

@@ -1,9 +1,11 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import {Redirect} from 'expo-router';
 import { withScreen } from '../ui/Screen';
 // Hidden design preview (Settings → About, tap the version 7 times). Shows both palettes in light and dark.
 // It reads colours from explicit palette objects, so it looks the same whichever palette is active.
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { designPalettes, fonts, type Palette } from '../theme';
 
 type Panel = { title: string; palette: Palette };
@@ -118,42 +120,42 @@ function Row({ s, name, note, amount, color }: { s: ReturnType<typeof makeStyles
 function makeStyles(p: Palette) {
   return StyleSheet.create({
     frame: { backgroundColor: p.background, borderRadius: 20, padding: 16, gap: 14 },
-    frameTitle: { fontFamily: fonts.semiBold, fontSize: 12, color: p.textSecondary, letterSpacing: 0.4 },
+    frameTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: p.textSecondary, letterSpacing: 0.4 },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    greeting: { fontFamily: fonts.regular, fontSize: 12, color: p.textSecondary },
-    name: { fontFamily: fonts.bold, fontSize: 24, color: p.textPrimary },
+    greeting: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: p.textSecondary },
+    name: { fontWeight: fonts.bold, fontSize: typeScale.title, color: p.textPrimary },
     avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: p.primaryPale, alignItems: 'center', justifyContent: 'center' },
-    avatarText: { fontFamily: fonts.semiBold, color: p.primary },
+    avatarText: { fontWeight: fonts.semiBold, color: p.primary },
     hero: { backgroundColor: p.ink, borderRadius: 20, padding: 18, gap: 6 },
-    heroLabel: { fontFamily: fonts.regular, fontSize: 12, color: p.onInkMuted },
-    heroAmount: { fontFamily: fonts.bold, fontSize: 34, color: p.onInk, fontVariant: ['tabular-nums'] },
+    heroLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: p.onInkMuted },
+    heroAmount: { fontWeight: fonts.bold, fontSize: typeScale.display, color: p.onInk, fontVariant: ['tabular-nums'] },
     heroRow: { flexDirection: 'row', gap: 32, marginTop: 6 },
-    heroSmall: { fontFamily: fonts.semiBold, fontSize: 15, fontVariant: ['tabular-nums'] },
+    heroSmall: { fontWeight: fonts.semiBold, fontSize: typeScale.body, fontVariant: ['tabular-nums'] },
     chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
     chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: p.surface, borderWidth: 1, borderColor: p.border },
     chipOn: { backgroundColor: p.primaryPale, borderColor: p.primaryPale },
-    chipText: { fontFamily: fonts.medium, fontSize: 13, color: p.textSecondary },
-    chipOnText: { fontFamily: fonts.semiBold, fontSize: 13, color: p.primary },
+    chipText: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: p.textSecondary },
+    chipOnText: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: p.primary },
     card: { backgroundColor: p.card, borderRadius: 20, borderWidth: 1, borderColor: p.cardBorder, padding: 14, gap: 12 },
-    cardTitle: { fontFamily: fonts.semiBold, fontSize: 15, color: p.textPrimary },
+    cardTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: p.textPrimary },
     divider: { height: 1, backgroundColor: p.border },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     rowAvatar: { width: 36, height: 36, borderRadius: 12, backgroundColor: p.surface },
-    rowName: { fontFamily: fonts.medium, fontSize: 15, color: p.textPrimary },
-    rowNote: { fontFamily: fonts.regular, fontSize: 12, color: p.textSecondary, marginTop: 2 },
-    rowAmount: { fontFamily: fonts.semiBold, fontSize: 15, fontVariant: ['tabular-nums'] },
+    rowName: { fontWeight: fonts.medium, fontSize: typeScale.body, color: p.textPrimary },
+    rowNote: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: p.textSecondary, marginTop: 2 },
+    rowAmount: { fontWeight: fonts.semiBold, fontSize: typeScale.body, fontVariant: ['tabular-nums'] },
     buttons: { gap: 10 },
-    btnPrimary: { height: 52, borderRadius: 16, backgroundColor: p.primary, alignItems: 'center', justifyContent: 'center' },
-    btnPrimaryText: { fontFamily: fonts.semiBold, fontSize: 15, color: p.onButton },
-    btnOutline: { height: 52, borderRadius: 16, borderWidth: 1.5, borderColor: p.primary, alignItems: 'center', justifyContent: 'center' },
-    btnOutlineText: { fontFamily: fonts.semiBold, fontSize: 15, color: p.primary },
-    btnGhost: { height: 44, alignItems: 'center', justifyContent: 'center' },
-    btnGhostText: { fontFamily: fonts.medium, fontSize: 15, color: p.primary },
+    btnPrimary: { minHeight: 52, borderRadius: 16, backgroundColor: p.primary, alignItems: 'center', justifyContent: 'center' },
+    btnPrimaryText: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: p.onButton },
+    btnOutline: { minHeight: 52, borderRadius: 16, borderWidth: 1.5, borderColor: p.primary, alignItems: 'center', justifyContent: 'center' },
+    btnOutlineText: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: p.primary },
+    btnGhost: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+    btnGhostText: { fontWeight: fonts.medium, fontSize: typeScale.body, color: p.primary },
     bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 120 },
     barWrap: { flex: 1, justifyContent: 'flex-end' },
     bar: { borderRadius: 8 },
     fab: { alignSelf: 'flex-end', width: 56, height: 56, borderRadius: 28, backgroundColor: p.accent, alignItems: 'center', justifyContent: 'center' },
-    fabText: { fontFamily: fonts.bold, fontSize: 28, color: p.onAccent, marginTop: -2 },
+    fabText: { fontWeight: fonts.bold, fontSize: typeScale.title, color: p.onAccent, marginTop: -2 },
   });
 }
 

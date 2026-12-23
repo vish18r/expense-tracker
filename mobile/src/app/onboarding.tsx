@@ -1,7 +1,9 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import {useAnimationsOn} from '../ui/useMotionOn';
 import { withScreen } from '../ui/Screen';
 import { useRef, useState } from 'react';
-import { FlatList, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, NativeScrollEvent, NativeSyntheticEvent, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,7 +11,6 @@ import Animated, { useAnimatedStyle,  useSharedValue, withTiming } from 'react-n
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
 import { fonts } from '../theme';
-import { useFontFamily } from '../theme/FontContext';
 import Button from '../components/Button';
 import { markOnboardingSeen } from '../onboarding';
 import { LogoHorizontal } from '../ui/Logo';
@@ -48,9 +49,9 @@ function OnboardingScreen() {
   const listRef = useRef<FlatList<Slide>>(null);
   const scrollX = useSharedValue(0);
   const [page, setPage] = useState(0);
-  const titleFont = useFontFamily('Poppins_700Bold');
-  const regularFont = useFontFamily('Poppins_400Regular');
-  const semiFont = useFontFamily('Poppins_600SemiBold');
+  const titleFont = '700' as const;
+  const regularFont = '400' as const;
+  const semiFont = '600' as const;
 
   const goTo = async (path: '/login' | '/signup') => {
     await markOnboardingSeen();
@@ -91,7 +92,7 @@ function OnboardingScreen() {
         accessibilityRole="button"
         accessibilityLabel="Skip onboarding"
       >
-        <Text style={[styles.skipText, { fontFamily: semiFont }]}>Skip</Text>
+        <Text style={[styles.skipText, { fontWeight: semiFont }]}>Skip</Text>
       </PressableScale>
 
       <FlatList
@@ -113,8 +114,8 @@ function OnboardingScreen() {
               </View>
             </Stagger>
             <Stagger index={1}>
-              <Text style={[styles.title, { fontFamily: titleFont }]}>{item.title}</Text>
-              <Text style={[styles.text, { fontFamily: regularFont }]}>{item.text}</Text>
+              <Text style={[styles.title, { fontWeight: titleFont }]}>{item.title}</Text>
+              <Text style={[styles.text, { fontWeight: regularFont }]}>{item.text}</Text>
             </Stagger>
           </View>
         )}
@@ -136,10 +137,10 @@ function OnboardingScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   deletedBanner: { marginHorizontal: 20, marginTop: 8, minHeight: 44, borderRadius: 16, backgroundColor: colors.incomePale, paddingHorizontal: 20, justifyContent: 'center' },
-  deletedBannerText: { color: colors.textPrimary, fontSize: 14, fontFamily: fonts.semiBold },
+  deletedBannerText: { color: colors.textPrimary, fontSize: typeScale.body, fontWeight: fonts.semiBold },
   screen: { flex: 1, backgroundColor: colors.background },
   skip: { position: 'absolute', top: 48, right: 12, zIndex: 2, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
-  skipText: { color: colors.textSecondary, fontSize: 14 },
+  skipText: { color: colors.textSecondary, fontSize: typeScale.body },
   slide: { flex: 1, alignItems: 'center', paddingHorizontal: 32, paddingTop: 24 },
   logoSlot: { height: 120, justifyContent: 'center', marginTop: 16 },
   iconCircle: {
@@ -154,8 +155,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     marginTop: 32,
     alignSelf: 'center',
   },
-  title: { fontSize: 24, color: colors.textPrimary, textAlign: 'center', marginTop: 40 },
-  text: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginTop: 12, lineHeight: 22 },
+  title: { fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center', marginTop: 40 },
+  text: { fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginTop: 12, lineHeight: 22 },
   dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginVertical: 24 },
   dot: { height: 8, borderRadius: 4 },
   actions: { paddingHorizontal: 20, paddingBottom: 16, gap: 8 },

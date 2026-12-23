@@ -1,5 +1,7 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { MOTION, SPRING } from '../../motion';
@@ -72,6 +74,6 @@ export default function DonutChart({ slices, size = 180, stroke = 22 }: { slices
 
 const styles = StyleSheet.create({
   centre: { alignItems: 'center', justifyContent: 'center' },
-  caption: { fontFamily: fonts.regular, fontSize: 12 },
-  total: { fontFamily: fonts.bold, fontSize: 18, fontVariant: ['tabular-nums'] },
+  caption: { fontWeight: fonts.regular, fontSize: typeScale.caption },
+  total: { fontWeight: fonts.bold, fontSize: typeScale.heading, fontVariant: ['tabular-nums'] },
 });

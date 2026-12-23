@@ -1,3 +1,5 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text, AppTextInput as TextInput, AnimatedAppText } from '../ui/AppText';
 import Overlay from '../ui/Overlay';
 import {haptic} from '../ui/motion';
 import {prepareManualEntry} from '../collectionEntry';
@@ -7,7 +9,7 @@ import {Gesture,GestureDetector} from 'react-native-gesture-handler';
 import {SPRING} from '../motion';
 import {useAnimationsOn} from '../ui/useMotionOn';
 import {useRef,useEffect, useState} from 'react';
-import {Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View} from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import Button from './Button';
 import {useTheme} from '../themeMode';
@@ -70,12 +72,12 @@ export function IncomeSheet({channels,editing,last,day,close,saved,owner,onEntry
   const lock=useRef(false);
   const client=useRef<ReturnType<typeof prepareManualEntry>|null>(null);
   const input=useRef<React.ElementRef<typeof TextInput>>(null);
-  const field={backgroundColor:c.inputBackground,color:c.textPrimary,borderRadius:16,borderWidth:1,borderColor:c.cardBorder,paddingHorizontal:14,paddingVertical:12,minHeight:52,fontFamily:fonts.regular,fontSize:15};
+  const field={backgroundColor:c.inputBackground,color:c.textPrimary,borderRadius:16,borderWidth:1,borderColor:c.cardBorder,paddingHorizontal:14,paddingVertical:12,minHeight:52,fontWeight:fonts.regular,fontSize: typeScale.body};
   const row={flexDirection:'row' as const,flexWrap:'wrap' as const,gap:8};
   function chip(label:string,press:()=>void,active=false,tint=c.primary,key=label) {
     return <Pressable key={key} onPress={press} accessibilityRole="button" accessibilityState={{selected:active}}
       style={{minHeight:44,paddingHorizontal:14,justifyContent:'center',borderRadius:999,borderWidth:active?2:1,borderColor:tint,backgroundColor:active?c.primaryPale:c.card}}>
-      <Text style={{color:c.textPrimary,fontFamily:active?fonts.semiBold:fonts.regular,fontSize:14}}>{label}</Text></Pressable>;
+      <Text style={{color:c.textPrimary,fontWeight:active?fonts.semiBold:fonts.regular,fontSize: typeScale.body}}>{label}</Text></Pressable>;
   }
   async function save(again:boolean) {
     if(lock.current) return;
@@ -122,15 +124,15 @@ export function IncomeSheet({channels,editing,last,day,close,saved,owner,onEntry
         </GestureDetector>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,paddingBottom:24,gap:12}}>
           <View style={{...row,justifyContent:'space-between'}}>
-            <Text style={{color:c.textPrimary,fontFamily:fonts.semiBold,fontSize:18}}>{manage?'Manage sources':editing?'Edit income':'Add income'}</Text>
-            {!!check&&<Animated.Text key={check} entering={FadeInUp} exiting={FadeOut} style={{color:c.income,fontFamily:fonts.semiBold}}>✓ Saved</Animated.Text>}
+            <Text style={{color:c.textPrimary,fontWeight:fonts.semiBold,fontSize: typeScale.heading}}>{manage?'Manage sources':editing?'Edit income':'Add income'}</Text>
+            {!!check&&<AnimatedAppText key={check} entering={FadeInUp} exiting={FadeOut} style={{color:c.income,fontWeight:fonts.semiBold}}>✓ Saved</AnimatedAppText>}
             {chip(manage?'Back':'Close',()=>manage?setManage(false):close())}
           </View>
           {manage?<><TextInput style={field} placeholder="Source name" placeholderTextColor={c.textSecondary} maxLength={60} value={custom} onChangeText={setCustom}/>
             <View style={row}>{sourceIcons.map(i=>chip(i,()=>setIcon(i),icon===i,color))}</View>
             <View style={row}>{defaults.map(x=>chip(color===x.color?'✓':'   ',()=>setColor(x.color),color===x.color,x.color,x.color))}</View>
           </>:<>
-            <TextInput ref={input} style={{...field,fontFamily:fonts.bold,fontSize:34,fontVariant:['tabular-nums']}} autoFocus placeholder="₹ Amount" placeholderTextColor={c.textSecondary} keyboardType="decimal-pad" value={amount} onChangeText={setAmount}/>
+            <TextInput ref={input} style={{...field,fontWeight:fonts.bold,fontSize: typeScale.display,fontVariant:['tabular-nums']}} autoFocus placeholder="₹ Amount" placeholderTextColor={c.textSecondary} keyboardType="decimal-pad" value={amount} onChangeText={setAmount}/>
             <View style={row}>{[10,20,50,100,200,500].map(n=>chip('₹'+n,()=>{haptic.light();setAmount(String(n));}))}
               {last&&!editing&&chip('Repeat last',()=>{setAmount(String(last.amount));setName(last.payerName);setNote(last.note??'');setSource(last.source==='manual'?'CASH':last.source??'CASH');})}</View>
             <View style={row}>{channels.filter(x=>x.clientId!=='PAYTM').map(x=>chip(x.icon+' '+x.name,()=>setSource(x.clientId),source===x.clientId,x.color,x.clientId))}

@@ -1,5 +1,7 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import React,{type ReactNode,type ComponentType} from 'react';
-import {KeyboardAvoidingView,Platform,StyleSheet,Text,View,useWindowDimensions,type StyleProp,type ViewStyle} from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useTheme} from '../themeMode';
 import {grid,layoutMetrics} from './layout';
@@ -36,9 +38,9 @@ export function ScreenHeader({children,style}: {children:ReactNode;style?:StyleP
 }
 export function HeaderTitle({children}:{children:ReactNode}){
  const c=useTheme();
- return <Text accessibilityRole="header" numberOfLines={2} style={[styles.title,{color:c.textPrimary,fontSize:18*React.useContext(PreviewSize).scale}]}>{children}</Text>;
+ return <Text accessibilityRole="header" numberOfLines={2} style={[styles.title,{color:c.textPrimary,fontSize: typeScale.heading*React.useContext(PreviewSize).scale}]}>{children}</Text>;
 }
 const styles=StyleSheet.create({
  header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:grid.step,paddingHorizontal:grid.gutter},
- title:{flex:1,minWidth:0,textAlign:'center',fontFamily:fonts.semiBold,fontSize:18},
+ title:{flex:1,minWidth:0,textAlign:'center',fontWeight:fonts.semiBold,fontSize: typeScale.heading},
 });

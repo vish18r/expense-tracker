@@ -1,4 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
+import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSyncStatus } from '../useSyncStatus';
 import { formatUpdatedAgo } from '../pullRefresh';
@@ -36,6 +38,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     paddingVertical: 12,
     marginBottom: 16,
   },
-  bannerText: { flex: 1, color: colors.textPrimary, fontSize: 13, fontFamily: fonts.medium },
-  updated: { color: colors.textSecondary, fontSize: 12, fontFamily: fonts.regular, marginBottom: 8, textAlign: 'right' },
+  bannerText: { flex: 1, color: colors.textPrimary, fontSize: typeScale.caption, fontWeight: fonts.medium },
+  updated: { color: colors.textSecondary, fontSize: typeScale.caption, fontWeight: fonts.regular, marginBottom: 8, textAlign: 'right' },
 });

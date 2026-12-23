@@ -1,8 +1,10 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
 import { SPRING } from '../../motion';
 import { useAnimationsOn } from '../../ui/useMotionOn';
 import {Highlight} from '../SearchBar';
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import CategoryGlyph from '../../ui/CategoryGlyph';
 import { categoryStyle } from '../../categoryStyle';
@@ -54,9 +56,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   iconWrap: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 16 },
   body: { flex: 1 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  name: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary, flexShrink: 1, marginRight: 8 },
-  amount: { color: colors.textPrimary, fontSize: 15 },
+  name: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary, flexShrink: 1, marginRight: 8 },
+  amount: { fontVariant:['tabular-nums'], color: colors.textPrimary, fontSize: typeScale.body },
   track: { height: 8, borderRadius: 4, backgroundColor: colors.primaryPale, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  percent: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, textAlign: 'right', marginTop: 4 },
+  percent: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, textAlign: 'right', marginTop: 4 },
 });

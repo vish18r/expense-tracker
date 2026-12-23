@@ -1,4 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import PressableScale from '../../ui/PressableScale';
 import { formatMoney } from '../../format';
@@ -33,9 +35,9 @@ export default function BudgetCard({ budget }: { budget: BudgetStatus }) {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   card: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 16, marginTop: 14 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
-  pct: { fontSize: 14, fontWeight: '800' },
+  title: { fontSize: typeScale.body, fontWeight: '700', color: colors.textPrimary },
+  pct: { fontSize: typeScale.body, fontWeight: '800' },
   track: { height: 8, borderRadius: 4, backgroundColor: colors.trackBg, marginTop: 10, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4 },
-  sub: { fontSize: 12, color: colors.textSecondary, marginTop: 8 },
+  sub: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 8 },
 });

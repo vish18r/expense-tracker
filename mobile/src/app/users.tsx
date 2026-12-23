@@ -1,6 +1,6 @@
 import { withScreen } from '../ui/Screen';
 import {useCallback,useEffect,useState,useRef} from 'react';
-import {Alert,View} from 'react-native';
+import { Alert, View } from 'react-native';
 import {router} from 'expo-router';
 import {useTheme} from '../themeMode';
 import {dashboardRoute} from '../viewRoutes';

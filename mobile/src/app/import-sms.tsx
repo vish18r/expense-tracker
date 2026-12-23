@@ -1,10 +1,12 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import {indexMessages} from '../db';
 import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
 import RoleGuard from '../components/RoleGuard';
 import Button from '../components/Button';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { filterAlreadyImportedSmsIds, listImportedRefIds, markSmsImported, saveTransaction } from '../db';
@@ -174,9 +176,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   // Intro card with the two scan actions.
   intro: { margin: 16, padding: 16, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
-  introText: { fontFamily: fonts.regular, fontSize: 14, color: colors.textSecondary, lineHeight: 22 },
+  introText: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textSecondary, lineHeight: 22 },
   list: { padding: 16, paddingBottom: 24 },
-  headerText: { fontFamily: fonts.regular, fontSize: 13, color: colors.textSecondary, marginBottom: 16, lineHeight: 20 },
+  headerText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginBottom: 16, lineHeight: 20 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -191,9 +193,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   rowSelected: { borderColor: colors.primary, backgroundColor: colors.primaryPale },
   check: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.primaryButton, borderColor: colors.primaryButton },
-  rowTitle: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary },
-  rowMeta: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  rowAmount: { fontFamily: fonts.semiBold, fontSize: 15, fontVariant: ['tabular-nums'] },
+  rowTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
+  rowMeta: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 2 },
+  rowAmount: { fontWeight: fonts.semiBold, fontSize: typeScale.body, fontVariant: ['tabular-nums'] },
   ctaSpacing: { marginTop: 16 },
 });
 

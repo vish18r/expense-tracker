@@ -1,8 +1,10 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import {MOTION} from '../motion';
 import Animated,{FadeInLeft} from 'react-native-reanimated';
 import {useAnimationsOn} from '../ui/useMotionOn';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -221,7 +223,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderBottomColor: colors.border,
   },
   drawerLogo: { width: 28, height: 28 },
-  drawerTitle: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary },
+  drawerTitle: { fontSize: typeScale.heading, fontWeight: fonts.semiBold, color: colors.textPrimary },
   drawerItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -231,10 +233,10 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 16,
   },
-  drawerItemText: { fontSize: 15, fontFamily: fonts.medium, color: colors.textPrimary },
+  drawerItemText: { fontSize: typeScale.body, fontWeight: fonts.medium, color: colors.textPrimary },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   logo: { width: 26, height: 26 },
-  titleText: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary },
+  titleText: { fontSize: typeScale.heading, fontWeight: fonts.semiBold, color: colors.textPrimary },
   rightRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginRight: 12 },
   bellWrap: { position: 'relative' },
   badge: {
@@ -249,7 +251,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: colors.white, fontSize: 10, fontFamily: fonts.bold },
+  badgeText: { color: colors.white, fontSize: typeScale.small, fontWeight: fonts.bold },
   avatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.border },
   avatarPlaceholder: { alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'flex-end' },
@@ -269,10 +271,10 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     elevation: colors.isDark ? 0 : 6,
   },
   profileBlock: { paddingHorizontal: 16, paddingVertical: 8 },
-  profileName: { fontSize: 15, fontFamily: fonts.semiBold, color: colors.primary, marginBottom: 2 },
-  profileDetail: { fontSize: 12, fontFamily: fonts.regular, color: colors.textSecondary },
+  profileName: { fontSize: typeScale.body, fontWeight: fonts.semiBold, color: colors.primary, marginBottom: 2 },
+  profileDetail: { fontSize: typeScale.caption, fontWeight: fonts.regular, color: colors.textSecondary },
   menuDivider: { height: 1, backgroundColor: colors.border, marginVertical: 8 },
   menuItem: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8 },
-  menuItemText: { fontSize: 15, color: colors.textPrimary, fontFamily: fonts.medium },
+  menuItemText: { fontSize: typeScale.body, color: colors.textPrimary, fontWeight: fonts.medium },
   menuItemDanger: { color: colors.expense },
 });

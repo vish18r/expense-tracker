@@ -1,6 +1,8 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
-import { Alert, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Alert, SectionList, StyleSheet, View } from 'react-native';
 import Chip from '../ui/Chip';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -199,21 +201,21 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   top: { paddingHorizontal: 20 },
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
-  navTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  navTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   flowCard: { marginTop: 16, padding: 20 },
-  flowLabel: { fontFamily: fonts.medium, color: colors.textSecondary, fontSize: 12 },
-  flowAmount: { fontFamily: fonts.bold, color: colors.textPrimary, fontSize: 34, marginTop: 4, fontVariant: ['tabular-nums'] },
+  flowLabel: { fontWeight: fonts.medium, color: colors.textSecondary, fontSize: typeScale.caption },
+  flowAmount: { fontWeight: fonts.bold, color: colors.textPrimary, fontSize: typeScale.display, marginTop: 4, fontVariant: ['tabular-nums'] },
   flowTiles: { flexDirection: 'row', gap: 8, marginTop: 16 },
   flowTile: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 4 },
-  flowTileLabel: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 12 },
+  flowTileLabel: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
   catPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 20, marginTop: 4, borderRadius: 999, backgroundColor: colors.primaryPale },
-  catPillText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.primaryPressed },
+  catPillText: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.primaryPressed },
   list: { paddingHorizontal: 20, paddingBottom: 24, paddingTop: 8 },
   skeletons: { padding: 16 },
-  sectionHeader: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.textSecondary, letterSpacing: 0.6, marginTop: 16, marginBottom: 4 },
+  sectionHeader: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.textSecondary, letterSpacing: 0.6, marginTop: 16, marginBottom: 4 },
   deleteAction: { width: 84, backgroundColor: colors.expenseFill, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 16 },
-  deleteText: { color: colors.onButton, fontSize: 12, fontFamily: fonts.semiBold },
+  deleteText: { color: colors.onButton, fontSize: typeScale.caption, fontWeight: fonts.semiBold },
 });
 
 export default withScreen(TransactionsScreen, { bottom:true });

@@ -1,5 +1,5 @@
 import {useSyncExternalStore} from 'react';
-import {AppState} from 'react-native';
+import { AppState } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import {isLoggedIn} from '../api/client';
 import {signedIn,sessionChanged,watchSession,isExiting} from '../sessionExit';
@@ -19,13 +19,9 @@ import { MOTION } from '../motion';
 import { standardEasing } from '../ui/useMotion';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as Notifications from 'expo-notifications';
-import { useFonts } from '@expo-google-fonts/poppins/useFonts';
-import {
-  Poppins_400Regular,
-  Poppins_500Medium,
-  Poppins_600SemiBold,
-  Poppins_700Bold,
-} from '@expo-google-fonts/poppins';
+import * as Font from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
+import {embeddedFaces,scale,typeStyle} from '../typography';
 import { FontLoadedContext } from '../theme/FontContext';
 import { DAILY_REMINDER_IDENTIFIER } from '../reminders';
 import AppLockGate from '../components/AppLockGate';
@@ -33,6 +29,8 @@ import SideMenuHost from '../components/SideMenuHost';
 import HamburgerButton from '../components/HamburgerButton';
 import { navigationThemeFor } from '../theme';
 import { ThemeProvider as AppThemeProvider, useThemeMode, useTheme } from '../themeMode';
+
+void SplashScreen.preventAutoHideAsync().catch(()=>{});
 
 export default function RootLayout() {
   return (
@@ -67,14 +65,15 @@ function ThemedRoot() {
     });
     return ()=>{clearInterval(timer);sub.remove();off()};
   },[authenticated,role]);
-  // Falls back to the system font automatically if Poppins fails to load (fontsLoaded stays false).
-  const [fontsLoaded] = useFonts({
-    Poppins_400Regular,
-    Poppins_500Medium,
-    Poppins_600SemiBold,
-    Poppins_700Bold,
-  });
-
+  // The native plugin registers the bundled faces before JS starts.
+  const [fontReady, setFontReady] = useState<boolean|null>(null);
+  useEffect(()=>{
+    try {
+      const registered=new Set(Font.getLoadedFonts());
+      setFontReady(Object.values(embeddedFaces(Platform.OS)).every(name=>registered.has(name)));
+    } catch { setFontReady(false); }
+  },[]);
+  const fontsLoaded=fontReady!==null;
   // Android navigation bar: icons follow the mode (dark icons on light, light icons on dark).
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -126,18 +125,18 @@ function ThemedRoot() {
   }, []);
 
   // Wait for the saved theme before the first frame, so dark mode never flashes white.
-  if (!ready||!checked) return null;
+  if (!ready||!checked||fontReady===null) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: palette.background }}>
-    <ThemeProvider value={navigationThemeFor(palette)}>
-    <FontLoadedContext.Provider value={fontsLoaded}>
+    <GestureHandlerRootView onLayout={()=>{void SplashScreen.hideAsync().catch(()=>{})}} style={{ flex: 1, backgroundColor: palette.background }}>
+    <ThemeProvider value={navigationThemeFor(palette,Platform.OS,fontReady)}>
+    <FontLoadedContext.Provider value={fontReady}>
       <StatusBar style={resolvedDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerTitleAlign:'center',
           headerTintColor: palette.primaryButton,
-          headerTitleStyle: { color: palette.textPrimary },
+          headerTitleStyle: { color: palette.textPrimary, fontSize:scale.heading, ...typeStyle(Platform.OS,fontReady,700) },
           contentStyle: { backgroundColor: palette.background },
           animation: reduceMotion ? 'none' : 'slide_from_right',
           animationDuration: 250,

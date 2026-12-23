@@ -1,5 +1,7 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { exitAccount } from './confirmLogout';
 import { refreshPendingCount } from '../sync';
@@ -71,5 +73,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   warn: { backgroundColor: colors.warning },
   ok: { backgroundColor: colors.incomeGreen },
   muted: { backgroundColor: colors.textSecondary },
-  text: { fontSize: 12, color: colors.textSecondary },
+  text: { fontSize: typeScale.caption, color: colors.textSecondary },
 });

@@ -1,3 +1,4 @@
+import * as typography from './typography';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
@@ -89,6 +90,12 @@ test('rendered mock layout snapshots with shared headers and list rows',()=>{
  const deps:any={'react-native':web,'../theme':theme,'../themeMode':{useTheme:()=>palette,useStyles:(fn:any)=>fn(palette)},
  'react-native-safe-area-context':{useSafeAreaInsets:()=>({top:0,left:0,right:0,bottom:0})},
  '@expo/vector-icons':{Ionicons:()=>null},'./Overlay':{},'../components/Button':{},'./galleryCases':{cases},'./layout':{layoutMetrics,grid:{step:8,gutter:20}}};
+ const appText=load('ui/AppText.tsx',{'react-native':web,'../typography':typography,
+   'react-native-reanimated':{createAnimatedComponent:(c:any)=>c},'../theme/FontContext':{useFontsLoaded:()=>true}});
+ for(const prefix of ['../','../../']){
+   deps[prefix+'typography']=typography;
+   deps[prefix+'ui/AppText']=appText;
+ }
  deps['./Screen']=load('ui/Screen.tsx',deps);
  deps['./kit']=load('ui/kit.tsx',deps);
  const shared=new Proxy({...deps,'expo-router':{},'../../themeMode':deps['../themeMode'],'../../theme':theme,
@@ -100,22 +107,33 @@ test('rendered mock layout snapshots with shared headers and list rows',()=>{
  deps['../components/home/HomeHeader']=load('components/home/HomeHeader.tsx',shared);
  const {Row}=load('app/(tabs)/profile.tsx',shared,'\nexport {Row};');
  const {Card}=load('app/notifications.tsx',shared,'\nexport {Card};');
+ // Stable typography snapshots omit generated React Native Web class names.
+ const snapshot=(html:string)=>Array.from(html.matchAll(/style="([^"]*font-family:[^"]*)"/g),
+   ([,style])=>['font-family','font-size','line-height'].map(k=>style.match(new RegExp(k+':([^;]+)'))?.[1]).join('/'));
+ const {regular,bold}=typography.embeddedFaces('android');
  const {Fixture}=load('ui/Gallery.tsx',deps);
- for(palette of [theme.darkPalette,theme.lightPalette])for(const width of [360,412])for(const scale of [1,1.5]){
+ for(palette of [theme.darkPalette,theme.lightPalette])for(const width of [360,412])for(const scale of [1,1.5,2]){
   const wrap=(component:any)=>render(React.createElement(deps['./Screen'].PreviewSize.Provider,{value:{width,scale}},
     React.createElement(web.View,{style:{width}},component)));
   const profile=wrap(React.createElement(Row,{label:'Account',icon:'person',detail:'Sample shop'}));
-  assert.ok(profile.includes('Account')&&profile.includes('Sample shop')&&profile.includes('font-size:'+15*scale+'px'));
+  assert.ok(profile.includes('Account')&&profile.includes('Sample shop')&&profile.includes('font-size:'+17*scale+'px'));
+  assert.deepEqual(snapshot(profile),[
+   bold+'/'+17*scale+'px/'+Math.ceil(17*scale*1.35)+'px',
+   regular+'/'+14*scale+'px/'+Math.ceil(14*scale*1.35)+'px',
+  ]);
   for(const isRead of [true,false]){
    const html=wrap(React.createElement(Card,{index:0,n:{type:'AI_INSIGHT',ids:['a','b'],isRead,body:'Weekly summary',createdAt:''}}));
    assert.ok(html.includes('Munshi · 2')&&html.includes('Weekly summary'));
+   assert.deepEqual(snapshot(html),[(isRead?regular:bold)+'/17px/23px',regular+'/14px/19px',regular+'/14px/19px']);
    assert.equal(html.includes('aria-label="Unread"'),!isRead);
   }
   for(const item of cases){
    const html=render(React.createElement(Fixture,{item,width,scale}));
+   assert.ok(html.includes(typography.embeddedFaces('android').regular),item[0]);
    assert.ok(html.includes('width:'+width+'px'),item[0]);
-   assert.ok(html.includes('font-size:'+18*scale+'px'),item[0]);
+   assert.ok(html.includes('font-size:'+20*scale+'px'),item[0]);
    assert.ok(html.includes(item[1]),item[0]);
+   assert.ok(html.includes('₹1,25,000.50 · नमस्ते भारत'));
   }
  }
 });

@@ -1,6 +1,7 @@
+import { AppText as Text } from '../ui/AppText';
 import {useInbox,fetchNotifications,changeNotices} from '../api/notifications';
 import {useEffect,useState,useRef} from 'react';
-import {Alert,Text,View} from 'react-native';
+import { Alert, View } from 'react-native';
 import {Circle,Svg} from 'react-native-svg';
 import {randomUUID} from 'expo-crypto';
 import {Balance,Ledger,Payment,parsePaise,progress,rupees,statusLabel,when} from '../baki';

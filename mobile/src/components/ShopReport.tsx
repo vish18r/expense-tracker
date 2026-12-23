@@ -1,5 +1,7 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import {useEffect,useState} from 'react';
-import {Alert,Pressable,ScrollView,Text,TextInput,View,Switch} from 'react-native';
+import { Alert, Pressable, ScrollView, View, Switch } from 'react-native';
 import {router} from 'expo-router';
 import {File,Paths} from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -58,9 +60,9 @@ export function Report({income=false}:{income?:boolean}){
   const filtered=range!==params;
   const valid=isDateKey(from)&&isDateKey(to)&&from<=to&&[min,max].every(v=>!v||/^\d+(\.\d{1,2})?$/.test(v))
     &&(!min||!max||+min<=+max);
-  const title={color:c.textPrimary,fontSize:18,fontFamily:fonts.semiBold};
-  const text={color:c.textPrimary,fontFamily:fonts.regular};
-  const sub={color:c.textSecondary,fontSize:12,fontFamily:fonts.regular};
+  const title={color:c.textPrimary,fontSize: typeScale.heading,fontWeight:fonts.semiBold};
+  const text={color:c.textPrimary,fontWeight:fonts.regular};
+  const sub={color:c.textSecondary,fontSize: typeScale.caption,fontWeight:fonts.regular};
   const card={borderRadius:20,backgroundColor:c.card,borderWidth:1,borderColor:c.cardBorder,padding:16,gap:12};
   const hero={...card,backgroundColor:c.ink,borderColor:c.ink,padding:24,gap:8};
   const line={flexDirection:'row' as const,alignItems:'center' as const,justifyContent:'space-between' as const,gap:8};
@@ -153,7 +155,7 @@ export function Report({income=false}:{income?:boolean}){
     {summary&&<>
       <View style={hero}>
         <Text style={{...sub,color:c.onInkMuted}}>{income?'Daily income':'Collection'} · {summary.count} active payments</Text>
-        <Text style={{color:c.onInk,fontFamily:fonts.bold,fontSize:34,lineHeight:42,fontVariant:['tabular-nums']}}>{money(summary.total)}</Text>
+        <Text style={{color:c.onInk,fontWeight:fonts.bold,fontSize: typeScale.display,lineHeight:42,fontVariant:['tabular-nums']}}>{money(summary.total)}</Text>
         <View style={line}><Text style={{...text,color:c.onInk}}>Cash {money(summary.cash)}</Text><Text style={{...text,color:c.onInk}}>Online {money(summary.online)}</Text></View>
         <Button label="Share filtered CSV" onPress={()=>void share()} variant="outline"/>
       </View>
@@ -216,7 +218,7 @@ function Months({days}:{days:Rank[]}){
   }
   const peak=Math.max(1,...months.values());
   return <View style={{backgroundColor:c.card,borderRadius:18,padding:16,gap:14}}>
-    <Text style={{fontWeight:'700',fontSize:17,color:c.textPrimary}}>By month</Text>
+    <Text style={{fontWeight:'700',fontSize: typeScale.heading,color:c.textPrimary}}>By month</Text>
     <ScrollView horizontal contentContainerStyle={{gap:16,alignItems:'flex-end'}}>
       {[...months].map(([key,total])=><View key={key} style={{alignItems:'center',gap:8}}>
         <Text style={{color:c.textPrimary}}>{money(total)}</Text>

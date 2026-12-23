@@ -36,7 +36,17 @@
     },
     "plugins": [
       "expo-router",
-      "expo-font",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./node_modules/@expo-google-fonts/tinos/400Regular/Tinos_400Regular.ttf",
+            "./node_modules/@expo-google-fonts/tinos/700Bold/Tinos_700Bold.ttf",
+            "./node_modules/@expo-google-fonts/tinos/400Regular_Italic/Tinos_400Regular_Italic.ttf",
+            "./node_modules/@expo-google-fonts/tinos/700Bold_Italic/Tinos_700Bold_Italic.ttf"
+          ]
+        }
+      ],
       "./plugins/withAllowBackupFix.js",
       "./plugins/withExpenseNotificationListener.js",
       [

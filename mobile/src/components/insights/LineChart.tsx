@@ -1,6 +1,8 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
 import { useAnimationsOn } from '../../ui/useMotionOn';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { runOnJS, useAnimatedProps, useSharedValue, withTiming, Easing } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -135,8 +137,8 @@ export default function LineChart({ points, color }: Props) {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   wrap: { width: '100%' },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  axisText: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  axisText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   tip: { position: 'absolute', top: 0, width: 112, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
-  tipLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
-  tipValue: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  tipLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
+  tipValue: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
 });

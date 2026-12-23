@@ -1,7 +1,9 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
 import { SPRING } from '../../motion';
 import { useAnimationsOn } from '../../ui/useMotionOn';
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { formatMoney } from '../../format';
 import { useStyles, useTheme } from '../../themeMode';
@@ -68,13 +70,13 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   legend: { flexDirection: 'row', gap: 16, marginBottom: 12, flexWrap: 'wrap' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   swatch: { width: 12, height: 12, borderRadius: 4 },
-  legendText: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  legendText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   group: { flex: 1, alignItems: 'center', gap: 8 },
   pair: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: CHART_HEIGHT + 20 },
   barSlot: { alignItems: 'center', justifyContent: 'flex-end', width: 24 },
   bar: { width: 16, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  barValue: { fontFamily: fonts.medium, fontSize: 10, color: colors.textPrimary, marginBottom: 4, width: 44, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  groupLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, textAlign: 'center', minHeight: 32 },
-  empty: { fontFamily: fonts.regular, fontSize: 15, color: colors.textSecondary, textAlign: 'center', paddingVertical: 16 },
+  barValue: { fontWeight: fonts.medium, fontSize: typeScale.small, color: colors.textPrimary, marginBottom: 4, width: 44, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  groupLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, textAlign: 'center', minHeight: 32 },
+  empty: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', paddingVertical: 16 },
 });

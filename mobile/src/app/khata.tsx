@@ -2,7 +2,7 @@ import { withScreen } from '../ui/Screen';
 import {BakiPanel,Status} from '../components/Baki';
 import {Blocked,Waiting,Summary,Header,type Profile,type Metrics} from '../components/ViewedDashboard';
 import {useCallback,useEffect,useState,useRef} from 'react';
-import {Alert,View} from 'react-native';
+import { Alert, View } from 'react-native';
 import {useLocalSearchParams,usePathname} from 'expo-router';
 import {useRole} from '../useRole';
 import MemberBook from '../components/MemberBook';

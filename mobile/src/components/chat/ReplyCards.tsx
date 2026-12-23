@@ -1,4 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
+import { StyleSheet, View } from 'react-native';
 import { useStyles, useTheme } from '../../themeMode';
 import { fonts, type Palette } from '../../theme';
 import { formatMoney } from '../../format';
@@ -75,12 +77,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   card: { marginTop: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 16, padding: 12, gap: 12 },
   catRow: { gap: 4 },
   catTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  catName: { flexShrink: 1, fontFamily: fonts.medium, color: colors.textPrimary, fontSize: 13 },
-  catAmount: { fontFamily: fonts.semiBold, color: colors.textPrimary, fontSize: 13, fontVariant: ['tabular-nums'] },
+  catName: { flexShrink: 1, fontWeight: fonts.medium, color: colors.textPrimary, fontSize: typeScale.caption },
+  catAmount: { fontWeight: fonts.semiBold, color: colors.textPrimary, fontSize: typeScale.caption, fontVariant: ['tabular-nums'] },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.primaryPale, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
-  catPercent: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 11, alignSelf: 'flex-end' },
+  catPercent: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.small, alignSelf: 'flex-end' },
   cmpRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cmpSub: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 11, marginTop: 1 },
-  cmpChange: { fontFamily: fonts.semiBold, fontSize: 13, fontVariant: ['tabular-nums'] },
+  cmpSub: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.small, marginTop: 1 },
+  cmpChange: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, fontVariant: ['tabular-nums'] },
 });

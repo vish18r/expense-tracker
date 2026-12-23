@@ -1,8 +1,10 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import Overlay from '../ui/Overlay';
 import {Highlight} from '../components/SearchBar';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import AdminScreen, { ErrorNote } from '../components/admin/AdminScreen';
 import { handleForbidden } from '../components/admin/adminFailure';
@@ -265,41 +267,41 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   filters: { padding: 16, gap: 12 },
   dateRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   dateCol: { flex: 1, gap: 4 },
-  label: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
-  dateInput: { minHeight: 44, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.inputBackground, paddingHorizontal: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary },
+  label: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
+  dateInput: { minHeight: 44, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.inputBackground, paddingHorizontal: 12, fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary },
   dateBad: { borderColor: colors.expense },
-  applyBtn: { width: 'auto', height: 44, paddingHorizontal: 20 },
+  applyBtn: { width: 'auto', minHeight: 44, paddingHorizontal: 20 },
   applyOff: { opacity: 0.45 },
   chipRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   totals: { flexDirection: 'row', gap: 8 },
   stat: { flex: 1, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, padding: 10 },
-  statLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
-  statValue: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary, marginTop: 2 },
-  note: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  statLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
+  statValue: { fontVariant:['tabular-nums'], fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary, marginTop: 2 },
+  note: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   row: { padding: 16, gap: 8 },
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   rowMid: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  payer: { flex: 1, fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary },
-  amount: { fontFamily: fonts.semiBold, fontSize: 15, fontVariant: ['tabular-nums'] },
+  payer: { flex: 1, fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
+  amount: { fontWeight: fonts.semiBold, fontSize: typeScale.body, fontVariant: ['tabular-nums'] },
   struck: { textDecorationLine: 'line-through', opacity: 0.6 },
   badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.primaryPale },
   badgeWarn: { backgroundColor: colors.expensePale },
-  badgeText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.primaryDark },
-  meta: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  badgeText: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.primaryDark },
+  meta: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   reverseBtn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 20, borderRadius: 16, backgroundColor: colors.expensePale, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
-  reverseText: { fontFamily: fonts.semiBold, color: colors.expense, fontSize: 15 },
+  reverseText: { fontWeight: fonts.semiBold, color: colors.expense, fontSize: typeScale.body },
   more: { marginTop: 8 },
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 20 },
   sheet: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 12 },
-  sheetTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
-  sheetText: { fontFamily: fonts.regular, fontSize: 13, color: colors.textSecondary },
-  reasonInput: { minHeight: 80, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.inputBackground, padding: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary, textAlignVertical: 'top' },
+  sheetTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
+  sheetText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
+  reasonInput: { minHeight: 80, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.inputBackground, padding: 12, fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary, textAlignVertical: 'top' },
   sheetActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
   cancelBtn: { minHeight: 44, paddingHorizontal: 18, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  cancelText: { fontFamily: fonts.semiBold, color: colors.textSecondary, fontSize: 15 },
+  cancelText: { fontWeight: fonts.semiBold, color: colors.textSecondary, fontSize: typeScale.body },
   confirmBtn: { minHeight: 44, paddingHorizontal: 22, borderRadius: 16, backgroundColor: colors.expense, alignItems: 'center', justifyContent: 'center' },
-  confirmText: { fontFamily: fonts.semiBold, color: colors.onPrimary, fontSize: 15 },
-  error: { fontFamily: fonts.regular, fontSize: 13, color: colors.expense },
+  confirmText: { fontWeight: fonts.semiBold, color: colors.onPrimary, fontSize: typeScale.body },
+  error: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.expense },
 });
 
 export default withScreen(AdminLedgerScreen, { bottom:true });

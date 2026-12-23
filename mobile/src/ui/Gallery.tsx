@@ -1,6 +1,8 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import HomeHeader from '../components/home/HomeHeader';
 import React,{useState} from 'react';
-import {Pressable,ScrollView,Text,View} from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import {PreviewTheme,useTheme} from '../themeMode';
 import {PreviewSize,ScreenHeader,HeaderTitle} from './Screen';
 import {Card,ListRow,EmptyState,Amount} from './kit';
@@ -16,10 +18,11 @@ export function Fixture({item,width,scale}:{item:string[];width:number;scale:num
     <HomeHeader unread={3} onMenu={()=>{}}/>
    </View>:<ScreenHeader><HeaderTitle>{title}</HeaderTitle></ScreenHeader>}
    <View style={{paddingHorizontal:20,gap:16}}>
+    <Text style={{color:c.textPrimary,fontSize:typeScale.body*scale}}>₹1,25,000.50 · नमस्ते भारत</Text>
     {key==='empty'?<EmptyState icon="notifications-outline" title={rows[0]}/>:<Card>
      {rows.map((label,i)=><ListRow key={label} title={label} icon={key==='notifications'?'notifications-outline':'person-outline'}
       subtitle={i===1?'Sample neighbourhood grocery and household supplies':''}
-      trailing={money?<Amount style={{fontSize:14*scale}} text="₹1,250"/>:undefined}/>)}
+      trailing={money?<Amount style={{fontSize: typeScale.body*scale}} text="₹1,250"/>:undefined}/>)}
     </Card>}
    </View>
   </View>
@@ -35,7 +38,7 @@ export default function Gallery(){
  return <ScrollView contentContainerStyle={{gap:16,paddingVertical:16}}>
   <View style={{flexDirection:'row',flexWrap:'wrap',paddingHorizontal:20,gap:8}}>
    {[360,412].map(w=>button(String(w),()=>size(w),w===width))}
-   {button('Large text',()=>font(scale===1?1.5:1),scale>1)}
+   {button('Text '+scale+'×',()=>font(scale===1?1.5:scale===1.5?2:1),scale>1)}
    {button('Dark',()=>theme(!dark),dark)}
    {button('Previous',()=>select((index+cases.length-1)%cases.length))}
    {button('Next',()=>select((index+1)%cases.length))}

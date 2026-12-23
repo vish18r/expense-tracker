@@ -10,7 +10,6 @@ export default function AuthHeaderBand({ height = 72 }: { height?: number }) {
   return (
     <View style={styles.band}>
       <FadeSlideIn>
-        {/* TODO: replace with the final logo when it is delivered. */}
         <LogoHorizontal height={height} />
       </FadeSlideIn>
     </View>

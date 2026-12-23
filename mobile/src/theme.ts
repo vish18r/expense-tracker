@@ -1,3 +1,4 @@
+import {navigationFonts} from './typography';
 // Single source of truth for colours. Every screen reads colours through useTheme() (see themeMode.tsx),
 // which returns one of the palettes below. Hex values are allowed only in this file and categoryStyle.ts.
 
@@ -142,14 +143,11 @@ export const designPalettes = {
 export const colors = lightPalette;
 
 export const fonts = {
-  regular: 'Poppins_400Regular',
-  medium: 'Poppins_500Medium',
-  semiBold: 'Poppins_600SemiBold',
-  bold: 'Poppins_700Bold',
-};
+  regular: '400', medium: '500', semiBold: '600', bold: '700',
+} as const;
 
 /** Navigation theme for a palette: background and card follow the mode, so screens never flash the wrong colour. */
-export function navigationThemeFor(p: Palette) {
+export function navigationThemeFor(p: Palette,platform='android',loaded=true) {
   return {
     dark: p.isDark,
     colors: {
@@ -160,12 +158,7 @@ export function navigationThemeFor(p: Palette) {
       border: p.border,
       notification: p.expense,
     },
-    fonts: {
-      regular: { fontFamily: fonts.regular, fontWeight: '400' as const },
-      medium: { fontFamily: fonts.medium, fontWeight: '500' as const },
-      bold: { fontFamily: fonts.bold, fontWeight: '700' as const },
-      heavy: { fontFamily: fonts.bold, fontWeight: '800' as const },
-    },
+    fonts: navigationFonts(platform,loaded),
   };
 }
 

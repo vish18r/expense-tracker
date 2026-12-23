@@ -1,7 +1,9 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
 import {DURATION as timings} from '../../motion';
 import {useAnimationsOn} from '../../ui/useMotionOn';
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { formatMoney } from '../../format';
 import { useStyles, useTheme } from '../../themeMode';
@@ -68,14 +70,14 @@ export default function WeekSpendCard({ days, lastWeekTotal }: Props) {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   card: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 16, marginTop: 14 },
-  title: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
+  title: { fontSize: typeScale.body, fontWeight: '700', color: colors.textPrimary },
   body: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 10, gap: 12 },
-  total: { fontSize: 26, fontWeight: '800', color: colors.textPrimary },
+  total: { fontSize: typeScale.title, fontWeight: '800', color: colors.textPrimary },
   pill: { alignSelf: 'flex-start', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, marginTop: 8 },
-  pillText: { fontSize: 11, fontWeight: '700' },
+  pillText: { fontSize: typeScale.small, fontWeight: '700' },
   bars: { flexDirection: 'row', gap: 6 },
   barCol: { alignItems: 'center', width: 16 },
   barSlot: { height: MAX_H, justifyContent: 'flex-end' },
   bar: { width: 10, borderRadius: 5 },
-  barLabel: { fontSize: 9, color: colors.textSecondary, marginTop: 4 },
+  barLabel: { fontSize: typeScale.small, color: colors.textSecondary, marginTop: 4 },
 });

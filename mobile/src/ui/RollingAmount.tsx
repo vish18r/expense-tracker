@@ -1,5 +1,7 @@
+import {lineHeight,scale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { useEffect } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { useWindowDimensions, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SPRING } from '../motion';
 import { useAnimationsOn } from './useMotionOn';
@@ -8,8 +10,10 @@ const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 /** Odometer-style amount: each digit rolls to its new value with a spring. Symbols and commas stay put. */
 export default function RollingAmount({ text, style }: { text: string; style: StyleProp<TextStyle> }) {
+  const {fontScale}=useWindowDimensions();
+  if(fontScale>1.05||text.length>11)return <Text adjustsFontSizeToFit numberOfLines={1} style={[style,{flex:1,minWidth:0,textAlign:"right",fontVariant:["tabular-nums"]}]}>{text}</Text>;
   const flat = StyleSheet.flatten(style) ?? {};
-  const lh = Math.round(((flat.fontSize as number | undefined) ?? 34) * 1.2);
+  const lh = lineHeight(flat.fontSize ?? scale.display);
   return (
     <View accessible accessibilityLabel={text} style={styles.row}>
       {text.split('').map((ch, i) =>
@@ -42,5 +46,5 @@ function Digit({ d, lh, style }: { d: number; lh: number; style: StyleProp<TextS
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-start' },
+  row: { flex:1,justifyContent:'flex-end',flexDirection: 'row', alignItems: 'flex-start' },
 });

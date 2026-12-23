@@ -1,8 +1,10 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { Camera } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
@@ -120,13 +122,13 @@ function PermissionsScreen() {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 20 },
   content: { alignItems: 'center', paddingBottom: 16, gap: 12 },
-  title: { color: colors.textPrimary, fontSize: 24, fontFamily: fonts.semiBold, marginTop: 16 },
-  sub: { color: colors.textSecondary, fontSize: 15, lineHeight: 22, textAlign: 'center', marginBottom: 8 },
+  title: { color: colors.textPrimary, fontSize: typeScale.title, fontWeight: fonts.semiBold, marginTop: 16 },
+  sub: { color: colors.textSecondary, fontSize: typeScale.body, lineHeight: 22, textAlign: 'center', marginBottom: 8 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, alignSelf: 'stretch' },
-  cardTitle: { color: colors.textPrimary, fontFamily: fonts.medium, fontSize: 15 },
-  cardWhy: { color: colors.textSecondary, fontSize: 12, marginTop: 2, lineHeight: 18 },
+  cardTitle: { color: colors.textPrimary, fontWeight: fonts.medium, fontSize: typeScale.body },
+  cardWhy: { color: colors.textSecondary, fontSize: typeScale.caption, marginTop: 2, lineHeight: 18 },
   allowBtn: { minHeight: 40, minWidth: 72, borderRadius: 999, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  allowText: { color: colors.onButton, fontFamily: fonts.semiBold, fontSize: 13 },
+  allowText: { color: colors.onButton, fontWeight: fonts.semiBold, fontSize: typeScale.caption },
   iconBadge: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });
 

@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useFontFamily } from '../theme/FontContext';
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useStyles } from '../themeMode';
 import type { Palette } from '../theme';
 
@@ -11,14 +12,14 @@ type Props = {
 
 export default function Checkbox({ checked, onToggle, children }: Props) {
   const styles = useStyles(makeStyles);
-  const regularFont = useFontFamily('Poppins_400Regular');
+  const regularFont = '400' as const;
 
   return (
     <Pressable style={styles.row} onPress={onToggle}>
       <View style={[styles.box, checked && styles.boxChecked]}>
         {checked && <Text style={styles.mark}>✓</Text>}
       </View>
-      <Text style={[styles.text, { fontFamily: regularFont }]}>{children}</Text>
+      <Text style={[styles.text, { fontWeight: regularFont }]}>{children}</Text>
     </Pressable>
   );
 }
@@ -37,6 +38,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     marginTop: 2,
   },
   boxChecked: { backgroundColor: colors.primary },
-  mark: { color: colors.onButton, fontSize: 12, fontWeight: '700' },
-  text: { flex: 1, fontSize: 13, color: colors.textSecondary, lineHeight: 20 },
+  mark: { color: colors.onButton, fontSize: typeScale.caption, fontWeight: '700' },
+  text: { flex: 1, fontSize: typeScale.caption, color: colors.textSecondary, lineHeight: 20 },
 });

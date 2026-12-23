@@ -1,6 +1,8 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import { useCallback, useState } from 'react';
-import { Alert, Image, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -217,28 +219,28 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
-  heroTitle: { fontFamily: fonts.semiBold, color: colors.textPrimary, fontSize: 18 },
+  heroTitle: { fontWeight: fonts.semiBold, color: colors.textPrimary, fontSize: typeScale.heading },
   content: { paddingHorizontal: 20, paddingBottom: 24, gap: 16 },
   hero: { alignItems: 'center', paddingVertical: 24, paddingHorizontal: 20 },
   avatarWrap: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  category: { fontFamily: fonts.semiBold, color: colors.textPrimary, fontSize: 18, maxWidth: '90%' },
-  merchant: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 12, marginTop: 2 },
-  amount: { fontFamily: fonts.bold, fontSize: 34, marginTop: 12, fontVariant: ['tabular-nums'] },
+  category: { fontWeight: fonts.semiBold, color: colors.textPrimary, fontSize: typeScale.heading, maxWidth: '90%' },
+  merchant: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption, marginTop: 2 },
+  amount: { fontWeight: fonts.bold, fontSize: typeScale.display, marginTop: 12, fontVariant: ['tabular-nums'] },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.incomePale, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginTop: 12 },
-  statusText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.income },
+  statusText: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.income },
   detailCard: { paddingHorizontal: 20, paddingVertical: 0 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
   detailRowLast: { borderBottomWidth: 0 },
-  detailLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
-  detailValue: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary, flexShrink: 1, textAlign: 'right' },
-  receiptLabel: { fontFamily: fonts.medium, fontSize: 12, color: colors.textSecondary, marginBottom: 12 },
+  detailLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
+  detailValue: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary, flexShrink: 1, textAlign: 'right' },
+  receiptLabel: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.textSecondary, marginBottom: 12 },
   receiptImage: { width: '100%', height: 200, borderRadius: 16, backgroundColor: colors.surface },
   tipCard: { flexDirection: 'row', gap: 12, backgroundColor: colors.primaryPale, borderRadius: 20, padding: 16, alignItems: 'center' },
-  tipText: { flex: 1, fontFamily: fonts.regular, color: colors.textPrimary, fontSize: 15, lineHeight: 22 },
+  tipText: { flex: 1, fontWeight: fonts.regular, color: colors.textPrimary, fontSize: typeScale.body, lineHeight: 22 },
   actionsRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   deleteBtn: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.expensePale, alignItems: 'center', justifyContent: 'center' },
   editBtn: { flex: 1, minHeight: 52, flexDirection: 'row', gap: 8, backgroundColor: colors.primary, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  editText: { fontFamily: fonts.semiBold, color: colors.onPrimary, fontSize: 15 },
+  editText: { fontWeight: fonts.semiBold, color: colors.onPrimary, fontSize: typeScale.body },
 });
 
 export default withScreen(TransactionDetailsScreen, { bottom:true });

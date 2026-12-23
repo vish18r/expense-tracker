@@ -1,8 +1,10 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import {confirmLogout} from '../components/confirmLogout';
 import {nextRouteAfterLogin} from '../afterLogin';
 import { useCallback, useState } from 'react';
-import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -115,14 +117,14 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: 20, paddingTop: 32, paddingBottom: 32, gap: 16 },
   badge: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
-  title: { fontSize: 24, fontFamily: fonts.semiBold, color: colors.textPrimary, textAlign: 'center' },
-  sub: { fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginBottom: 8, lineHeight: 22 },
+  title: { fontSize: typeScale.title, fontWeight: fonts.semiBold, color: colors.textPrimary, textAlign: 'center' },
+  sub: { fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginBottom: 8, lineHeight: 22 },
   rules: { gap: 8, paddingVertical: 8, paddingHorizontal: 20, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card },
   ruleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  ruleText: { fontSize: 13, color: colors.textSecondary },
-  error: { color: colors.expense, fontSize: 13 },
+  ruleText: { fontSize: typeScale.caption, color: colors.textSecondary },
+  error: { color: colors.expense, fontSize: typeScale.caption },
   logout: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  logoutText: { color: colors.textSecondary, fontSize: 14 },
+  logoutText: { color: colors.textSecondary, fontSize: typeScale.body },
 });
 
 export default withScreen(SetPasswordScreen);

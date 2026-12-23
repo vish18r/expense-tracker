@@ -1,8 +1,10 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import Overlay from '../ui/Overlay';
 import {Highlight} from '../components/SearchBar';
 import { memo, ReactNode, useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import AdminScreen, { ErrorNote } from '../components/admin/AdminScreen';
@@ -309,28 +311,28 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   row: { padding: 16, gap: 8 },
   rowDisabled: { opacity: 0.7 },
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  name: { flex: 1, fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary },
+  name: { flex: 1, fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
   roleBadge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.primaryPale },
-  roleText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.primaryDark },
-  meta: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  roleText: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.primaryDark },
+  meta: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   flags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  flag: { fontFamily: fonts.medium, fontSize: 12, color: colors.textSecondary, backgroundColor: colors.surface, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
+  flag: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.textSecondary, backgroundColor: colors.surface, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
   flagBad: { color: colors.expense, backgroundColor: colors.expensePale },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   action: { minHeight: 44, paddingHorizontal: 20, borderRadius: 16, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   actionDanger: { backgroundColor: colors.expensePale },
-  actionText: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.primaryDark },
+  actionText: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.primaryDark },
   addBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
   more: { marginTop: 8 },
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 20 },
   sheet: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, maxHeight: '90%' },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 },
-  sheetTitle: { flex: 1, fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  sheetTitle: { flex: 1, fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   closeBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   submitDanger: { backgroundColor: colors.expense },
-  hint: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
-  error: { fontFamily: fonts.regular, fontSize: 13, color: colors.expense },
-  warn: { fontFamily: fonts.regular, fontSize: 13, color: colors.textPrimary, backgroundColor: colors.expensePale, padding: 12, borderRadius: 16 },
+  hint: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
+  error: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.expense },
+  warn: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textPrimary, backgroundColor: colors.expensePale, padding: 12, borderRadius: 16 },
 });
 
 export default withScreen(AdminUsersScreen, { bottom:true });

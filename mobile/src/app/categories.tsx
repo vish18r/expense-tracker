@@ -1,3 +1,5 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import Overlay from '../ui/Overlay';
 import SearchResults from '../components/SearchResults';
@@ -6,18 +8,7 @@ import {matcher} from '../search';
 import {useState as useQueryState} from 'react';
 import { useCallback, useState } from 'react';
 import RoleGuard from '../components/RoleGuard';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  SectionList,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import {
@@ -254,7 +245,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   addBox: { gap: 12, margin: 16, padding: 16, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder },
   addRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  pickerLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  pickerLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   picker: { flexGrow: 0 },
   pickerItem: {
     width: 44,
@@ -275,22 +266,22 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderColor: colors.cardBorder,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontFamily: fonts.regular,
-    fontSize: 15,
+    fontWeight: fonts.regular,
+    fontSize: typeScale.body,
     color: colors.textPrimary,
   },
-  modalInput: { backgroundColor: colors.inputBackground, borderRadius: 12, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 12, minHeight: 48, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary },
-  addBtn: { width: undefined, height: 44, paddingHorizontal: 14 },
+  modalInput: { backgroundColor: colors.inputBackground, borderRadius: 12, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 12, minHeight: 48, fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary },
+  addBtn: { width: undefined, minHeight: 44, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, paddingLeft: 12, paddingRight: 4, minHeight: 64, marginBottom: 8 },
   avatar: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
-  rowText: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary },
+  rowText: { flex: 1, fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary },
   rowActions: { flexDirection: 'row' },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
   modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24 },
-  modalTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary, marginBottom: 16 },
-  modalHint: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 8 },
-  error: { fontFamily: fonts.medium, color: colors.expense, fontSize: 13, marginTop: 6 },
+  modalTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary, marginBottom: 16 },
+  modalHint: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 8 },
+  error: { fontWeight: fonts.medium, color: colors.expense, fontSize: typeScale.caption, marginTop: 6 },
   modalActions: { gap: 8, marginTop: 16 },
 });
 

@@ -1,6 +1,8 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import FadeSlideIn from './FadeSlideIn';
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useStyles, useTheme } from '../themeMode';
 import { fonts, type Palette } from '../theme';
@@ -54,12 +56,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   iconWrap: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   closeButton: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  closeText: { color: colors.textSecondary, fontSize: 20, fontFamily: fonts.medium },
-  title: { color: colors.textPrimary, fontSize: 15, fontFamily: fonts.semiBold, marginTop: 2 },
-  body: { color: colors.textSecondary, fontSize: 13, fontFamily: fonts.regular, lineHeight: 19, marginTop: 4 },
+  closeText: { color: colors.textSecondary, fontSize: typeScale.heading, fontWeight: fonts.medium },
+  title: { color: colors.textPrimary, fontSize: typeScale.body, fontWeight: fonts.semiBold, marginTop: 2 },
+  body: { color: colors.textSecondary, fontSize: typeScale.caption, fontWeight: fonts.regular, lineHeight: 19, marginTop: 4 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingLeft: 52 },
   primaryButton: { backgroundColor: colors.primaryButton, borderRadius: 16, minHeight: 40, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
-  primaryButtonText: { color: colors.onPrimary, fontFamily: fonts.semiBold, fontSize: 13 },
+  primaryButtonText: { color: colors.onPrimary, fontWeight: fonts.semiBold, fontSize: typeScale.caption },
   laterBtn: { minHeight: 40, justifyContent: 'center' },
-  laterText: { color: colors.textSecondary, fontSize: 13, fontFamily: fonts.semiBold },
+  laterText: { color: colors.textSecondary, fontSize: typeScale.caption, fontWeight: fonts.semiBold },
 });

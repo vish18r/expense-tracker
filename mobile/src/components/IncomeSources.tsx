@@ -1,7 +1,9 @@
-import {KeyboardAvoidingView,Platform} from 'react-native';
+import {scale as typeScale} from '../typography';
+import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
+import { KeyboardAvoidingView, Platform } from 'react-native';
 import Overlay from '../ui/Overlay';
 import {useState} from 'react';
-import {Alert,Pressable,ScrollView,Text,TextInput,View} from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import {randomUUID} from 'expo-crypto';
 import {incomeDefaults,sourceIcons} from './IncomeSheet';
 import {type IncomeSource,writeSources} from '../incomeStore';
@@ -18,8 +20,8 @@ export function IncomeSources({items,role,close,refresh}:{items:IncomeSource[];r
   const [color,setColor]=useState(collectionColors[0]);
   const [busy,setBusy]=useState(false);
   const line={flexDirection:'row' as const,gap:8,alignItems:'center' as const,flexWrap:'wrap' as const};
-  const label={color:c.textPrimary,fontSize:16,fontFamily:fonts.medium};
-  const heading={color:c.textPrimary,fontSize:18,fontFamily:fonts.semiBold};
+  const label={color:c.textPrimary,fontSize: typeScale.body,fontWeight:fonts.medium};
+  const heading={color:c.textPrimary,fontSize: typeScale.heading,fontWeight:fonts.semiBold};
   function edit(item?:IncomeSource){
     setId(item?.clientId??'');setName(item?.name??'');setIcon(item?.icon??sourceIcons[0]);setColor(item?.color??collectionColors[0]);
   }
@@ -57,10 +59,10 @@ export function IncomeSources({items,role,close,refresh}:{items:IncomeSource[];r
         <TextInput accessibilityLabel="Source name" placeholder="Custom source name" placeholderTextColor={c.textSecondary} value={name}
           maxLength={60} onChangeText={setName} style={{...label,backgroundColor:c.inputBackground,borderWidth:1,borderColor:c.cardBorder,padding:14,borderRadius:16}}/>
         <View style={line}>{sourceIcons.map(x=><Pressable key={x} onPress={()=>setIcon(x)} style={{padding:12,borderRadius:12,backgroundColor:icon===x?c.primaryPale:c.inputBackground}}>
-          <Text style={{color,fontSize:20}}>{x}</Text></Pressable>)}</View>
+          <Text style={{color,fontSize: typeScale.heading}}>{x}</Text></Pressable>)}</View>
         <View style={line}>{collectionColors.map(x=><Pressable key={x} accessibilityLabel={'Colour '+x} onPress={()=>setColor(x)}
           style={{backgroundColor:x,width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center'}}>
-          <Text style={{color:c.white,fontSize:21}}>{color===x?'✓':''}</Text></Pressable>)}</View>
+          <Text style={{color:c.white,fontSize: typeScale.heading}}>{color===x?'✓':''}</Text></Pressable>)}</View>
         <Button label={id?'Save changes':'Add source'} onPress={save} disabled={busy}/>
         {!!id&&action('Cancel edit',()=>edit())}
         <Text style={heading}>Custom sources</Text>

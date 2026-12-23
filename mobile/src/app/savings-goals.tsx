@@ -1,8 +1,10 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import Overlay from '../ui/Overlay';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
@@ -228,7 +230,7 @@ function SavingsGoalsScreen() {
         )}
         ListEmptyComponent={!loading && !error ? (
           <View style={styles.message}>
-            <Text style={{ fontSize: 34 }}>🎯</Text>
+            <Text style={{ fontSize: typeScale.display }}>🎯</Text>
             <Text style={styles.messageText}>No goals yet. Create one to start saving towards it.</Text>
           </View>
         ) : undefined}
@@ -244,7 +246,7 @@ function SavingsGoalsScreen() {
               >
                 <View style={styles.cardTop}>
                   <View style={styles.iconBubble}>
-                    <Text style={{ fontSize: 20 }}>{goalEmoji(g.icon)}</Text>
+                    <Text style={{ fontSize: typeScale.heading }}>{goalEmoji(g.icon)}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.cardName}>{g.name}</Text>
@@ -320,7 +322,7 @@ function SavingsGoalsScreen() {
                       onPress={() => setIcon(key)}
                       style={[styles.iconChoice, icon === key && styles.iconChoiceActive]}
                     >
-                      <Text style={{ fontSize: 20 }}>{emoji}</Text>
+                      <Text style={{ fontSize: typeScale.heading }}>{emoji}</Text>
                     </PressableScale>
                   ))}
                 </View>
@@ -343,50 +345,50 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   list: { flex: 1 },
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
-  navTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  navTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   content: { padding: 20, paddingBottom: 24 },
   hero: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 20, flexDirection: 'row', alignItems: 'center', gap: 16 },
   ringWrap: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
   ringCenter: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  ringPct: { fontFamily: fonts.bold, fontSize: 24, color: colors.textPrimary },
-  heroLabel: { fontFamily: fonts.medium, fontSize: 12, color: colors.textSecondary },
-  heroAmount: { fontFamily: fonts.bold, fontSize: 26, color: colors.textPrimary, marginTop: 2, fontVariant: ['tabular-nums'] },
-  heroSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  ringPct: { fontWeight: fonts.bold, fontSize: typeScale.title, color: colors.textPrimary },
+  heroLabel: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.textSecondary },
+  heroAmount: { fontWeight: fonts.bold, fontSize: typeScale.title, color: colors.textPrimary, marginTop: 2, fontVariant: ['tabular-nums'] },
+  heroSub: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 2 },
   tiles: { flexDirection: 'row', gap: 8, marginTop: 8 },
   tile: { flex: 1, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, padding: 12 },
-  tileValue: { fontFamily: fonts.bold, fontSize: 15, color: colors.primary, fontVariant: ['tabular-nums'] },
-  tileLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  tileValue: { fontWeight: fonts.bold, fontSize: typeScale.body, color: colors.primary, fontVariant: ['tabular-nums'] },
+  tileLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 2 },
   card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, marginTop: 8 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   iconBubble: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
-  cardName: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary },
-  cardSub: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, fontVariant: ['tabular-nums'] },
-  cardPct: { fontFamily: fonts.bold, fontSize: 15, color: colors.primary },
+  cardName: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary },
+  cardSub: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, fontVariant: ['tabular-nums'] },
+  cardPct: { fontWeight: fonts.bold, fontSize: typeScale.body, color: colors.primary },
   track: { height: 8, borderRadius: 4, backgroundColor: colors.primaryPale, marginTop: 16, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
   cardBottom: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  saved: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.income, fontVariant: ['tabular-nums'] },
+  saved: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.income, fontVariant: ['tabular-nums'] },
   createBtn: { marginTop: 24 },
   retryBtn: { width: undefined, paddingHorizontal: 20 },
   half: { flex: 1, width: undefined },
   message: { alignItems: 'center', gap: 12, padding: 24 },
-  messageText: { fontFamily: fonts.regular, fontSize: 15, color: colors.textSecondary, textAlign: 'center' },
+  messageText: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center' },
   backdrop: { flex: 1, backgroundColor: colors.overlay },
   sheetContent: { flexGrow: 1, justifyContent: 'center', padding: 16 },
   sheet: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24 },
-  sheetTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
-  fieldLabel: { fontFamily: fonts.medium, fontSize: 12, color: colors.textSecondary, marginTop: 16, marginBottom: 8 },
-  input: { backgroundColor: colors.inputBackground, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary },
+  sheetTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
+  fieldLabel: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 16, marginBottom: 8 },
+  input: { backgroundColor: colors.inputBackground, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12, fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary },
   iconRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   iconChoice: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
   iconChoiceActive: { borderColor: colors.primary, backgroundColor: colors.primaryPale },
-  formError: { fontFamily: fonts.medium, color: colors.expense, fontSize: 12, marginTop: 12 },
+  formError: { fontWeight: fonts.medium, color: colors.expense, fontSize: typeScale.caption, marginTop: 12 },
   sheetActions: { flexDirection: 'row', gap: 8, marginTop: 24 },
   sheetBtn: { height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   gap: { marginTop: 8 },
   sheetCancel: { backgroundColor: colors.surface },
-  sheetCancelText: { fontFamily: fonts.semiBold, color: colors.expense, fontSize: 15 },
-  cancelPlain: { fontFamily: fonts.semiBold, color: colors.textSecondary, fontSize: 15 },
+  sheetCancelText: { fontWeight: fonts.semiBold, color: colors.expense, fontSize: typeScale.body },
+  cancelPlain: { fontWeight: fonts.semiBold, color: colors.textSecondary, fontSize: typeScale.body },
 });
 
 export default withScreen(SavingsGoalsScreen);

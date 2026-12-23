@@ -1,3 +1,5 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
 import { withScreen, useGrid, ScreenHeader, HeaderTitle } from '../../ui/Screen';
 import DonutChart from '../../components/insights/DonutChart';
 import { categoryStyle } from '../../categoryStyle';
@@ -5,7 +7,7 @@ import BrandRefresh from '../../ui/BrandRefresh';
 import {Highlight} from '../../components/SearchBar';
 import {matcher} from '../../search';
 import { useCallback, useRef, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -251,21 +253,21 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: { fontFamily: fonts.bold, fontSize: 24, color: colors.textPrimary },
+  title: { fontWeight: fonts.bold, fontSize: typeScale.title, color: colors.textPrimary },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 20, paddingBottom: 0, gap: 16 },
   totalBlock: { gap: 4 },
-  rangeTitle: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
-  total: { fontFamily: fonts.bold, fontSize: 34, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
-  offline: { fontFamily: fonts.regular, fontSize: 12, color: colors.expense },
+  rangeTitle: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
+  total: { fontWeight: fonts.bold, fontSize: typeScale.display, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  offline: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.expense },
   chartCard: { overflow: 'hidden' },
-  sectionTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary, marginTop: 8 },
-  empty: { fontFamily: fonts.regular, fontSize: 15, color: colors.textSecondary, textAlign: 'center', paddingVertical: 24 },
+  sectionTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary, marginTop: 8 },
+  empty: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', paddingVertical: 24 },
   dayCard: { gap: 12 },
   dayHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  dayDate: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary },
+  dayDate: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
   dayChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  dayChip: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, overflow: 'hidden' },
+  dayChip: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, overflow: 'hidden' },
 });
 
 function InsightsScreen() {

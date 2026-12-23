@@ -1,7 +1,9 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { memo, useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import AdminScreen, { ErrorNote } from '../components/admin/AdminScreen';
 import { handleForbidden } from '../components/admin/adminFailure';
@@ -90,10 +92,10 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   list: { paddingHorizontal: 20, paddingTop: 8, gap: 12, paddingBottom: 24 },
   row: { padding: 16, gap: 6 },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  action: { flexShrink: 1, fontFamily: fonts.semiBold, fontSize: 15, color: colors.primary },
-  time: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
-  detail: { fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary },
-  meta: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  action: { flexShrink: 1, fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.primary },
+  time: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
+  detail: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary },
+  meta: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   more: { marginTop: 8 },
 });
 

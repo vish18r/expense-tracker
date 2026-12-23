@@ -1,7 +1,9 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import Overlay from '../ui/Overlay';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import TextField from '../components/TextField';
 import FadeSlideIn from '../components/FadeSlideIn';
@@ -12,7 +14,6 @@ import { confirmEmailVerificationCode, register, sendEmailVerificationCode } fro
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
 import { fonts } from '../theme';
-import { useFontFamily } from '../theme/FontContext';
 import {
   validateConfirmPassword,
   validateEmail,
@@ -48,8 +49,8 @@ function SignupScreen() {
 
   const [errors, setErrors] = useState<Record<string, string | null>>({});
 
-  const titleFont = useFontFamily('Poppins_600SemiBold');
-  const regularFont = useFontFamily('Poppins_400Regular');
+  const titleFont = '600' as const;
+  const regularFont = '400' as const;
 
   useEffect(() => {
     return () => {
@@ -190,7 +191,7 @@ function SignupScreen() {
       <View style={{ width: '100%', height: 150 }}>
       </View>
       <FadeSlideIn style={styles.body}>
-        <Text style={[styles.title, { fontFamily: titleFont }]}>Create Account</Text>
+        <Text style={[styles.title, { fontWeight: titleFont }]}>Create Account</Text>
       </FadeSlideIn>
 
       <FadeSlideIn delay={120} style={styles.body}>
@@ -264,7 +265,7 @@ function SignupScreen() {
       />
 
       <View style={styles.footer}>
-        <Text style={[styles.footerText, { fontFamily: regularFont }]}>
+        <Text style={[styles.footerText, { fontWeight: regularFont }]}>
           Already have an account?{' '}
           <Text style={styles.loginLink} onPress={() => router.replace('/login')}>
             Log in
@@ -277,8 +278,8 @@ function SignupScreen() {
         <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={styles.modalBackdrop}>
           <ScrollView style={{flexGrow:0,width:'100%'}} keyboardShouldPersistTaps="handled">
           <View style={styles.modalCard}>
-            <Text style={[styles.modalTitle, { fontFamily: titleFont }]}>Enter verification code</Text>
-            <Text style={[styles.modalSubtitle, { fontFamily: regularFont }]}>
+            <Text style={[styles.modalTitle, { fontWeight: titleFont }]}>Enter verification code</Text>
+            <Text style={[styles.modalSubtitle, { fontWeight: regularFont }]}>
               Code sent to {email}
             </Text>
 
@@ -305,7 +306,7 @@ function SignupScreen() {
 
             <View style={styles.resendRow}>
               {otpSecondsLeft > 0 ? (
-                <Text style={[styles.resendText, { fontFamily: regularFont }]}>
+                <Text style={[styles.resendText, { fontWeight: regularFont }]}>
                   Resend code in {otpSecondsLeft}s
                 </Text>
               ) : (
@@ -331,15 +332,15 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 32 },
   body: { paddingHorizontal: 20, paddingTop: 8 },
-  title: { fontSize: 24, color: colors.textPrimary, textAlign: 'center', marginBottom: 32, marginTop: 24 },
+  title: { fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center', marginBottom: 32, marginTop: 24 },
   row: { flexDirection: 'row', gap: 12 },
   halfField: { flex: 1 },
-  verifyLink: { color: colors.primary, fontSize: 13, textDecorationLine: 'underline', fontFamily: fonts.semiBold },
-  verifiedLabel: { color: colors.income, fontSize: 13, fontFamily: fonts.semiBold },
+  verifyLink: { color: colors.primary, fontSize: typeScale.caption, textDecorationLine: 'underline', fontWeight: fonts.semiBold },
+  verifiedLabel: { color: colors.income, fontSize: typeScale.caption, fontWeight: fonts.semiBold },
   link: { color: colors.primary, textDecorationLine: 'underline' },
-  errorText: { fontSize: 12, color: colors.expense, marginTop: -8, marginBottom: 12 },
+  errorText: { fontSize: typeScale.caption, color: colors.expense, marginTop: -8, marginBottom: 12 },
   footer: { marginTop: 24, alignItems: 'center' },
-  footerText: { fontSize: 14, color: colors.textSecondary },
+  footerText: { fontSize: typeScale.body, color: colors.textSecondary },
   loginLink: { color: colors.primary, textDecorationLine: 'underline' },
   modalBackdrop: {
     flex: 1,
@@ -349,26 +350,26 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     padding: 24,
   },
   modalCard: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24, width: '100%' },
-  modalTitle: { fontSize: 18, color: colors.textPrimary, textAlign: 'center', marginBottom: 8 },
-  modalSubtitle: { fontSize: 13, color: colors.textSecondary, textAlign: 'center', marginBottom: 24 },
-  modalCancel: { fontSize: 14, color: colors.textSecondary, textAlign: 'center', marginTop: 16 },
+  modalTitle: { fontSize: typeScale.heading, color: colors.textPrimary, textAlign: 'center', marginBottom: 8 },
+  modalSubtitle: { fontSize: typeScale.caption, color: colors.textSecondary, textAlign: 'center', marginBottom: 24 },
+  modalCancel: { fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginTop: 16 },
   codeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 24 },
   codeBox: {
     width: 44,
-    height: 52,
+    minHeight: 52,
     borderWidth: 1,
     borderColor: colors.cardBorder,
     borderRadius: 16,
     textAlign: 'center',
-    fontSize: 18,
+    fontSize: typeScale.heading,
     color: colors.textPrimary,
     backgroundColor: colors.inputBackground,
   },
   resendRow: { alignItems: 'center', marginTop: 16 },
-  resendText: { fontSize: 13, color: colors.textSecondary },
-  resendLink: { fontSize: 13, color: colors.primary, fontFamily: fonts.semiBold, textDecorationLine: 'underline' },
+  resendText: { fontSize: typeScale.caption, color: colors.textSecondary },
+  resendLink: { fontSize: typeScale.caption, color: colors.primary, fontWeight: fonts.semiBold, textDecorationLine: 'underline' },
   codeBoxError: { borderColor: colors.expense },
-  otpErrorText: { fontSize: 12, color: colors.expense, textAlign: 'center', marginBottom: 12 },
+  otpErrorText: { fontSize: typeScale.caption, color: colors.expense, textAlign: 'center', marginBottom: 12 },
 });
 
 export default withScreen(SignupScreen, { top:true, bottom:true });

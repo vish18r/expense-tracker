@@ -1,7 +1,9 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen, ScreenHeader } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
-import { Alert, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -155,18 +157,18 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
   navBtn: { width: 44, height: 44, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary },
-  note: { fontSize: 13, color: colors.textSecondary, lineHeight: 20 },
+  title: { fontSize: typeScale.heading, fontWeight: fonts.semiBold, color: colors.textPrimary },
+  note: { fontSize: typeScale.caption, color: colors.textSecondary, lineHeight: 20 },
   card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 8 },
-  cardTitle: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary, flexShrink: 1 },
+  cardTitle: { fontSize: typeScale.heading, fontWeight: fonts.semiBold, color: colors.textPrimary, flexShrink: 1 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 32 },
-  label: { fontSize: 13, color: colors.textSecondary, flexShrink: 1 },
-  value: { fontSize: 13, color: colors.textPrimary, fontFamily: fonts.semiBold, textAlign: 'right' },
+  label: { fontSize: typeScale.caption, color: colors.textSecondary, flexShrink: 1 },
+  value: { fontSize: typeScale.caption, color: colors.textPrimary, fontWeight: fonts.semiBold, textAlign: 'right' },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  traceLine: { fontSize: 12, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  traceLine: { fontSize: typeScale.caption, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
   traceButtons: { flexDirection: 'row', gap: 12, marginTop: 8 },
   traceBtn: { flex: 1, minHeight: 48, borderRadius: 16, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
-  traceBtnText: { color: colors.primary, fontFamily: fonts.semiBold },
+  traceBtnText: { color: colors.primary, fontWeight: fonts.semiBold },
 });
 
 export default withScreen(CaptureHealthScreen);

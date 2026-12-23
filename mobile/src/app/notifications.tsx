@@ -1,9 +1,11 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import {grouped} from '../noticeModel';
 import { AI_NAME } from '../brand';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 import Chip from '../ui/Chip';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -143,7 +145,7 @@ function Card({n,index}:{n:AppNotification;index:number}) {
         </View>
         <View style={{ flex: 1 }}>
           <View style={styles.cardTop}>
-            <Text style={[styles.cardTitle, n.isRead && { fontFamily: fonts.regular }]} numberOfLines={1}>{dark ? `${AI_NAME} · ${n.ids?.length??1}` : n.title}</Text>
+            <Text style={[styles.cardTitle, n.isRead && { fontWeight: fonts.regular }]} numberOfLines={1}>{dark ? `${AI_NAME} · ${n.ids?.length??1}` : n.title}</Text>
             <Text style={[styles.time, dark && { color: colors.textSecondary }]}>{timeLabel(n.createdAt)}</Text>
             {!n.isRead ? <View style={styles.dot} accessibilityLabel="Unread" /> : null}
           </View>
@@ -159,26 +161,26 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
-  title: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  title: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, paddingVertical: 8 },
-  offlineNote: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, paddingHorizontal: 20, paddingBottom: 4 },
+  offlineNote: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, paddingHorizontal: 20, paddingBottom: 4 },
   // Section titles: a caption-size heading with the group label kept in capitals.
-  sectionHeader: { fontFamily: fonts.semiBold, fontSize: 12, letterSpacing: 1, color: colors.textSecondary, marginTop: 24, marginBottom: 8 },
-  empty: { fontFamily: fonts.regular, textAlign: 'center', color: colors.textSecondary, marginTop: 48 },
+  sectionHeader: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, letterSpacing: 1, color: colors.textSecondary, marginTop: 24, marginBottom: 8 },
+  empty: { fontWeight: fonts.regular, textAlign: 'center', color: colors.textSecondary, marginTop: 48 },
   // One grouped card per notification: card surface, 20 px radius, hairline border.
   card: { flexDirection: 'row', gap: 16, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, marginBottom: 8 },
   cardDark: { backgroundColor: colors.card, borderColor: colors.primaryStrongTint },
   iconWrap: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cardTitle: { flex: 1, fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary },
-  time: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  cardTitle: { flex: 1, fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
+  time: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  cardBody: { fontFamily: fonts.regular, fontSize: 13, color: colors.textSecondary, marginTop: 4, lineHeight: 18 },
+  cardBody: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 4, lineHeight: 18 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
   showBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryButton, justifyContent: 'center' },
-  showText: { fontFamily: fonts.semiBold, color: colors.onPrimary, fontSize: 13 },
+  showText: { fontWeight: fonts.semiBold, color: colors.onPrimary, fontSize: typeScale.caption },
   laterBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, justifyContent: 'center' },
-  laterText: { fontFamily: fonts.medium, color: colors.textPrimary, fontSize: 13 },
+  laterText: { fontWeight: fonts.medium, color: colors.textPrimary, fontSize: typeScale.caption },
 });
 
 export default withScreen(NotificationsScreen);

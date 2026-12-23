@@ -1,3 +1,5 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import Animated,{useSharedValue,useAnimatedStyle,withSpring,runOnJS} from 'react-native-reanimated';
 import {Gesture,GestureDetector} from 'react-native-gesture-handler';
 import {SPRING} from '../motion';
@@ -7,7 +9,7 @@ import { ScreenHeader, HeaderTitle } from '../ui/Screen';
 import Overlay from '../ui/Overlay';
 import {router} from 'expo-router';
 import React from 'react';
-import {Text,View,TextInput,Pressable,ScrollView,RefreshControl,KeyboardAvoidingView} from 'react-native';
+import { View, Pressable, ScrollView, RefreshControl, KeyboardAvoidingView } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useTheme} from '../themeMode';
 import {fonts} from '../theme';
@@ -17,7 +19,7 @@ import HamburgerButton from './HamburgerButton';
 type Children={children:React.ReactNode};
 export function Label({children,big=false}:Children & {big?:boolean}){
  const c=useTheme();
- return <Text style={{flexShrink:1,fontVariant:['tabular-nums'],color:c.textPrimary,fontFamily:big?fonts.semiBold:fonts.regular,fontSize:big?19:14}}>{children}</Text>
+ return <Text style={{flexShrink:1,fontVariant:['tabular-nums'],color:c.textPrimary,fontWeight:big?fonts.semiBold:fonts.regular,fontSize:big?typeScale.heading:typeScale.body}}>{children}</Text>
 }
 export function Page({title,children,refresh,busy=false,back=false}:Children & {back?:boolean;title:string;refresh?:()=>void;busy?:boolean}){
  const c=useTheme();
@@ -34,12 +36,12 @@ export function Field({label,value,set,numeric,locked}:{
  label:string;value:string;set:(v:string)=>void;numeric?:boolean;locked?:boolean}){
  const c=useTheme();
  return <TextInput accessibilityLabel={label} editable={!locked} placeholder={label} placeholderTextColor={c.textSecondary}
-  autoCapitalize="none" keyboardType={numeric?'decimal-pad':'default'} style={{fontSize:16,color:c.textPrimary,borderRadius:14,padding:12,borderWidth:1,borderColor:c.cardBorder}}
+  autoCapitalize="none" keyboardType={numeric?'decimal-pad':'default'} style={{fontSize: typeScale.body,color:c.textPrimary,borderRadius:14,padding:12,borderWidth:1,borderColor:c.cardBorder}}
   value={value} onChangeText={set}/>
 }
 export function Link({text,press}:{text:string;press:()=>void}){
  const c=useTheme();
- return <Pressable accessibilityRole="button" onPress={press} style={{minHeight:44,justifyContent:'center',paddingRight:12}}><Text style={{color:c.primary,fontFamily:fonts.semiBold}}>{text}</Text></Pressable>
+ return <Pressable accessibilityRole="button" onPress={press} style={{minHeight:44,justifyContent:'center',paddingRight:12}}><Text style={{color:c.primary,fontWeight:fonts.semiBold}}>{text}</Text></Pressable>
 }
 export function Sheet({children,close,menu=false}:Children & {close:()=>void;menu?:boolean}){
  const c=useTheme();

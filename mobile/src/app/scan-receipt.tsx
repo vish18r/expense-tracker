@@ -1,10 +1,12 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import {DURATION as timings} from '../motion';
 import {cancelAnimation} from 'react-native-reanimated';
 import {useAnimationsOn} from '../ui/useMotionOn';
 import { withScreen } from '../ui/Screen';
 import { useEffect, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
@@ -173,7 +175,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   dim: { ...(StyleSheet.absoluteFill as object), backgroundColor: colors.overlay },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
   roundBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onDarkFaint, alignItems: 'center', justifyContent: 'center' },
-  title: { color: colors.cameraText, fontSize: 18, fontFamily: fonts.semiBold },
+  title: { color: colors.cameraText, fontSize: typeScale.heading, fontWeight: fonts.semiBold },
   frame: { width: FRAME, height: FRAME * 1.25 },
   corner: { position: 'absolute', width: CORNER, height: CORNER, borderColor: colors.cameraText, borderWidth: 3 },
   tl: { top: 0, left: 0, borderRightWidth: 0, borderBottomWidth: 0, borderTopLeftRadius: 14 },
@@ -181,17 +183,17 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   bl: { bottom: 0, left: 0, borderRightWidth: 0, borderTopWidth: 0, borderBottomLeftRadius: 14 },
   br: { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0, borderBottomRightRadius: 14 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 16, paddingHorizontal: 20 },
-  hint: { color: colors.cameraText, fontFamily: fonts.regular, fontSize: 12, opacity: 0.85 },
+  hint: { color: colors.cameraText, fontWeight: fonts.regular, fontSize: typeScale.caption, opacity: 0.85 },
   messageBox: { backgroundColor: colors.cameraPanel, borderRadius: 20, padding: 16, alignItems: 'center', gap: 4 },
-  messageText: { color: colors.cameraText, fontFamily: fonts.regular, fontSize: 15, textAlign: 'center' },
+  messageText: { color: colors.cameraText, fontWeight: fonts.regular, fontSize: typeScale.body, textAlign: 'center' },
   captureOuter: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.cameraText, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: colors.onPrimaryMuted },
   captureInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.cameraText },
-  permTitle: { color: colors.cameraText, fontSize: 18, fontFamily: fonts.bold, marginTop: 16 },
-  permBody: { color: colors.cameraMuted, fontSize: 15, fontFamily: fonts.regular, textAlign: 'center', marginTop: 8 },
+  permTitle: { color: colors.cameraText, fontSize: typeScale.heading, fontWeight: fonts.bold, marginTop: 16 },
+  permBody: { color: colors.cameraMuted, fontSize: typeScale.body, fontWeight: fonts.regular, textAlign: 'center', marginTop: 8 },
   permBtn: { minHeight: 52, paddingHorizontal: 32, borderRadius: 16, backgroundColor: colors.cameraText, alignItems: 'center', justifyContent: 'center', marginTop: 24 },
-  permBtnText: { color: colors.cameraBackground, fontFamily: fonts.semiBold, fontSize: 15 },
+  permBtnText: { color: colors.cameraBackground, fontWeight: fonts.semiBold, fontSize: typeScale.body },
   linkBtn: { minHeight: 44, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
-  linkText: { color: colors.cameraText, fontFamily: fonts.semiBold, fontSize: 15 },
+  linkText: { color: colors.cameraText, fontWeight: fonts.semiBold, fontSize: typeScale.body },
 });
 
 export default withScreen(ScanReceiptScreen);

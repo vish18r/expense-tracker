@@ -1,14 +1,16 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text, AppTextInput as TextInput } from '../../ui/AppText';
 import {ListRow} from '../../ui/kit';
 import { withScreen, useGrid, ScreenHeader, HeaderTitle } from '../../ui/Screen';
 import Overlay from '../../ui/Overlay';
 import {confirmLogout,exitAccount} from '../../components/confirmLogout';
-import {KeyboardAvoidingView,Platform} from 'react-native';
+import { KeyboardAvoidingView, Platform } from 'react-native';
 import {roleLabel} from '../../menuItems';
 import {useWhoAmI} from '../../useRole';
 import {Highlight} from '../../components/SearchBar';
 import { useCallback, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { Alert, Image, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -345,31 +347,31 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   editBadge: { position: 'absolute', right: -6, bottom: -6, width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   avatar: { width: 96, height: 96, borderRadius: 32, backgroundColor: colors.primaryPale, borderWidth: 3, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImg: { width: 96, height: 96 },
-  avatarText: { color: colors.primary, fontSize: 28, fontFamily: fonts.bold },
-  name: { color: colors.textPrimary, fontSize: 24, fontFamily: fonts.semiBold, marginTop: 12 },
+  avatarText: { color: colors.primary, fontSize: typeScale.title, fontWeight: fonts.bold },
+  name: { color: colors.textPrimary, fontSize: typeScale.title, fontWeight: fonts.semiBold, marginTop: 12 },
   retry: { marginTop: 8, minHeight: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
-  retryText: { color: colors.primary, fontSize: 12, fontFamily: fonts.medium },
-  email: { color: colors.textSecondary, fontSize: 14, marginTop: 4 },
+  retryText: { color: colors.primary, fontSize: typeScale.caption, fontWeight: fonts.medium },
+  email: { color: colors.textSecondary, fontSize: typeScale.body, marginTop: 4 },
   statsRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, marginTop: 16 },
   stat: { flex: 1, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16 },
-  statLabel: { color: colors.textSecondary, fontSize: 12 },
-  statValue: { fontVariant:['tabular-nums'],textAlign:'right', color: colors.textPrimary, fontSize: 18, fontFamily: fonts.semiBold, marginTop: 4 },
-  sectionTitle: { marginHorizontal:20,marginTop:24,fontFamily:fonts.semiBold,fontSize:15,color:colors.textSecondary },
+  statLabel: { color: colors.textSecondary, fontSize: typeScale.caption },
+  statValue: { fontVariant:['tabular-nums'],textAlign:'right', color: colors.textPrimary, fontSize: typeScale.heading, fontWeight: fonts.semiBold, marginTop: 4 },
+  sectionTitle: { marginHorizontal:20,marginTop:24,fontWeight:fonts.semiBold,fontSize: typeScale.body,color:colors.textSecondary },
   list: { marginHorizontal: 20, marginTop: 8, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 20, gap: 12 },
   rowIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
-  rowLabel: { flex: 1, fontSize: 15, color: colors.textPrimary, fontFamily: fonts.medium },
-  rowDetail: { fontSize: 12, color: colors.textSecondary },
+  rowLabel: { flex: 1, fontSize: typeScale.body, color: colors.textPrimary, fontWeight: fonts.medium },
+  rowDetail: { fontSize: typeScale.caption, color: colors.textSecondary },
   about: { alignItems: 'center', marginTop: 24, marginBottom: 8 },
-  aboutText: { fontSize: 12, color: colors.textSecondary, marginTop: 4 },
-  logout: { marginHorizontal: 20, marginTop: 16 },
+  aboutText: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 4 },
+  logout: { marginHorizontal: 20, marginTop: 16, width: 'auto' },
   backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
   modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24 },
-  modalTitle: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary, marginBottom: 16 },
-  modalInput: { minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.inputBackground, paddingHorizontal: 20, color: colors.textPrimary, fontSize: 15 },
+  modalTitle: { fontSize: typeScale.heading, fontWeight: fonts.semiBold, color: colors.textPrimary, marginBottom: 16 },
+  modalInput: { minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.inputBackground, paddingHorizontal: 20, color: colors.textPrimary, fontSize: typeScale.body },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12, marginTop: 20 },
   modalCancel: { minHeight: 44, paddingHorizontal: 20, justifyContent: 'center' },
-  modalCancelText: { color: colors.textSecondary, fontFamily: fonts.semiBold },
+  modalCancelText: { color: colors.textSecondary, fontWeight: fonts.semiBold },
   modalSave: { flex: 1 },
 });
 

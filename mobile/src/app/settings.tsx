@@ -1,3 +1,5 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import {useLocalSearchParams} from 'expo-router';
 import {settings,settingText} from '../search';
@@ -6,7 +8,7 @@ import {matcher} from '../search';
 import { useCallback, useRef, useState } from 'react';
 import RoleGuard from '../components/RoleGuard';
 import Button from '../components/Button';
-import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View, Pressable } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, View, Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -439,9 +441,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   content: { padding: 20 },
   group: { gap: 12 },
   reminderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  label: { fontSize: 13, color: colors.textSecondary, marginBottom: 4 },
-  hint: { fontSize: 12, color: colors.textSecondary, marginTop: 6 },
-  statusText: { fontSize: 14, color: colors.textSecondary, marginBottom: 12 },
+  label: { fontSize: typeScale.caption, color: colors.textSecondary, marginBottom: 4 },
+  hint: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 6 },
+  statusText: { fontSize: typeScale.body, color: colors.textSecondary, marginBottom: 12 },
   input: {
     backgroundColor: colors.card,
     borderRadius: 10,
@@ -464,11 +466,11 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   pressed: { opacity: 0.7 },
   deleteAccountBtn: { minHeight: 48, justifyContent: 'center', backgroundColor: colors.expensePale },
   aboutRow: { alignItems: 'center', paddingVertical: 12, marginBottom: 24 },
-  aboutVersion: { fontSize: 12, color: colors.textSecondary, marginTop: 4 },
+  aboutVersion: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 4 },
   avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.border },
   avatarPlaceholder: { alignItems: 'center', justifyContent: 'center' },
-  avatarPlaceholderText: { fontSize: 11, color: colors.textSecondary },
+  avatarPlaceholderText: { fontSize: typeScale.small, color: colors.textSecondary },
   avatarButtons: { flex: 1, gap: 8 },
   smallBtn: {
     backgroundColor: colors.card,
@@ -479,8 +481,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderColor: colors.border,
     alignItems: 'center',
   },
-  smallBtnText: { color: colors.primaryButton, fontWeight: '600', fontSize: 13 },
-  removeText: { color: colors.expense, fontWeight: '600', fontSize: 13 },
+  smallBtnText: { color: colors.primaryButton, fontWeight: '600', fontSize: typeScale.caption },
+  removeText: { color: colors.expense, fontWeight: '600', fontSize: typeScale.caption },
   ctaSpacing: { marginTop: 8 },
   appearanceRow: { flexDirection: 'row', gap: 10, marginBottom: 8 },
   appearanceCard: {
@@ -494,11 +496,11 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     backgroundColor: colors.card,
   },
   appearanceCardSelected: { borderColor: colors.primary },
-  appearanceLabel: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
+  appearanceLabel: { fontSize: typeScale.caption, fontWeight: '600', color: colors.textPrimary },
   appearanceLabelSelected: { color: colors.primary, fontWeight: '700' },
   reduceRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, marginBottom: 8 },
-  reduceTitle: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
-  reduceHint: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  reduceTitle: { fontSize: typeScale.body, fontWeight: '600', color: colors.textPrimary },
+  reduceHint: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 2 },
   swatch: {
     width: 64,
     height: 44,

@@ -1,7 +1,7 @@
 import { withScreen } from '../ui/Screen';
 import {useCallback,useState,useRef} from 'react';
 import {router,useFocusEffect} from 'expo-router';
-import {View,Alert,Pressable} from 'react-native';
+import { View, Alert, Pressable } from 'react-native';
 import {Page,Card,Link,Label,Field} from '../components/ShopUI';
 import {Balance,progress,rupees,statusLabel,when} from '../baki';
 import {Status} from '../components/Baki';

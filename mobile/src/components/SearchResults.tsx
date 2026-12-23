@@ -1,8 +1,10 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import {incomeRows,incomeSources,type IncomeEntry} from '../incomeStore';
 import {incomeHit} from '../incomeStats';
 import {incomeDefaults} from './IncomeSheet';
 import {useEffect,useState} from 'react';
-import {Alert,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {router} from 'expo-router';
 import {apiFetch} from '../api/client';
 import {searchLocal} from '../db';
@@ -93,11 +95,11 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.background },
   results: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 120, gap: 16 },
   group: { gap: 8 },
-  groupTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  groupTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   groupCard: { padding: 0, overflow: 'hidden' },
   row: { paddingHorizontal: 16, paddingVertical: 14, gap: 4, backgroundColor: colors.card },
   rowDivider: { borderTopWidth: 1, borderTopColor: colors.border },
   rowPressed: { opacity: 0.7 },
-  rowTitle: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary },
-  rowDetail: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  rowTitle: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary },
+  rowDetail: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
 });

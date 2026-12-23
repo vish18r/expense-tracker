@@ -1,5 +1,7 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -99,9 +101,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   swipeWrap: { position: 'relative' },
   swipeBg: { position: 'absolute', right: 0, top: 0, bottom: 0, width: SWIPE_MAX, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.expenseFill, borderRadius: 12 },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  icon: { fontSize: 20 },
+  icon: { fontSize: typeScale.heading },
   mid: { flex: 1 },
-  title: { fontSize: 15, fontWeight: '600', color: colors.textPrimary },
-  sub: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  amount: { maxWidth:'46%',textAlign:'right',fontVariant:['tabular-nums'],fontSize: 15, fontWeight: '700', marginLeft: 8 },
+  title: { fontSize: typeScale.body, fontWeight: '600', color: colors.textPrimary },
+  sub: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 2 },
+  amount: { maxWidth:'46%',textAlign:'right',fontVariant:['tabular-nums'],fontSize: typeScale.body, fontWeight: '700', marginLeft: 8 },
 });

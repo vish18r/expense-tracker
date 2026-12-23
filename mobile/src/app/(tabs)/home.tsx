@@ -1,9 +1,11 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
 import { withScreen, useGrid } from '../../ui/Screen';
 import Overlay from '../../ui/Overlay';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -363,29 +365,29 @@ function QuickLink({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyph
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  cloudStatus: { fontSize: 12, color: colors.textPrimary, paddingTop: 8, paddingBottom: 4 },
+  cloudStatus: { fontSize: typeScale.caption, color: colors.textPrimary, paddingTop: 8, paddingBottom: 4 },
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 0 },
   band: { paddingTop: 8, paddingHorizontal: 20, paddingBottom: 0 },
   body: { paddingHorizontal: 20, paddingTop: 12 },
   rowWrap: { paddingHorizontal: 20, backgroundColor: colors.cardBg, marginHorizontal: 20 },
   notifBanner: { backgroundColor: colors.trackBg, borderRadius: 14, padding: 12, marginTop: 8, borderWidth: 1, borderColor: colors.primaryLight },
-  notifBannerText: { color: colors.primaryDark, fontWeight: '600', fontSize: 13 },
+  notifBannerText: { color: colors.primaryDark, fontWeight: '600', fontSize: typeScale.caption },
   links: { gap: 8, paddingVertical: 14 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.cardBg },
-  linkText: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
+  linkText: { fontSize: typeScale.caption, fontWeight: '600', color: colors.textPrimary },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 4 },
-  sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.textPrimary },
+  sectionTitle: { fontSize: typeScale.heading, fontWeight: '700', color: colors.textPrimary },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 4 },
-  seeAllText: { fontSize: 13, fontWeight: '600', color: colors.primary },
+  seeAllText: { fontSize: typeScale.caption, fontWeight: '600', color: colors.primary },
   empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
   modalBackdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', alignItems: 'center', padding: 24 },
   monthPickerCard: { backgroundColor: colors.cardBg, borderRadius: 16, width: '100%', maxHeight: '70%', paddingVertical: 8 },
   monthOption: { paddingHorizontal: 20, paddingVertical: 14, minHeight: 48 },
   monthOptionActive: { backgroundColor: colors.trackBg },
-  monthOptionText: { fontSize: 15, color: colors.primary, fontWeight: '600' },
+  monthOptionText: { fontSize: typeScale.body, color: colors.primary, fontWeight: '600' },
   monthOptionTextActive: { color: colors.textPrimary },
-  monthHistoryLabel: { fontSize: 12, fontWeight: '700', color: colors.textSecondary, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 4 },
+  monthHistoryLabel: { fontSize: typeScale.caption, fontWeight: '700', color: colors.textSecondary, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 4 },
 });
 
 export default withScreen(HomeScreen, { keyboard:true });

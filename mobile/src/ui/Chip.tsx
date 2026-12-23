@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
+import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { useStyles } from '../themeMode';
 import type { Palette } from '../theme';
 
@@ -32,7 +34,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   idle: { backgroundColor: colors.background, borderColor: colors.border },
   selected: { backgroundColor: colors.primaryPale, borderColor: colors.primaryPale },
   pressed: { opacity: 0.8 },
-  text: { fontSize: 13, fontWeight: '600' },
+  text: { fontSize: typeScale.caption, fontWeight: '600' },
   textIdle: { color: colors.textPrimary },
   textSelected: { color: colors.primaryDark },
 });

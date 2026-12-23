@@ -1,5 +1,7 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { usePathname } from 'expo-router';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { getBiometricLock } from '../api/profile';
@@ -94,6 +96,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     zIndex: 1000,
     elevation: 1000,
   },
-  title: { fontSize: 20, fontWeight: '600', color: colors.textPrimary, marginBottom: 24 },
+  title: { fontSize: typeScale.heading, fontWeight: '600', color: colors.textPrimary, marginBottom: 24 },
   button: { maxWidth: 280 },
 });

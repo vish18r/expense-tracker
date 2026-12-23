@@ -1,5 +1,7 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
@@ -116,7 +118,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     marginBottom: 16,
     gap: 8,
   },
-  input: { flex: 1, paddingVertical: 10, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary },
+  input: { flex: 1, paddingVertical: 10, fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary },
   iconButton: { padding: 8 },
   addButton: {
     backgroundColor: colors.primary,
@@ -126,5 +128,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     paddingHorizontal: 16,
   },
   addButtonDisabled: { backgroundColor: colors.disabled },
-  addButtonText: { color: colors.onPrimary, fontFamily: fonts.semiBold, fontSize: 14 },
+  addButtonText: { color: colors.onPrimary, fontWeight: fonts.semiBold, fontSize: typeScale.body },
 });

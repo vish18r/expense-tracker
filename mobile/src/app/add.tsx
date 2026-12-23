@@ -1,8 +1,10 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { withScreen, ScreenHeader } from '../ui/Screen';
 import { setAddOpen } from '../addOpenStore';
 import {Highlight} from '../components/SearchBar';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -405,12 +407,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   content: { paddingHorizontal: SIDE_PADDING, gap: 24 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  headerTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   amountBlock: { alignItems: 'center', gap: 4, paddingVertical: 8 },
-  amountLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
+  amountLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  amountPrefix: { fontFamily: fonts.bold, fontSize: 34, color: colors.textPrimary, marginRight: 6 },
-  amountInput: { fontFamily: fonts.bold, fontSize: 34, color: colors.textPrimary, textAlign: 'left', padding: 0, fontVariant: ['tabular-nums'] },
+  amountPrefix: { fontWeight: fonts.bold, fontSize: typeScale.display, color: colors.textPrimary, marginRight: 6 },
+  amountInput: { fontWeight: fonts.bold, fontSize: typeScale.display, color: colors.textPrimary, textAlign: 'left', padding: 0, fontVariant: ['tabular-nums'] },
   detectChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -421,8 +423,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderRadius: 999,
     backgroundColor: colors.primaryPale,
   },
-  detectText: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.primary },
-  sectionLabel: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary, marginBottom: 8 },
+  detectText: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.primary },
+  sectionLabel: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary, marginBottom: 8 },
   categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP, marginTop: 8 },
   categoryTile: {
     minHeight: 72,
@@ -436,8 +438,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
   },
-  categoryTileText: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
-  categoryTileTextActive: { fontFamily: fonts.semiBold, color: colors.primary },
+  categoryTileText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
+  categoryTileTextActive: { fontWeight: fonts.semiBold, color: colors.primary },
   dateChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   rows: { gap: 8 },
   infoRow: {
@@ -451,21 +453,21 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderColor: colors.cardBorder,
     paddingHorizontal: 20,
   },
-  rowInput: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.textPrimary, minHeight: 44, padding: 0 },
+  rowInput: { flex: 1, fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary, minHeight: 44, padding: 0 },
   chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 8 },
-  error: { fontFamily: fonts.medium, fontSize: 13, color: colors.expense },
+  error: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.expense },
   receiptButtonsRow: { flexDirection: 'row', gap: 8 },
   receiptBtn: { flex: 1, minHeight: 52, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
-  receiptBtnText: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary },
+  receiptBtnText: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary },
   receiptPreviewWrap: { alignItems: 'flex-start', gap: 4 },
   receiptPreview: { width: 140, height: 140, borderRadius: 16, backgroundColor: colors.primaryPale },
   receiptPdfPlaceholder: { alignItems: 'center', justifyContent: 'center' },
-  receiptPdfText: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary, textAlign: 'center' },
+  receiptPdfText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, textAlign: 'center' },
   receiptRemoveBtn: { minHeight: 44, justifyContent: 'center' },
-  receiptRemoveText: { fontFamily: fonts.semiBold, color: colors.expense },
-  receiptScanningText: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 12, marginTop: 4 },
+  receiptRemoveText: { fontWeight: fonts.semiBold, color: colors.expense },
+  receiptScanningText: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption, marginTop: 4 },
   deleteBtn: { alignItems: 'center', minHeight: 44, justifyContent: 'center' },
-  deleteText: { fontFamily: fonts.semiBold, color: colors.expense },
+  deleteText: { fontWeight: fonts.semiBold, color: colors.expense },
 });
 
 export default withScreen(AddScreen);

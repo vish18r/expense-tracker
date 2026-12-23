@@ -1,3 +1,7 @@
+import {AppText} from './AppText';
+import {scale} from '../typography';
+import {useTheme} from '../themeMode';
+import {View} from 'react-native';
 import { Image, ImageStyle, StyleProp } from 'react-native';
 
 type Props = { size?: number; style?: StyleProp<ImageStyle> };
@@ -14,17 +18,13 @@ export function CoinMark({ size = 36, style }: Props) {
   );
 }
 
-// The full logo is 1492 x 812.
-const FULL_RATIO = 1492 / 812;
-
-/** Coin + name. TODO: replace assets/logo-horizontal.png with the final logo when it is delivered. */
-export function LogoHorizontal({ height = 64, style }: { height?: number; style?: StyleProp<ImageStyle> }) {
-  return (
-    <Image
-      source={require('../../assets/logo-horizontal.png')}
-      style={[{ height, width: height * FULL_RATIO }, style]}
-      resizeMode="contain"
-      accessibilityLabel="Expense Tracker"
-    />
-  );
+// Keep the original mark and render the name with the active app face.
+export function LogoHorizontal({height=64}:{height?:number}){
+  const colors=useTheme();
+  return <View style={{minHeight:height,maxWidth:'100%',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8}}>
+    <CoinMark size={Math.min(48,height)}/>
+    <AppText numberOfLines={2} adjustsFontSizeToFit accessibilityRole="header"
+      style={{color:colors.textPrimary,textAlign:'center',flexShrink:1,fontWeight:'700',
+        fontSize:height>=64?scale.title:scale.heading}}>Expense Tracker</AppText>
+  </View>;
 }

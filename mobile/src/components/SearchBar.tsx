@@ -1,5 +1,7 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import {useEffect,useRef,useState} from 'react';
-import {Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import {collectionViewer} from '../api/client';
@@ -82,14 +84,14 @@ export default function SearchBar({onChange,empty=false,initial='',label='Search
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  hit: { backgroundColor: colors.primaryPale, color: colors.primaryPressed, fontFamily: fonts.bold },
+  hit: { backgroundColor: colors.primaryPale, color: colors.primaryPressed, fontWeight: fonts.bold },
   field: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.inputBackground, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, paddingLeft: 16, minHeight: 52 },
-  input: { flex: 1, color: colors.textPrimary, fontFamily: fonts.regular, fontSize: 15, minHeight: 52, paddingHorizontal: 4 },
+  input: { flex: 1, color: colors.textPrimary, fontWeight: fonts.regular, fontSize: typeScale.body, minHeight: 52, paddingHorizontal: 4 },
   clearBtn: { minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   recent: { gap: 8, paddingTop: 8 },
   recentChip: { minHeight: 36 },
   clearChip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
-  clearText: { fontFamily: fonts.medium, fontSize: 13, color: colors.primary },
+  clearText: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.primary },
   emptyRow: { minHeight: 44, justifyContent: 'center', paddingTop: 4 },
-  emptyText: { fontFamily: fonts.regular, fontSize: 13, color: colors.textSecondary },
+  emptyText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
 });

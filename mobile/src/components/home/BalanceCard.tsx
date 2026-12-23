@@ -1,10 +1,12 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
 import {DURATION as timings} from '../../motion';
 import {cancelAnimation} from 'react-native-reanimated';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useAnimationsOn } from '../../ui/useMotionOn';
 import { standardEasing } from '../../ui/useMotion';
 import { useState, useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatMoney } from '../../format';
 import { useStyles, useTheme } from '../../themeMode';
@@ -15,6 +17,8 @@ import PressableScale from '../../ui/PressableScale';
 type Props = { balance: number; income: number; expense: number; monthTitle: string; onPressMonth: () => void };
 
 export default function BalanceCard({ balance, income, expense, monthTitle, onPressMonth }: Props) {
+  const {width,fontScale}=useWindowDimensions();
+  const stacked=width/fontScale<350;
   const [hidden, setHidden] = useState(false);
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -46,7 +50,7 @@ export default function BalanceCard({ balance, income, expense, monthTitle, onPr
           </PressableScale>
         </View>
       </View>
-      <View style={styles.tiles}>
+      <View style={[styles.tiles,stacked&&{flexDirection:'column'}]}>
         <Tile icon="arrow-down" tint={colors.incomeFill} pale={colors.onDarkFaint} label="Income" value={hidden ? '••••' : formatMoney(income)} />
         <Tile icon="arrow-up" tint={colors.expenseFill} pale={colors.onDarkFaint} label="Expenses" value={hidden ? '••••' : formatMoney(expense)} />
       </View>
@@ -74,17 +78,17 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   card: { backgroundColor: colors.ink, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, marginTop: 16, overflow: 'hidden' },
   glow: { position: 'absolute', top: -80, right: -80, width: 220, height: 220, borderRadius: 110, backgroundColor: colors.primary, opacity: 0.32 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: { color: colors.onInkMuted, fontSize: 13, fontWeight: '600' },
+  label: { flexShrink:1, color: colors.onInkMuted, fontSize: typeScale.caption, fontWeight: '600' },
   monthPill: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 8 },
-  monthText: { color: colors.onInkMuted, fontSize: 12, fontWeight: '600' },
+  monthText: { color: colors.onInkMuted, fontSize: typeScale.caption, fontWeight: '600' },
   amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-  amount: { color: colors.onInk, fontSize: 34, fontWeight: '800', flex: 1 },
+  amount: { fontVariant:['tabular-nums'], color: colors.onInk, fontSize: typeScale.display, fontWeight: '800', flex: 1 },
   eye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   tiles: { flexDirection: 'row', gap: 8, backgroundColor: colors.ink, paddingHorizontal: 12, paddingBottom: 12, borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
-  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.onDarkFaint, borderRadius: 16, padding: 14 },
+  tile: { flexGrow:1, flexShrink:1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.onDarkFaint, borderRadius: 16, padding: 14 },
   tileCircle: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  tileLabel: { color: colors.onInkMuted, fontSize: 11 },
-  tileValue: { color: colors.onInk, fontSize: 15, fontWeight: '700', marginTop: 2, fontVariant: ['tabular-nums'] },
+  tileLabel: { color: colors.onInkMuted, fontSize: typeScale.small },
+  tileValue: { color: colors.onInk, fontSize: typeScale.body, fontWeight: '700', marginTop: 2, fontVariant: ['tabular-nums'] },
 });
 
 /** Slow diagonal light sweep across the card. Off when animations are reduced. */

@@ -1,21 +1,12 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import {DURATION as timings} from '../motion';
 import {useAnimationsOn} from '../ui/useMotionOn';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import Overlay from '../ui/Overlay';
 import {apiFetch} from '../api/client';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Alert,
-  AppState,
-  FlatList,
-  ScrollView,
-  Pressable,
-  Share,
-  StyleSheet,
-  Text,
-
-  View,
-} from 'react-native';
+import { Alert, AppState, FlatList, ScrollView, Pressable, Share, StyleSheet, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import {IncomeSheet, defaults, type Channel} from '../components/IncomeSheet';
 import {useRole} from '../useRole';
@@ -96,7 +87,7 @@ const Row = memo(function Row({
       style={styles.row}
     >
       <Animated.View pointerEvents="none" style={[styles.flash, flashStyle]} />
-      <View style={styles.railIcon}><Text style={{color:channel.color,fontSize:20,fontFamily:fonts.bold}}>{channel.icon}</Text></View>
+      <View style={styles.railIcon}><Text style={{color:channel.color,fontSize: typeScale.heading,fontWeight:fonts.bold}}>{channel.icon}</Text></View>
       <View style={styles.rowTimeBox}>
         <Text style={styles.rowTime}>{formatTimeIST(item.occurredAt)}</Text>
         <Text style={styles.rowDate}>{formatDateIST(item.occurredAt)}</Text>
@@ -490,72 +481,72 @@ function DailyCollectionScreen() {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
-  title: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  title: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
-  dateLabel: { flex: 1, textAlign: 'center', fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary },
+  dateLabel: { flex: 1, textAlign: 'center', fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
   todayChip: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
-  todayChipText: { fontFamily: fonts.semiBold, color: colors.primaryPressed, fontSize: 13 },
+  todayChipText: { fontWeight: fonts.semiBold, color: colors.primaryPressed, fontSize: typeScale.caption },
   // Ink hero: the day's total on the dark ink surface, with the text tokens for ink.
   hero: { backgroundColor: colors.ink, borderRadius: 20, padding: 24, gap: 4 },
-  heroLabel: { fontFamily: fonts.regular, color: colors.onInkMuted, fontSize: 12 },
-  heroAmount: { fontFamily: fonts.bold, color: colors.onInk, fontSize: 34, lineHeight: 42, fontVariant: ['tabular-nums'] },
+  heroLabel: { fontWeight: fonts.regular, color: colors.onInkMuted, fontSize: typeScale.caption },
+  heroAmount: { fontWeight: fonts.bold, color: colors.onInk, fontSize: typeScale.display, lineHeight: 42, fontVariant: ['tabular-nums'] },
   heroRow: { flexDirection: 'row', gap: 24, marginTop: 16 },
   heroStat: {},
-  heroStatValue: { fontFamily: fonts.semiBold, color: colors.onInk, fontSize: 18, fontVariant: ['tabular-nums'] },
-  heroStatLabel: { fontFamily: fonts.regular, color: colors.onInkMuted, fontSize: 12 },
-  compare: { fontFamily: fonts.regular, color: colors.onInkMuted, fontSize: 12, marginTop: 16 },
+  heroStatValue: { fontWeight: fonts.semiBold, color: colors.onInk, fontSize: typeScale.heading, fontVariant: ['tabular-nums'] },
+  heroStatLabel: { fontWeight: fonts.regular, color: colors.onInkMuted, fontSize: typeScale.caption },
+  compare: { fontWeight: fonts.regular, color: colors.onInkMuted, fontSize: typeScale.caption, marginTop: 16 },
   twoCol: { flexDirection: 'row', gap: 16 },
   smallCard: { flex: 1, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16 },
-  smallLabel: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 12 },
-  smallValue: { fontFamily: fonts.semiBold, color: colors.textPrimary, fontSize: 18, marginTop: 4, fontVariant: ['tabular-nums'] },
-  smallSub: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 11, marginTop: 2 },
+  smallLabel: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption },
+  smallValue: { fontWeight: fonts.semiBold, color: colors.textPrimary, fontSize: typeScale.heading, marginTop: 4, fontVariant: ['tabular-nums'] },
+  smallSub: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.small, marginTop: 2 },
   chartCard: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 8 },
-  sectionTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
+  sectionTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   // Source chips: a tile per source, the selected one outlined in its own colour.
   sourceChip: { minWidth: 136, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.background, gap: 6 },
   sourceChipOn: { borderWidth: 2 },
-  sourceChipName: { fontFamily: fonts.medium, color: colors.textPrimary, fontSize: 13 },
-  sourceChipAmount: { fontFamily: fonts.semiBold, color: colors.textPrimary, fontSize: 15, fontVariant: ['tabular-nums'] },
+  sourceChipName: { fontWeight: fonts.medium, color: colors.textPrimary, fontSize: typeScale.caption },
+  sourceChipAmount: { fontWeight: fonts.semiBold, color: colors.textPrimary, fontSize: typeScale.body, fontVariant: ['tabular-nums'] },
   bars: { flexDirection: 'row', alignItems: 'flex-end', height: 74, marginTop: 12, gap: 2 },
   barCol: { flex: 1, justifyContent: 'flex-end' },
   bar: { backgroundColor: colors.primary, borderRadius: 2 },
   half: { flex: 1, width: undefined },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
-  axisText: { fontFamily: fonts.regular, fontSize: 10, color: colors.textSecondary },
+  axisText: { fontWeight: fonts.regular, fontSize: typeScale.small, color: colors.textSecondary },
   // Timeline entry: a channel-tinted rail on the left, then the time, name and amount.
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 20, paddingVertical: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, overflow: 'hidden' },
   flash: { ...StyleSheet.absoluteFill, backgroundColor: colors.primaryPale },
   railIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   rowTimeBox: { width: 76 },
-  rowTime: { fontFamily: fonts.medium, fontSize: 12, color: colors.textPrimary },
-  rowDate: { fontFamily: fonts.regular, fontSize: 11, color: colors.textSecondary, marginTop: 2 },
-  rowName: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary },
+  rowTime: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.textPrimary },
+  rowDate: { fontWeight: fonts.regular, fontSize: typeScale.small, color: colors.textSecondary, marginTop: 2 },
+  rowName: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, marginTop: 4 },
-  badgeText: { fontFamily: fonts.semiBold, fontSize: 11 },
-  rowAmount: { fontFamily: fonts.bold, fontSize: 15, color: colors.income, fontVariant: ['tabular-nums'] },
-  empty: { fontFamily: fonts.regular, textAlign: 'center', color: colors.textSecondary, marginTop: 24, paddingHorizontal: 20 },
+  badgeText: { fontWeight: fonts.semiBold, fontSize: typeScale.small },
+  rowAmount: { fontWeight: fonts.bold, fontSize: typeScale.body, color: colors.income, fontVariant: ['tabular-nums'] },
+  empty: { fontWeight: fonts.regular, textAlign: 'center', color: colors.textSecondary, marginTop: 24, paddingHorizontal: 20 },
   backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
   modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, padding: 24, gap: 12 },
-  modalTitle: { fontFamily: fonts.semiBold, fontSize: 18, color: colors.textPrimary },
-  input: { minHeight: 48, borderRadius: 16, backgroundColor: colors.inputBackground, paddingHorizontal: 20, color: colors.textPrimary, fontFamily: fonts.regular, fontSize: 15 },
+  modalTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
+  input: { minHeight: 48, borderRadius: 16, backgroundColor: colors.inputBackground, paddingHorizontal: 20, color: colors.textPrimary, fontWeight: fonts.regular, fontSize: typeScale.body },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 },
   cancel: { minHeight: 44, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
-  cancelText: { fontFamily: fonts.medium, color: colors.textSecondary },
+  cancelText: { fontWeight: fonts.medium, color: colors.textSecondary },
   waitDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.warning, marginRight: 4 },
   ledgerLabel: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
   ledgerDot: { width: 8, height: 8, borderRadius: 4 },
   ledgerDotWait: { backgroundColor: colors.warning },
   ledgerDotOk: { backgroundColor: colors.incomeFill },
-  ledgerText: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 13 },
+  ledgerText: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption },
   badgeLine: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  sheetSub: { fontFamily: fonts.regular, color: colors.textSecondary, fontSize: 13 },
-  sheetWarn: { fontFamily: fonts.medium, color: colors.expense, fontSize: 13 },
+  sheetSub: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption },
+  sheetWarn: { fontWeight: fonts.medium, color: colors.expense, fontSize: typeScale.caption },
   sheetBtn: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
-  sheetBtnText: { fontFamily: fonts.medium, color: colors.textPrimary, fontSize: 15 },
+  sheetBtnText: { fontWeight: fonts.medium, color: colors.textPrimary, fontSize: typeScale.body },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   printBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryPale, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  printText: { fontFamily: fonts.semiBold, color: colors.primaryPressed, fontSize: 13 },
+  printText: { fontWeight: fonts.semiBold, color: colors.primaryPressed, fontSize: typeScale.caption },
 });
 
 export default withScreen(DailyCollectionScreen, { keyboard:true });

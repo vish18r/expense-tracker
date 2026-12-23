@@ -1,3 +1,5 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { ScreenHeader } from '../ui/Screen';
 import {confirmLogout} from './confirmLogout';
 import {useInbox,refreshCount} from '../api/notifications';
@@ -5,7 +7,7 @@ import {isExiting} from '../sessionExit';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {BakiPanel,BakiNotices,Status} from './Baki';
 import {Ionicons} from '@expo/vector-icons';
-import {Alert,AppState,Pressable,SectionList,View,Text} from 'react-native';
+import { Alert, AppState, Pressable, SectionList, View } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {router} from 'expo-router';
 import {Card,Field,Label,Link,Sheet} from './ShopUI';
@@ -107,7 +109,7 @@ export default function MemberBook(){
     <BakiPanel revision={now}/>
     {loading?<Skeleton height={120}/>:<Card>
      <Label>Today · {summary.count} {summary.count===1?'entry':'entries'}</Label>
-     <Text style={{fontSize:30,color:c.primary,fontWeight:'700'}}>{money(summary.todayTotal)}</Text>
+     <Text style={{fontSize: typeScale.display,color:c.primary,fontWeight:'700'}}>{money(summary.todayTotal)}</Text>
      <Label>This month   {money(summary.monthTotal)}</Label>
     </Card>}
     {offline&&<Label>Offline · pending entries will sync automatically</Label>}

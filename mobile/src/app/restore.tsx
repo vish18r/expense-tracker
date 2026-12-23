@@ -1,6 +1,8 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import Button from '../components/Button';
 import { countLocalTransactions, getLastSyncedAt } from '../db';
@@ -61,10 +63,10 @@ function RestoreScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
-  title: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary, marginTop: 16 },
-  count: { fontSize: 14, color: colors.textSecondary },
+  title: { fontSize: typeScale.heading, fontWeight: fonts.semiBold, color: colors.textPrimary, marginTop: 16 },
+  count: { fontSize: typeScale.body, color: colors.textSecondary },
   box: { alignSelf: 'stretch', gap: 12, marginTop: 24 },
-  error: { color: colors.expense, textAlign: 'center', fontSize: 14, lineHeight: 20 },
+  error: { color: colors.expense, textAlign: 'center', fontSize: typeScale.body, lineHeight: 20 },
 });
 
 export default withScreen(RestoreScreen, { top:true, bottom:true });

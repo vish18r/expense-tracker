@@ -1,3 +1,5 @@
+import {scale as typeScale} from '../typography';
+import { AnimatedAppText } from '../ui/AppText';
 import {DURATION as timings} from '../motion';
 import { withScreen } from '../ui/Screen';
 import { useEffect } from 'react';
@@ -18,7 +20,6 @@ import { nextRouteAfterLogin } from '../afterLogin';
 import { hasSeenOnboarding } from '../onboarding';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
-import { useFontFamily } from '../theme/FontContext';
 import { CoinMark } from '../ui/Logo';
 import { DURATION } from '../ui/motion';
 
@@ -27,7 +28,7 @@ function LaunchGate() {
   const reduce = !useAnimationsOn();
   const coin = useSharedValue(0);
   const name = useSharedValue(0);
-  const nameFont = useFontFamily('Poppins_600SemiBold');
+  const nameFont = '600' as const;
 
   useEffect(() => {
     let cancelled = false;
@@ -70,14 +71,14 @@ function LaunchGate() {
       <Animated.View style={coinStyle}>
         <CoinMark size={200} />
       </Animated.View>
-      <Animated.Text style={[styles.name, { fontFamily: nameFont }, nameStyle]}>Expense Tracker</Animated.Text>
+      <AnimatedAppText style={[styles.name, { fontWeight: nameFont }, nameStyle]}>Expense Tracker</AnimatedAppText>
     </View>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
-  name: { color: colors.textPrimary, fontSize: 24, marginTop: 24, letterSpacing: 0.5 },
+  name: { color: colors.textPrimary, fontSize: typeScale.title, marginTop: 24, letterSpacing: 0.5 },
 });
 
 export default withScreen(LaunchGate, { top:true, bottom:true });

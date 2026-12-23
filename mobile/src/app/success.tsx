@@ -1,7 +1,9 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import {useAnimationsOn} from '../ui/useMotionOn';
 import { withScreen } from '../ui/Screen';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { useAnimatedStyle,  useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
@@ -135,22 +137,22 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   circleWrap: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center' },
   circle: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.primary, borderWidth: 4, borderColor: colors.onPrimaryMuted, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 20, gap: 24, marginTop: -8 },
-  title: { fontFamily: fonts.bold, fontSize: 24, color: colors.textPrimary, textAlign: 'center' },
-  subtitle: { fontFamily: fonts.regular, fontSize: 15, color: colors.textSecondary, textAlign: 'center', marginTop: 8 },
+  title: { fontWeight: fonts.bold, fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center' },
+  subtitle: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginTop: 8 },
   card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 16 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  rowLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textSecondary },
-  rowValue: { fontFamily: fonts.medium, fontSize: 15, color: colors.textPrimary },
-  rowValueBold: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
+  rowLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
+  rowValue: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary },
+  rowValueBold: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
   budget: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.cardBorder, paddingTop: 16, gap: 8 },
   budgetTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   track: { height: 8, borderRadius: 4, backgroundColor: colors.primaryPale, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
   actions: { gap: 8 },
   primaryBtn: { minHeight: 52, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { fontFamily: fonts.semiBold, color: colors.onPrimary, fontSize: 15 },
+  primaryText: { fontWeight: fonts.semiBold, color: colors.onPrimary, fontSize: typeScale.body },
   linkBtn: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  linkText: { fontFamily: fonts.semiBold, color: colors.primary, fontSize: 15 },
+  linkText: { fontWeight: fonts.semiBold, color: colors.primary, fontSize: typeScale.body },
 });
 
 export default withScreen(SuccessScreen);

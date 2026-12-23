@@ -1,6 +1,8 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
 import {useContext} from 'react';
-import { ScreenHeader,PreviewSize } from '../../ui/Screen';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScreenHeader,PreviewSize,useGrid } from '../../ui/Screen';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useStyles, useTheme } from '../../themeMode';
@@ -13,8 +15,11 @@ type Props = { unread: number; pending?: number; onMenu?: () => void };
 export default function HomeHeader({ unread, pending = 0, onMenu }: Props) {
   const colors = useTheme();
   const preview=useContext(PreviewSize);
+  const {compact}=useGrid();
   const styles = useStyles(makeStyles);
+  const title=<Text style={[styles.name,compact&&{flex:0},{fontSize: typeScale.heading*preview.scale}]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72} accessibilityRole="header">Expense Tracker</Text>;
   return (
+    <View>
     <ScreenHeader style={styles.row}>
       <View style={styles.brand}>
         {onMenu ? (
@@ -36,7 +41,7 @@ export default function HomeHeader({ unread, pending = 0, onMenu }: Props) {
           <Ionicons name="scan-outline" size={22} color={colors.textPrimary} />
         </PressableScale>
       </View>
-      <Text style={[styles.name,{fontSize:18*preview.scale}]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72} accessibilityRole="header">Expense Tracker</Text>
+      {!compact&&title}
       <View style={styles.actions}>
         <PressableScale
           accessibilityRole="button"
@@ -54,16 +59,18 @@ export default function HomeHeader({ unread, pending = 0, onMenu }: Props) {
         {preview.width?<View style={styles.iconBtn}><Text style={{color:colors.primary}}>AB</Text></View>:<AccountMenu />}
       </View>
     </ScreenHeader>
+    {compact&&title}
+    </View>
   );
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal:0,marginHorizontal: -8, gap: 4 },
   brand: { width: 92, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  name: { flex: 1, minWidth: 0, textAlign: 'center', color: colors.textPrimary, fontSize: 18, fontWeight: '700', includeFontPadding: false },
+  name: { flex: 1, minWidth: 0, textAlign: 'center', color: colors.textPrimary, fontSize: typeScale.heading, fontWeight: '700', includeFontPadding: false },
   actions: { width: 92, flexDirection: 'row', alignItems: 'center', gap: 4 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 11, right: 12, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.expense, borderWidth: 1.5, borderColor: colors.primary },
   badge: { position: 'absolute', top: 4, right: 4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.expense, borderWidth: 1.5, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: colors.white, fontSize: 10, fontWeight: '800' },
+  badgeText: { color: colors.white, fontSize: typeScale.small, fontWeight: '800' },
 });

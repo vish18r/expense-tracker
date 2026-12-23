@@ -1,6 +1,8 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import {useAnimationsOn} from '../ui/useMotionOn';
 import {MOTION} from '../motion';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
@@ -84,5 +86,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     backgroundColor: colors.card,
   },
   iconWrap: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, color: colors.textPrimary, fontFamily: fonts.medium, fontSize: 13 },
+  text: { flex: 1, color: colors.textPrimary, fontWeight: fonts.medium, fontSize: typeScale.caption },
 });

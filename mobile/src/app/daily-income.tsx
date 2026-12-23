@@ -1,6 +1,8 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Alert,FlatList,Pressable,ScrollView,Text,View} from 'react-native';
+import { Alert, FlatList, Pressable, ScrollView, View } from 'react-native';
 import {router,useFocusEffect,useLocalSearchParams} from 'expo-router';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Ionicons} from '@expo/vector-icons';
@@ -99,8 +101,8 @@ function DailyIncome(){
   const visible=focus?results.filter(r=>r.clientId===focus):results;
   const available=channels.filter(x=>!('deletedAt' in x)||!x.deletedAt||editing?.sourceId===x.clientId);
   const last=rows.find(r=>available.some(x=>x.clientId===r.sourceId));
-  const title={fontSize:18,fontFamily:fonts.semiBold,color:c.textPrimary};
-  const sub={color:c.textSecondary,fontSize:12,fontFamily:fonts.regular};
+  const title={fontSize: typeScale.heading,fontWeight:fonts.semiBold,color:c.textPrimary};
+  const sub={color:c.textSecondary,fontSize: typeScale.caption,fontWeight:fonts.regular};
   const line={flexDirection:'row' as const,alignItems:'center' as const,gap:10};
   const card={backgroundColor:c.card,padding:16,borderRadius:20,borderWidth:1,borderColor:c.cardBorder,gap:12};
   const touch={minHeight:44,minWidth:44,justifyContent:'center' as const,alignItems:'center' as const};
@@ -141,11 +143,11 @@ function DailyIncome(){
         {!query&&<>
           <View style={{...card,backgroundColor:c.ink,borderColor:c.ink,padding:24,gap:4}}>
             <Text style={{...sub,color:c.onInkMuted}}>Daily income · {stats.count} entries</Text>
-            <AnimatedNumber value={stats.total} format={money} style={{fontFamily:fonts.bold,fontSize:34,lineHeight:42,color:c.onInk,fontVariant:['tabular-nums']}}/>
+            <AnimatedNumber value={stats.total} format={money} style={{fontWeight:fonts.bold,fontSize: typeScale.display,lineHeight:42,color:c.onInk,fontVariant:['tabular-nums']}}/>
             <View style={{...line,justifyContent:'space-between',marginTop:16}}>
               {[['Average',stats.average],['This month',month.total],['Best day',month.best?.[1]??0]].map(([label,n])=>
                 <View key={label} style={{flex:1,gap:4}}><Text style={{...sub,color:c.onInkMuted}}>{label}</Text>
-                  <AnimatedNumber value={Number(n)} format={money} style={{fontFamily:fonts.semiBold,fontSize:15,color:c.onInk,fontVariant:['tabular-nums']}}/>
+                  <AnimatedNumber value={Number(n)} format={money} style={{fontWeight:fonts.semiBold,fontSize: typeScale.body,color:c.onInk,fontVariant:['tabular-nums']}}/>
                   {label==='Best day'&&month.best&&<Text style={{...sub,color:c.onInkMuted}}>{formatDateIST(dayStartMs(month.best[0]))}</Text>}
                 </View>)}
             </View>
@@ -178,7 +180,7 @@ function DailyIncome(){
           <Pressable style={touch} onPress={()=>confirm(r,true)}><Text style={{color:c.expense}}>Delete</Text></Pressable>
         </View>}>
           <Pressable style={{...card,...line}} onPress={()=>confirm(r,false)} onLongPress={()=>confirm(r,true)}>
-            <View style={{width:40,height:40,borderRadius:14,backgroundColor:c.primaryPale,alignItems:'center',justifyContent:'center'}}><Text style={{color:channel.color,fontSize:20}}>{channel.icon}</Text></View>
+            <View style={{width:40,height:40,borderRadius:14,backgroundColor:c.primaryPale,alignItems:'center',justifyContent:'center'}}><Text style={{color:channel.color,fontSize: typeScale.heading}}>{channel.icon}</Text></View>
             <View style={{flex:1,gap:4}}>
               <Text style={title}><Highlight query={query} text={r.customerName||r.note||channel.name}/></Text>
               {!!r.customerName&&!!r.note&&<Text style={sub}><Highlight text={r.note} query={query}/></Text>}

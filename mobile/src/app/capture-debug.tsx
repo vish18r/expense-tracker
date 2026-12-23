@@ -1,7 +1,9 @@
+import {scale as typeScale} from '../typography';
+import { AppText as Text } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { useEffect, useState } from 'react';
-import { FlatList, StyleSheet, Switch, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -79,17 +81,17 @@ function CaptureDebugScreen() {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
-  title: { fontSize: 18, fontFamily: fonts.semiBold, color: colors.textPrimary },
+  title: { fontSize: typeScale.heading, fontWeight: fonts.semiBold, color: colors.textPrimary },
   navBtn: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
   warn: { marginHorizontal: 20, marginVertical: 8, padding: 16, borderRadius: 20, backgroundColor: colors.primaryPale, gap: 8 },
-  warnTitle: { fontFamily: fonts.semiBold, color: colors.primary, fontSize: 15 },
-  warnText: { color: colors.textPrimary, fontSize: 13, lineHeight: 20 },
+  warnTitle: { fontWeight: fonts.semiBold, color: colors.primary, fontSize: typeScale.body },
+  warnText: { color: colors.textPrimary, fontSize: typeScale.caption, lineHeight: 20 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
-  switchLabel: { fontFamily: fonts.semiBold, color: colors.textPrimary },
+  switchLabel: { fontWeight: fonts.semiBold, color: colors.textPrimary },
   card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 4 },
-  cardTime: { fontSize: 12, color: colors.textSecondary },
-  cardTitle: { fontSize: 15, fontFamily: fonts.semiBold, color: colors.textPrimary },
-  cardText: { fontSize: 13, color: colors.textPrimary, lineHeight: 20 },
+  cardTime: { fontSize: typeScale.caption, color: colors.textSecondary },
+  cardTitle: { fontSize: typeScale.body, fontWeight: fonts.semiBold, color: colors.textPrimary },
+  cardText: { fontSize: typeScale.caption, color: colors.textPrimary, lineHeight: 20 },
   empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
 });
 

@@ -1,5 +1,7 @@
+import {scale as typeScale} from '../../typography';
+import { AppText as Text } from '../../ui/AppText';
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { listCollectionBetween } from '../../db';
@@ -64,7 +66,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderRadius: 18,
   },
   iconWrap: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 14, fontWeight: '700', color: colors.textPrimary },
-  sub: { fontSize: 12, color: colors.textSecondary, marginTop: 1 },
-  amount: { fontSize: 17, fontWeight: '800', color: colors.textPrimary },
+  label: { fontSize: typeScale.body, fontWeight: '700', color: colors.textPrimary },
+  sub: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 1 },
+  amount: { fontVariant:['tabular-nums'], fontSize: typeScale.heading, fontWeight: '800', color: colors.textPrimary },
 });

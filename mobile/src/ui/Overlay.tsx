@@ -1,6 +1,6 @@
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import React from 'react';
-import {Modal,StyleSheet,View,type ModalProps} from 'react-native';
+import { Modal, StyleSheet, View, type ModalProps } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Animated,{FadeIn,SlideInDown} from 'react-native-reanimated';
 import {useAnimationsOn} from './useMotionOn';
