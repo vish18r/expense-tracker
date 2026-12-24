@@ -9,6 +9,7 @@ import {fonts} from '../theme';
 import Animated, {FadeIn, ReduceMotion} from 'react-native-reanimated';
 import {MOTION} from '../motion';
 import {useAnimationsOn} from './useMotionOn';
+import {ScreenMotion,type ScreenMotionValue} from './screenMotion';
 
 export const PreviewSize=React.createContext({width:0,scale:1});
 export function useGrid(){
@@ -20,10 +21,13 @@ export function useGrid(){
 }
 
 type Options={top?:boolean;bottom?:boolean;keyboard?:boolean};
-/** Every screen fades its content in on mount (skipped when Reduce animations is on). */
+/** Every screen fades in, and its cards and rows then enter one after another (skipped when Reduce animations is on). */
 function ScreenEnter({children}:{children:ReactNode}){
  const on=useAnimationsOn();
- return <Animated.View style={{flex:1}} entering={on?FadeIn.duration(MOTION.base).reduceMotion(ReduceMotion.System):undefined}>{children}</Animated.View>;
+ const motion=React.useRef<ScreenMotionValue>({start:Date.now(),next:{current:0}});
+ return <ScreenMotion.Provider value={motion.current}>
+  <Animated.View style={{flex:1}} entering={on?FadeIn.duration(MOTION.fast).reduceMotion(ReduceMotion.System):undefined}>{children}</Animated.View>
+ </ScreenMotion.Provider>;
 }
 
 export function Screen({children,top,bottom,keyboard}:Options&{children:ReactNode}){

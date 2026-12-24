@@ -12,11 +12,14 @@ import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
 import { fonts } from '../theme';
 import Button from '../components/Button';
+import Animated from 'react-native-reanimated';
+import { useEntrance } from './screenMotion';
 
-/** Surface card: 20 px radius, a soft border in light mode, a border with no shadow in dark mode. */
+/** Surface card: 20 px radius, a soft border in light mode, a border with no shadow in dark mode. Staggers in when its screen opens. */
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const styles = useStyles(makeKitStyles);
-  return <View style={[styles.card, style]}>{children}</View>;
+  const entering = useEntrance();
+  return <Animated.View style={[styles.card, style]} entering={entering}>{children}</Animated.View>;
 }
 
 /** Section heading, 18 px (heading scale). */
@@ -82,6 +85,7 @@ export function ListRow({ icon, title, subtitle, trailing, onPress, accessibilit
   const colors = useTheme();
   const styles = useStyles(makeKitStyles);
   const {scale}=useContext(PreviewSize);
+  const entering = useEntrance();
   const body = (
     <>
       {icon ? (
@@ -96,11 +100,13 @@ export function ListRow({ icon, title, subtitle, trailing, onPress, accessibilit
       {trailing}
     </>
   );
-  if (!onPress) return <View style={[styles.row, style]} accessibilityLabel={accessibilityLabel}>{body}</View>;
+  if (!onPress) return <Animated.View style={[styles.row, style]} accessibilityLabel={accessibilityLabel} entering={entering}>{body}</Animated.View>;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }, style]}>
-      {body}
-    </Pressable>
+    <Animated.View entering={entering}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }, style]}>
+        {body}
+      </Pressable>
+    </Animated.View>
   );
 }
 
