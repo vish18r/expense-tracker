@@ -1,6 +1,8 @@
 import { withScreen } from '../ui/Screen';
 import {useCallback,useEffect,useState,useRef} from 'react';
 import { Alert, View } from 'react-native';
+import { AppText as Text } from '../ui/AppText';
+import SearchBar from '../components/SearchBar';
 import {router} from 'expo-router';
 import {useTheme} from '../themeMode';
 import {dashboardRoute} from '../viewRoutes';
@@ -25,6 +27,8 @@ function UserList(){
  const [stats,setStats]=useState<Overview>(),[page,setPage]=useState(0),[busy,working]=useState(false);
  const [form,edit]=useState(blank),[open,toggle]=useState(false),[shop,setShop]=useState('');
  const [audit,setAudit]=useState<string[]>([]);
+ const [query,setQuery]=useState('');
+ const [expanded,setExpanded]=useState<Record<string,User[]>>({});
  const generation=useRef(0);
  const load=useCallback(async()=>{
   if(!root&&role!=='ADMIN')return;
@@ -61,7 +65,17 @@ function UserList(){
   }catch(e){Alert.alert('Could not save',String(e))}finally{working(false)}
  }
 
+ async function toggleSubs(u:User){
+  if(expanded[u.id]){setExpanded(e=>{const next={...e};delete next[u.id];return next});return}
+  try{
+   const list=await request<User[]>('users?general=true&page=0&parent='+u.id);
+   setExpanded(e=>({...e,[u.id]:list}));
+  }catch{Alert.alert('Could not load sub users')}
+ }
+
  if(!root&&role!=='ADMIN')return null;
+ const q=query.trim().toLowerCase();
+ const shown=q?rows.filter(u=>[u.first_name,u.last_name,u.email,u.phone_number,u.role].join(' ').toLowerCase().includes(q)):rows;
  const days:Record<string,number>={};
  for(let i=29;i>=0;i--)days[istDateKey(Date.now()-i*86400000)]=0;
  stats?.days.forEach(d=>{days[d.day_key]=d.registrations});
@@ -73,21 +87,46 @@ function UserList(){
    <View style={{flexDirection:'row',alignItems:'flex-end',height:64,gap:3}}>{Object.entries(days).map(([day,v])=>
     <View key={day} accessibilityLabel={day+' '+v} style={{flex:1,borderRadius:4,height:2+60*v/Math.max(1,...Object.values(days)),backgroundColor:c.primary}}/>)}</View>
   </Card></FadeSlideIn>}
-  <Button label="Create general user" onPress={()=>{edit({...blank,shopName:owner?.shop_name||shop});toggle(true)}}/>
+  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:8}}>
+   <Label big>Users ({rows.length})</Label>
+   <Button label="+ Add" style={{width:'auto',marginBottom:0,paddingHorizontal:20}} onPress={()=>{edit({...blank,shopName:owner?.shop_name||shop});toggle(true)}}/>
+  </View>
+  <SearchBar onChange={setQuery} label="Search users"/>
   {root?<View style={{flexDirection:'row'}}>
    {['Admins','General users'].map((tab,i)=><Link key={tab} text={(admins===(i===0)?'✓ ':'')+tab}
     press={()=>{showAdmins(i===0);setOwner(undefined);setPage(0);setRows([])}}/>)}
   </View>:<Label big>My users</Label>}
   {busy&&!rows.length&&<Skeleton height={120}/>}
+  {owner&&<Link text="← Back to all users" press={()=>{setOwner(undefined);setPage(0);setRows([])}}/>}
   {owner&&<Label big>{owner.shop_name||owner.first_name}</Label>}
   {audit.length>0&&<Card>{audit.map((line,i)=><Label key={i}>{line}</Label>)}<Link text="Close activity" press={()=>setAudit([])}/></Card>}
-  {!rows.length&&!busy&&<Label>No users found</Label>}
-  {rows.map(u=><Card key={u.id}><Label big>{u.first_name} {u.last_name}</Label>
-   <Label>{u.shop_name} · {u.role.replace('_',' ')}</Label><Label>{u.email} · {u.phone_number}</Label>
+  {!shown.length&&!busy&&<Label>No users found</Label>}
+  {shown.map(u=><Card key={u.id}>
+   <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+    <View style={{width:40,height:40,borderRadius:20,alignItems:'center',justifyContent:'center',backgroundColor:c.primaryPale}}>
+     <Text style={{color:c.primary,fontWeight:'700'}}>{((u.first_name[0]||'')+(u.last_name[0]||'')).toUpperCase()}</Text>
+    </View>
+    <View style={{flex:1}}>
+     <Label big>{u.first_name} {u.last_name}</Label>
+     <Label>{u.email} · {u.phone_number}</Label>
+    </View>
+    <View style={{paddingHorizontal:10,paddingVertical:4,borderRadius:12,backgroundColor:c.primaryPale}}>
+     <Text style={{color:c.primary,fontSize:12,fontWeight:'600'}}>{u.role.replace('_',' ')}</Text>
+    </View>
+   </View>
+   <Label>{u.shop_name}</Label>
    <Label>{!u.enabled?'Disabled':u.must_change_password?'Password not changed yet':'Active'} · {u.entries} entries</Label>
    <Label>Last login · {u.last_login_at?new Date(u.last_login_at).toLocaleString():'Never'}</Label>
+   {u.role==='ADMIN'&&<Link text={(expanded[u.id]?'Hide':'Show')+' sub users ('+u.members+')'} press={()=>void toggleSubs(u)}/>}
+   {expanded[u.id]?.map(s=><View key={s.id} style={{paddingLeft:12,paddingVertical:4}}>
+    <Label big>{s.first_name} {s.last_name}</Label>
+    <Label>{s.email} · {s.phone_number}</Label>
+    <Label>{!s.enabled?'Disabled':s.must_change_password?'Password not changed yet':'Active'}</Label>
+    <Link text="Open account" press={()=>router.push(dashboardRoute(s.id,false))}/>
+   </View>)}
+   {expanded[u.id]&&!expanded[u.id].length&&<Label>No sub users yet</Label>}
    {u.role==='ADMIN'&&<Link text={'View '+u.members+' general users'} press={()=>{setOwner(u);showAdmins(false);setPage(0);setRows([])}}/>}
-   <Link text="View" press={()=>router.push(dashboardRoute(u.id,u.role==='ADMIN'))}/>
+   <Link text="View" press={()=>router.push(dashboardRoute(u.id,u.role!=='GENERAL_USER'))}/>
    <View style={{flexDirection:'row',flexWrap:'wrap'}}>
    {u.role!=='SUPER_ADMIN'&&['reset-password',u.enabled?'disable':'enable'].map(action=>{
     const text=action==='reset-password'?(u.must_change_password?'Resend':'Reset password'):u.enabled?'Disable':'Enable';

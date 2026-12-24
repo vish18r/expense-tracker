@@ -32,6 +32,7 @@ import BalanceCard from '../../components/home/BalanceCard';
 import WeekSpendCard from '../../components/home/WeekSpendCard';
 import BudgetCard from '../../components/home/BudgetCard';
 import TxRow from '../../components/home/TxRow';
+import ProgressRow from '../../components/home/ProgressRow';
 import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
 import BrandRefresh from '../../ui/BrandRefresh';
 import { useAnimationsOn } from '../../ui/useMotionOn';
@@ -84,6 +85,7 @@ function HomeScreen() {
   const [recent, setRecent] = useState<Transaction[]>([]);
   const [income, setIncome] = useState(0);
   const [expense, setExpense] = useState(0);
+  const [previous, setPrevious] = useState({ income: 0, expense: 0 });
   const [balance, setBalance] = useState(0);
   const [week, setWeek] = useState<WeekData>(EMPTY_WEEK);
   const [budget, setBudget] = useState<BudgetStatus | null>(null);
@@ -113,9 +115,10 @@ function HomeScreen() {
     async function showLocal(){
       const now = new Date();
       const from = toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13));
-      const [tx, sum, totals, weekRows, pending, cloud] = await Promise.all([
+      const [tx, sum, prevSum, totals, weekRows, pending, cloud] = await Promise.all([
         listTransactions(month, '', RECENT_LIMIT),
         monthSummary(month),
+        monthSummary(shiftMonth(month, -1)),
         allTimeTotals(),
         listTransactionsBetween(from, toISODate(now)),
         countPendingNotificationCandidates(),
@@ -136,6 +139,7 @@ function HomeScreen() {
       seenIds.current = ids;
       setIncome(sum.income);
       setExpense(sum.expense);
+      setPrevious({ income: prevSum.income, expense: prevSum.expense });
       setBalance(totals.income - totals.expense);
       setWeek(buildWeek(weekRows));
       setPendingNotifications(pending);
@@ -244,10 +248,13 @@ function HomeScreen() {
         ) : (
           <>
             <Stagger index={1}>
+              <ProgressRow income={income} expense={expense} previousIncome={previous.income} previousExpense={previous.expense} />
+            </Stagger>
+            <Stagger index={2}>
               <WeekSpendCard days={week.days} lastWeekTotal={week.lastWeekTotal} />
             </Stagger>
             {budget ? (
-              <Stagger index={2}>
+              <Stagger index={3}>
                 <BudgetCard budget={budget} />
               </Stagger>
             ) : null}

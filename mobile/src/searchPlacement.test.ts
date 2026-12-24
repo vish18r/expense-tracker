@@ -10,7 +10,7 @@ test('Categories is the only screen with a search field',()=>{
   const source=readFileSync('src/'+path,'utf8');
   if(/<SearchBar\b|<(Field|TextInput)\b[^>]*(placeholder|label)="Search/i.test(source))locations.push(path.replaceAll('\\','/'));
  }
- assert.deepEqual(locations,['app/categories.tsx']);
+ assert.deepEqual(locations,['app/categories.tsx','app/users.tsx']);
  assert.ok(!drawerActions.some(action=>action.href==='/search'));
  for(const role of ['ADMIN','SUPER_ADMIN','GENERAL_USER','STAFF','USER'])assert.equal(canOpenRoute(role,'/search'),false);
 });

@@ -176,7 +176,7 @@ public class ShopAccounts {
         if (caller.getRole()!=SUPER_ADMIN && caller.getRole()!=ADMIN)
             throw new ResponseStatusException(NOT_FOUND);
         var person=target(caller,id);
-        if (required!=null && person.getRole()!=required) throw new ResponseStatusException(NOT_FOUND);
+        if (required!=null && caller.getRole()!=SUPER_ADMIN && person.getRole()!=required) throw new ResponseStatusException(NOT_FOUND);
         if (!id.equals(caller.getId())) audit.record(caller.getId(),action,id,null,null);
         return person;
     }
