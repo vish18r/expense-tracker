@@ -1,7 +1,8 @@
 import { withScreen } from '../ui/Screen';
-import {useCallback,useState,useRef} from 'react';
+import {useCallback,useEffect,useState,useRef} from 'react';
 import {router,useFocusEffect} from 'expo-router';
 import { View, Alert, Pressable } from 'react-native';
+import Animated, {useAnimatedStyle,useSharedValue,withSpring} from 'react-native-reanimated';
 import {Page,Card,Link,Label,Field} from '../components/ShopUI';
 import {Balance,progress,rupees,statusLabel,when} from '../baki';
 import {Status} from '../components/Baki';
@@ -10,6 +11,20 @@ import {request,exportRows} from '../shop';
 import {useRole} from '../useRole';
 import {useTheme} from '../themeMode';
 import Skeleton from '../ui/Skeleton';
+import Stagger from '../ui/Stagger';
+import {SPRING} from '../motion';
+import {useAnimationsOn} from '../ui/useMotionOn';
+
+/** Fills from 0 to the given fraction with a spring; jumps straight there when animations are off. */
+function ProgressBar({value,track,fill}:{value:number;track:string;fill:string}){
+ const on=useAnimationsOn();
+ const width=useSharedValue(0);
+ useEffect(()=>{width.value=on?withSpring(value,SPRING.gentle):value},[value,on,width]);
+ const bar=useAnimatedStyle(()=>({width:`${width.value*100}%`}));
+ return <View style={{height:7,borderRadius:5,backgroundColor:track}}>
+  <Animated.View style={[{height:7,borderRadius:5,backgroundColor:fill},bar]}/>
+ </View>;
+}
 import {Blocked} from '../components/ViewedDashboard';
 
 type Report={summary:{total:number;received:number;waived:number;due:number;owing:number;overdue:number;members:number};rows:Balance[]};
@@ -75,18 +90,16 @@ function Tracker(){
    <Label>{s.owing} users with dues · {s.overdue} overdue</Label>
   </Card>}
   {report&&!report.rows.length&&<Label>No matching users</Label>}
-  {report?.rows.map(b=><Pressable key={b.id} accessibilityRole="button" onPress={()=>router.push(dashboardRoute(b.id))}><Card>
+  {report?.rows.map((b,i)=><Stagger key={b.id} index={i}><Pressable accessibilityRole="button" onPress={()=>router.push(dashboardRoute(b.id))}><Card>
    <Label big>{b.name} ›</Label>
    <Label>{b.shop_name} {b.overdue?'· Overdue':''}</Label>
    <Status value={b.status}/><Label big>Due {rupees(b.due)}</Label>
    <Label>Paid {rupees(b.paid)} of {rupees(b.total)}</Label>
-   <View style={{height:7,borderRadius:5,backgroundColor:c.primaryPale}}>
-    <View style={{height:7,borderRadius:5,backgroundColor:c.primary,width:`${100*progress(b)}%`}}/>
-   </View>
+   <ProgressBar value={progress(b)} track={c.primaryPale} fill={c.primary}/>
    <Label>Last payment · {when(b.last_payment)}</Label>
    <Label>Last reminder · {when(b.last_reminder)}</Label>
    {!!b.failed&&<Label>Email failed, will retry</Label>}
-  </Card></Pressable>)}
+  </Card></Pressable></Stagger>)}
   {page>0&&<Link text="Previous" press={()=>setPage(page-1)}/>}
   {s&&s.members>(page+1)*50&&<Link text="Next" press={()=>setPage(page+1)}/>}
  </Page>

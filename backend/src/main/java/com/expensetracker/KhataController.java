@@ -38,9 +38,14 @@ public class KhataController {
         return u;
     }
 
-    record Entry(@NotNull UUID clientId,@NotBlank @Size(max=120) String partyName,
-            @NotBlank @Size(max=120) String itemName,@Positive @Max(999999999999L) long amountPaise,
+    record Entry(@NotNull UUID clientId,@Size(max=120) String partyName,
+            @Size(max=120) String itemName,@Positive @Max(999999999999L) long amountPaise,
             @Size(max=500) String note, @PastOrPresent Instant occurredAt, @Size(max=250) String reason, LocalDate dueDate) {}
+
+    // Party and item names are optional; the columns stay NOT NULL, so a missing value is stored as an empty string.
+    private static String textOrEmpty(String value) {
+        return value == null ? "" : value.trim();
+    }
 
     @PostMapping
     public Object add(Principal p,@Valid @RequestBody Entry input) {
@@ -52,7 +57,7 @@ public class KhataController {
         var now=java.sql.Timestamp.from(Instant.now());
         var id=UUID.randomUUID();
         db.update("insert into khata_entries(id,"+FIELDS+") values(?,?,?,?,?,?,?,?,?,?,?,null,null,0)",
-                id,input.clientId(),user.getParentAdminId(),user.getId(),input.partyName().trim(),input.itemName().trim(),
+                id,input.clientId(),user.getParentAdminId(),user.getId(),textOrEmpty(input.partyName()),textOrEmpty(input.itemName()),
                 input.amountPaise(),input.note(),input.occurredAt()==null?now:java.sql.Timestamp.from(input.occurredAt()),now,now);
         if (input.dueDate()!=null) db.update("update khata_entries set due_date=? where id=?",input.dueDate(),id);
         audit.record(user.getId(),"KHATA_CREATE",user.getId(),id.toString(),null);
@@ -164,7 +169,7 @@ public class KhataController {
         if (saved!=1) throw new ResponseStatusException(CONFLICT);
         String update="update khata_entries set revision=revision+1,updated_at=?,";
         if (input!=null) db.update(update+"party_name=?,item_name=?,amount_paise=?,note=?,due_date=coalesce(?,due_date),status=?,settled_at=case when ? then coalesce(settled_at,?) else null end where id=?",
-            now,input.partyName(),input.itemName(),input.amountPaise(),input.note(),input.dueDate(),
+            now,textOrEmpty(input.partyName()),textOrEmpty(input.itemName()),input.amountPaise(),input.note(),input.dueDate(),
             paid==0?"OPEN":paid==input.amountPaise()?"PAID":"PARTIALLY_PAID",paid==input.amountPaise(),now,id);
         else db.update(update+"deleted_at=?,deleted_reason=? where id=?",now,action.equals("DELETE")?now:null,
             action.equals("DELETE")?reason:null,id);

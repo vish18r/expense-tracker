@@ -9,6 +9,7 @@ import {useState as useQueryState} from 'react';
 import { useCallback, useState } from 'react';
 import RoleGuard from '../components/RoleGuard';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
+import Stagger from '../ui/Stagger';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import {
@@ -181,8 +182,8 @@ function CategoriesScreenInner() {
         renderSectionHeader={({ section }) => (
           <SectionTitle>{section.title}</SectionTitle>
         )}
-        renderItem={({ item }) => (
-          <View style={styles.row}>
+        renderItem={({ item, index }) => (
+          <Stagger index={index}><View style={styles.row}>
             <View style={styles.avatar}>
               <CategoryGlyph name={item.name} size={22} />
             </View>
@@ -205,7 +206,7 @@ function CategoriesScreenInner() {
                 <Ionicons name="trash-outline" size={20} color={colors.expense} />
               </Pressable>
             </View>
-          </View>
+          </View></Stagger>
         )}
       />
 

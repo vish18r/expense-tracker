@@ -6,6 +6,9 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useTheme} from '../themeMode';
 import {grid,layoutMetrics} from './layout';
 import {fonts} from '../theme';
+import Animated, {FadeIn, ReduceMotion} from 'react-native-reanimated';
+import {MOTION} from '../motion';
+import {useAnimationsOn} from './useMotionOn';
 
 export const PreviewSize=React.createContext({width:0,scale:1});
 export function useGrid(){
@@ -17,12 +20,18 @@ export function useGrid(){
 }
 
 type Options={top?:boolean;bottom?:boolean;keyboard?:boolean};
+/** Every screen fades its content in on mount (skipped when Reduce animations is on). */
+function ScreenEnter({children}:{children:ReactNode}){
+ const on=useAnimationsOn();
+ return <Animated.View style={{flex:1}} entering={on?FadeIn.duration(MOTION.base).reduceMotion(ReduceMotion.System):undefined}>{children}</Animated.View>;
+}
+
 export function Screen({children,top,bottom,keyboard}:Options&{children:ReactNode}){
  const safe=useSafeAreaInsets(),colors=useTheme();
  const style={flex:1,backgroundColor:colors.background,paddingLeft:safe.left,paddingRight:safe.right,
    paddingTop:top?safe.top:0,paddingBottom:bottom?safe.bottom:0};
- if(keyboard)return <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={style}>{children}</KeyboardAvoidingView>;
- return <View style={style}>{children}</View>;
+ if(keyboard)return <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={style}><ScreenEnter>{children}</ScreenEnter></KeyboardAvoidingView>;
+ return <View style={style}><ScreenEnter>{children}</ScreenEnter></View>;
 }
 
 // Edge-to-edge screens handle vertical insets in their own scrollable content.

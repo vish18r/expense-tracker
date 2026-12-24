@@ -11,6 +11,7 @@ import {istDateKey,formatTimeIST,shiftDay} from '../collectionStats';
 import {Page,Card,Label,Link,Sheet,Field,Bars} from '../components/ShopUI';
 import Button from '../components/Button';
 import FadeSlideIn from '../components/FadeSlideIn';
+import Stagger from '../ui/Stagger';
 import {haptic} from '../ui/motion';
 
 const blank={partyName:'',itemName:'',amount:'',note:'',dueDate:'',reason:''};
@@ -88,12 +89,12 @@ export function Book({target}:{target?:string}){
   edit(row?{partyName:row.party_name,itemName:row.item_name,note:row.note||'',amount:String(row.amount_paise/100),dueDate:row.due_date||'',reason:''}:blank);
  };
  const amountPaise=Math.round(Number(form.amount)*100);
- const valid=form.partyName.trim()&&form.itemName.trim()&&/^\d+(\.\d{1,2})?$/.test(form.amount)&&amountPaise>0&&amountPaise<=999999999999&&form.note.length<=500&&form.partyName.length<=120&&form.itemName.length<=120;
+ const valid=/^\d+(\.\d{1,2})?$/.test(form.amount)&&amountPaise>0&&amountPaise<=999999999999&&form.note.length<=500&&form.itemName.length<=120;
  async function save(){
   if(saving||busy)return;
   setSaving(true);
   try{
-   const draft={partyName:form.partyName.trim(),itemName:form.itemName.trim(),amountPaise,note:form.note,dueDate:form.dueDate||null};
+   const draft={itemName:form.itemName.trim(),amountPaise,note:form.note,dueDate:form.dueDate||null};
    if(manager&&editing)await request('khata/'+editing.id+(action==='Restore'?'/restore':''),
     action==='Edit'?'PUT':action==='Restore'?'POST':'DELETE',{...draft,clientId:editing.client_id,reason:form.reason});
    else return;
@@ -111,8 +112,8 @@ export function Book({target}:{target?:string}){
   finally{if(version===sequence.current)working(false)}
  }
  const fields=<>
-   {action==='Edit'&&(['partyName','itemName','amount','note'] as const).map((key,i)=><View key={key}>
-    <Field label={['Party name','Item name','Amount ₹','Note (optional)'][i]} numeric={key==='amount'} value={form[key]} set={v=>{mark(false);edit({...form,[key]:v})}}/>
+   {action==='Edit'&&(['itemName','amount','note'] as const).map((key,i)=><View key={key}>
+    <Field label={['Item name (optional)','Amount ₹','Note (optional)'][i]} numeric={key==='amount'} value={form[key]} set={v=>{mark(false);edit({...form,[key]:v})}}/>
    </View>)}
    {action==='Edit'&&<Field label="Due date (YYYY-MM-DD, optional)" value={form.dueDate} set={dueDate=>edit({...form,dueDate})}/>}
    {manager&&<Field label="Reason (required)" value={form.reason} set={reason=>edit({...form,reason})}/>}
@@ -149,7 +150,7 @@ export function Book({target}:{target?:string}){
   </>}
   </>}
   {!filtered.length&&<Label>No entries yet</Label>}
-  {!dashboard&&filtered.slice(0,limit).map(r=><Card key={r.id}>
+  {!dashboard&&filtered.slice(0,limit).map((r,i)=><Stagger key={r.id} index={i}><Card>
    <Label big>{r.party_name} · {money(r.amount_paise)}</Label>
    <Label>{r.item_name} {r.note}</Label>
    {!r.deleted_at&&r.status&&<Status value={r.status}/>}
@@ -159,7 +160,7 @@ export function Book({target}:{target?:string}){
     {(r.deleted_at?['Restore']:['Edit','Delete']).map(mode=><Link key={mode} text={mode} press={()=>start(mode,r)}/>)}
     {!!r.revision&&<Link text="History" press={()=>request<Row[]>('khata/'+r.id+'/history').then(setHistory).catch(()=>Alert.alert('Could not load history'))}/>}
    </View></>}
-  </Card>)}
+  </Card></Stagger>)}
   {!dashboard&&filtered.length>limit&&<Link text="Show more" press={()=>setLimit(limit+50)}/>}
   {target&&more&&limit>=filtered.length&&<Link text="Show more" press={nextPage}/>}
   {history.length>0&&<Sheet close={()=>setHistory([])}><Label big>History</Label>{history.map(r=><Card key={r.id}>

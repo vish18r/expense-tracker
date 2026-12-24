@@ -69,10 +69,21 @@ export function Sheet({children,close,menu=false}:Children & {close:()=>void;men
   </KeyboardAvoidingView>
  </Overlay>
 }
+/** Grows from 0 to its share of the largest value with a spring; jumps there when animations are off. */
+function BarFill({fraction,color}:{fraction:number;color:string}){
+ const on=useAnimationsOn();
+ const width=useSharedValue(0);
+ React.useEffect(()=>{width.value=on?withSpring(fraction,SPRING.gentle):fraction},[fraction,on,width]);
+ const bar=useAnimatedStyle(()=>({width:`${width.value*100}%`}));
+ return <Animated.View style={[{backgroundColor:color,height:6,borderRadius:5},bar]}/>;
+}
+
 export function Bars({title,values}:{title:string;values:Record<string,number>}){
  const c=useTheme(),max=Math.max(1,...Object.values(values));
  return <Card><Label big>{title}</Label>{Object.entries(values).map(([name,value])=><View key={name}>
   <Label>{name}   {value.toLocaleString('en-IN')}</Label>
-  <View style={{backgroundColor:c.primary,width:`${100*value/max}%`,height:6,borderRadius:5}}/>
+  <View style={{height:6,borderRadius:5,backgroundColor:c.primaryPale}}>
+   <BarFill fraction={value/max} color={c.primary}/>
+  </View>
  </View>)}</Card>
 }

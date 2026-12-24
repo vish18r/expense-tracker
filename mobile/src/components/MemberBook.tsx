@@ -67,13 +67,13 @@ export default function MemberBook(){
  },[highlight]);
  const top=()=>list.current?.getScrollResponder()?.scrollTo({y:0,animated:false});
  const amountPaise=Math.round(Number(draft.amount)*100);
- const valid=draft.partyName.trim()&&draft.itemName.trim()&&draft.partyName.length<=120&&draft.itemName.length<=120&&
+ const valid=draft.itemName.length<=120&&
   draft.note.length<=500&&/^\d+(\.\d{1,2})?$/.test(draft.amount)&&amountPaise>0&&amountPaise<=999999999999;
  async function save(){
   if(saving||!valid)return;
   saveBusy(true);
   try{
-   const row=await addLocal({partyName:draft.partyName.trim(),itemName:draft.itemName.trim(),amountPaise,note:draft.note.trim()});
+   const row=await addLocal({partyName:'',itemName:draft.itemName.trim(),amountPaise,note:draft.note.trim()});
    setRows(old=>[row,...old.filter(r=>r.client_id!==row.client_id)]);
    filter('');edit(empty);open('');load(false);clock(Date.now());mark(row.client_id);
    haptic.success();requestAnimationFrame(top);void sync();
@@ -148,9 +148,9 @@ export default function MemberBook(){
    </>}
    {panel==='add'&&<>
     <Label big>Add baki</Label>
-    {(['partyName','itemName','amount','note'] as const).map((key,i)=><View key={key}>
-     <Field label={['Party name','Item name','Amount ₹','Note (optional)'][i]} numeric={key==='amount'} value={draft[key]} set={v=>edit({...draft,[key]:v})}/>
-     {i<2&&<View style={{flexDirection:'row',flexWrap:'wrap'}}>{[...new Set(rows.map(r=>i?r.item_name:r.party_name))]
+    {(['itemName','amount','note'] as const).map((key,i)=><View key={key}>
+     <Field label={['Item name (optional)','Amount ₹','Note (optional)'][i]} numeric={key==='amount'} value={draft[key]} set={v=>edit({...draft,[key]:v})}/>
+     {i<1&&<View style={{flexDirection:'row',flexWrap:'wrap'}}>{[...new Set(rows.map(r=>r.item_name))]
       .filter(v=>v.toLowerCase().startsWith(draft[key].toLowerCase())).slice(0,3).map(v=><Link key={v} text={v} press={()=>edit({...draft,[key]:v})}/>)}</View>}
     </View>)}
     <Button label="Save" disabled={saving||!valid} onPress={()=>Alert.alert('Add baki?','You cannot edit or delete this after saving',
