@@ -207,7 +207,7 @@ export default function SideMenu({ visible, onClose }: Props) {
           <View style={styles.footer}>
             <PressableScale accessibilityRole="button" accessibilityLabel="Log out" onPress={logout} style={styles.logout}>
               <Ionicons name="log-out-outline" size={20} color={colors.expense} />
-              <Text style={styles.logoutText}>Log out</Text>
+              <Text style={styles.logoutText} numberOfLines={1}>Log out</Text>
             </PressableScale>
             <Text style={styles.footerVersion}>Version {version}</Text>
           </View>
@@ -243,6 +243,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   badgeText: { color: colors.onPrimary, fontWeight: fonts.bold, fontSize: typeScale.caption },
   footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border, gap: 8 },
   footerVersion: { color: colors.textSecondary, fontWeight: fonts.regular, fontSize: typeScale.caption, textAlign: 'center' },
-  logout: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.expense },
+  logout: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.expense },
   logoutText: { color: colors.expense, fontWeight: fonts.semiBold, fontSize: typeScale.body },
 });

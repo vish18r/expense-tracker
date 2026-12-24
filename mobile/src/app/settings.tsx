@@ -367,7 +367,7 @@ function SettingsScreenInner() {
 
       </Card>
       </>}
-      {matches(settingText("Server"))&&<>
+      {__DEV__&&matches(settingText("Server"))&&<>
       <SectionTitle><Highlight query={query} text="Server"/></SectionTitle>
       <Card style={styles.group}>
       {__DEV__ ? (
@@ -397,7 +397,7 @@ function SettingsScreenInner() {
         <View>
           <Text style={styles.statusText}>You are logged in and synced with the server.</Text>
           <Pressable onPress={handleLogout} style={({ pressed }) => [styles.dangerBtn, pressed && styles.pressed]}>
-            <Text style={styles.dangerText}>Log out</Text>
+            <Text style={styles.dangerText} numberOfLines={1}>Log out</Text>
           </Pressable>
         </View>
       ) : (
@@ -426,7 +426,7 @@ function SettingsScreenInner() {
             onPress={() => router.push('/delete-account')}
             style={({ pressed }) => [styles.dangerBtn, styles.deleteAccountBtn, pressed && styles.pressed]}
           >
-            <Text style={styles.dangerText}>Delete account</Text>
+            <Text style={styles.dangerText} numberOfLines={1}>Delete account</Text>
           </Pressable>
           <Text style={styles.hint}>Permanently deletes your account and all your data.</Text>
       </Card>
@@ -455,6 +455,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     marginBottom: 8,
   },
   dangerBtn: {
+    alignSelf: 'stretch',
     backgroundColor: colors.card,
     borderRadius: 10,
     paddingVertical: 12,
