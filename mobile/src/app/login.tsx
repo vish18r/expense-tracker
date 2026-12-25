@@ -21,6 +21,12 @@ import { nextRouteAfterLogin } from '../afterLogin';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
 
+/** A mobile number is typed as digits only (optionally with +, spaces or dashes); anything else is treated as email. */
+function looksLikeMobile(value: string): boolean {
+  const v = value.trim();
+  return v.length > 0 && /^\+?[0-9][0-9\s-]*$/.test(v);
+}
+
 function LoginScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
@@ -84,7 +90,10 @@ function LoginScreen() {
       if (e instanceof ApiError && e.status === 404) {
         setError('User not found. Choose your registered Google account or sign up first.');
       } else {
-        setError(e instanceof ApiError ? e.message : 'Google sign-in failed. Try again.');
+        // Show the real reason (server message, Google error code, or network problem) so it can be fixed.
+        const code = typeof (e as { code?: unknown })?.code === 'string' ? (e as { code: string }).code : '';
+        const reason = e instanceof Error && e.message ? e.message : '';
+        setError(`Google sign-in failed${code ? ` (${code})` : ''}. ${reason || 'Try again.'}`);
       }
     } finally {
       setLoading(false);
@@ -133,11 +142,17 @@ function LoginScreen() {
                   value={identifier}
                   onChangeText={setIdentifier}
                   placeholder="Enter your mobile number/email id"
-                  keyboardType="email-address"
+                  keyboardType={looksLikeMobile(identifier) ? 'phone-pad' : 'email-address'}
                   autoCapitalize="none"
                   autoCorrect={false}
                   style={styles.input}
-                  leftIcon={<Ionicons name="mail-outline" size={20} color={colors.textSecondary} />}
+                  leftIcon={
+                    <Ionicons
+                      name={looksLikeMobile(identifier) ? 'call-outline' : 'mail-outline'}
+                      size={20}
+                      color={colors.textSecondary}
+                    />
+                  }
                 />
               </View>
 

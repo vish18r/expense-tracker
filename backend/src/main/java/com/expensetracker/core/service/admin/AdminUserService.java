@@ -7,7 +7,18 @@ import com.expensetracker.core.service.audit.AuditService;
 import com.expensetracker.domain.entity.user.UserEntity;
 import com.expensetracker.domain.entity.user.UserRole;
 import com.expensetracker.domain.repository.user.UserRepository;
+import com.expensetracker.api.rest.admin.dto.EditAccountRequest;
+import jakarta.persistence.criteria.Predicate;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -56,8 +67,61 @@ public class AdminUserService {
     }
 
     @Transactional(readOnly = true)
-    public Page<AdminUserResponse> list(Pageable pageable) {
-        return userRepository.findAll(pageable).map(AdminUserResponse::from);
+    public Page<AdminUserResponse> list(Pageable pageable, String query, UserRole role, String status, LocalDate created) {
+        String term = query.trim().toLowerCase(Locale.ROOT);
+        if (term.length() > 120) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        Instant now = Instant.now();
+        Specification<UserEntity> filter = (root, criteria, cb) -> {
+            var where = new ArrayList<Predicate>();
+            if (!term.isEmpty()) {
+                var name = cb.concat(cb.concat(cb.coalesce(root.<String>get("firstName"), ""), " "),
+                        cb.coalesce(root.<String>get("lastName"), ""));
+                where.add(cb.or(cb.gt(cb.locate(cb.lower(name), term), 0),
+                        cb.gt(cb.locate(cb.lower(root.get("email")), term), 0),
+                        cb.gt(cb.locate(root.get("phoneNumber"), term), 0),
+                        cb.gt(cb.locate(cb.lower(root.get("shopName")), term), 0)));
+            }
+            if (role != null) where.add(cb.equal(root.get("role"), role));
+            if (created != null) {
+                var zone = ZoneId.of("Asia/Kolkata");
+                where.add(cb.greaterThanOrEqualTo(root.get("createdAt"), created.atStartOfDay(zone).toInstant()));
+                where.add(cb.lessThan(root.get("createdAt"), created.plusDays(1).atStartOfDay(zone).toInstant()));
+            }
+            var enabled = cb.isTrue(root.get("enabled"));
+            var unlocked = cb.or(cb.isNull(root.get("lockedUntil")), cb.lessThanOrEqualTo(root.get("lockedUntil"), now));
+            switch (status) {
+                case "" -> {}
+                case "disabled" -> where.add(cb.isFalse(root.get("enabled")));
+                case "locked" -> where.add(cb.and(enabled, cb.greaterThan(root.get("lockedUntil"), now)));
+                case "pending", "active" -> where.add(cb.and(enabled, unlocked, cb.equal(root.get("verified"), status.equals("active"))));
+                default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown account status");
+            }
+            return cb.and(where.toArray(Predicate[]::new));
+        };
+        var sorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+        return userRepository.findAll(filter, sorted).map(AdminUserResponse::from);
+    }
+
+    @Transactional
+    public AdminUserResponse edit(UUID actor, UUID id, EditAccountRequest input, String ip) {
+        UserEntity user = find(id);
+        if (user.getRole() == UserRole.SUPER_ADMIN)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Manage this account from Profile");
+        String phone = Objects.toString(input.phone(), "").trim();
+        if (!phone.equals(Objects.toString(user.getPhoneNumber(), ""))) {
+            if (!phone.matches("[0-9]{10}"))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a 10-digit mobile number");
+            if (userRepository.findByPhoneNumber(phone).isPresent())
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Mobile number already in use");
+            user.setPhoneNumber(phone);
+            user.revokeSessions();
+        }
+        user.setFirstName(input.firstName().trim());
+        user.setLastName(Objects.toString(input.lastName(), "").trim());
+        user.setShopName(Objects.toString(input.shopName(), "").trim());
+        auditService.record(actor, "USER_UPDATED", id, null, ip);
+        return AdminUserResponse.from(userRepository.save(user));
     }
 
     @Transactional

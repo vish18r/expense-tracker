@@ -83,6 +83,18 @@ public class UserEntity {
     private Instant tempPasswordExpiresAt;
     private Instant disabledAt;
     private Instant lastLoginAt;
+
+    /** Base64 JPEG/PNG profile photo, null when the user has none. */
+    @Column(name = "avatar_data", length = 8500000)
+    private String avatarData;
+
+    @Column(name = "avatar_updated_at")
+    private Instant avatarUpdatedAt;
+
+    public String getAvatarData() { return avatarData; }
+    public void setAvatarData(String avatarData) { this.avatarData = avatarData; }
+    public Instant getAvatarUpdatedAt() { return avatarUpdatedAt; }
+    public void setAvatarUpdatedAt(Instant avatarUpdatedAt) { this.avatarUpdatedAt = avatarUpdatedAt; }
     @Column(nullable=false, columnDefinition="integer default 0")
     private int sessionVersion;
     public void revokeSessions() { sessionVersion++; }

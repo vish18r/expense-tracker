@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Alert,KeyboardAvoidingView,Platform,Pressable,ScrollView,Switch,View,type TextInputProps} from 'react-native';
+import {KeyboardAvoidingView,Platform,Pressable,ScrollView,Switch,View,type TextInputProps} from 'react-native';
+import {showPersonalNotice} from '../personalNotice';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import {randomUUID} from 'expo-crypto';
 import {AppText as Text,AppTextInput as Input} from '../ui/AppText';
@@ -107,12 +108,12 @@ export default function PersonalForm({editor,close,refresh}:Props){
      expectedRepaymentDate:due||null,notes:notes.trim(),referenceNumber:reference.trim()});
     refresh();
    }
-   close();Alert.alert(contact?'Friend saved':'Transaction saved');
+   close();showPersonalNotice(contact?'Friend saved':'Transaction saved');
   }catch(e){
    if(contact&&!kind&&friend&&e instanceof ApiError&&e.status===404){
     void refreshPersonal(true).catch(()=>{});
     close();
-    Alert.alert('Friend not found','This friend is no longer available. The list has been refreshed.');
+    showPersonalNotice('Friend not found','This friend is no longer available. The list has been refreshed.');
    }else fail(failure(e));
   }finally{lock.current=false;working(false)}
  }

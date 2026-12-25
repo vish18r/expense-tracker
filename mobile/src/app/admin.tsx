@@ -26,7 +26,7 @@ const GROUPS: { heading: string; items: Section[] }[] = [
   {
     heading: 'People and security',
     items: [
-      { icon: 'people-outline', title: 'Users', sub: 'Add staff, disable, reset password, delete', href: '/admin-users' },
+      { icon: 'people-outline', title: 'All Users', sub: 'Search, view and manage registered accounts', href: '/admin-users' },
       { icon: 'document-text-outline', title: 'Audit log', sub: 'Who did what, and when', href: '/admin-audit' },
     ],
   },

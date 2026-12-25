@@ -18,6 +18,7 @@ export function phone(){
   let viewer:string=owner;
   const deps = {
     openDatabaseAsync:()=>db, randomUUID, collectionViewer:()=>viewer,
+    readLocalDataOwner:async()=>null, writeLocalDataOwner:async()=>{},
     setPickedCategoryIcons:()=>{}, normalizePayeeKey:(s:string)=>s,
   };
   function load<T>(module:string,imports:object){

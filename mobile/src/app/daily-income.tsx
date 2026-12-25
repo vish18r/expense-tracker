@@ -145,10 +145,10 @@ function DailyIncome(){
             <Text style={{...sub,color:c.onInkMuted}}>Daily income · {stats.count} entries</Text>
             <AnimatedNumber value={stats.total} format={money} style={{fontWeight:fonts.bold,fontSize: typeScale.display,lineHeight:42,color:c.onInk,fontVariant:['tabular-nums']}}/>
             <View style={{...line,justifyContent:'space-between',marginTop:16}}>
-              {[['Average',stats.average],['This month',month.total],['Best day',month.best?.[1]??0]].map(([label,n])=>
+              {[['Average',stats.average,`${stats.count} entries`],['This month',month.total,`${month.count} entries`],['Best day',month.best?.[1]??0,month.best?formatDateIST(dayStartMs(month.best[0])):'No sales yet']].map(([label,n,detail])=>
                 <View key={label} style={{flex:1,gap:4}}><Text style={{...sub,color:c.onInkMuted}}>{label}</Text>
-                  <AnimatedNumber value={Number(n)} format={money} style={{fontWeight:fonts.semiBold,fontSize: typeScale.body,color:c.onInk,fontVariant:['tabular-nums']}}/>
-                  {label==='Best day'&&month.best&&<Text style={{...sub,color:c.onInkMuted}}>{formatDateIST(dayStartMs(month.best[0]))}</Text>}
+                  <AnimatedNumber value={Number(n)} format={money} style={{fontWeight:fonts.semiBold,fontSize: typeScale.body,color:c.onInk,textAlign:'left',fontVariant:['tabular-nums']}}/>
+                  <Text style={{...sub,color:c.onInkMuted}} numberOfLines={1}>{String(detail)}</Text>
                 </View>)}
             </View>
           </View>

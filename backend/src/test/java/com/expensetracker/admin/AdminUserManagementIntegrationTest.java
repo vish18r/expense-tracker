@@ -57,6 +57,38 @@ class AdminUserManagementIntegrationTest {
     }
 
     @Test
+    @org.springframework.transaction.annotation.Transactional
+    void directoryAndUpdatesAreExclusiveToSuperAdmin() throws Exception {
+        var root = users.create("directory-root@example.test", UserRole.SUPER_ADMIN);
+        var admin = users.create("directory-owner@example.test", UserRole.ADMIN);
+        String base = "/api/admin/users";
+        String body = """
+                {"firstName":"Directory","lastName":"Sample","shopName":"Demo","phone":"9100009876"}
+                """;
+        for (var role : new UserRole[]{UserRole.ADMIN, UserRole.GENERAL_USER, UserRole.STAFF, UserRole.USER}) {
+            var token = users.bearer(users.create("dir-" + role + "@example.test", role));
+            mvc.perform(get(base).header("Authorization", token)).andExpect(status().isForbidden());
+            mvc.perform(put(base+"/"+admin.getId()).header("Authorization", token)
+                    .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(base+"/"+admin.getId())
+                    .header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isForbidden());
+        }
+        String auth = users.bearer(root);
+        mvc.perform(put(base+"/"+admin.getId()).header("Authorization", auth)
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("ADMIN"));
+        mvc.perform(get(base).header("Authorization", auth).param("q","directory sample")
+                .param("role","ADMIN").param("status","active").param("size","1")
+                .param("created",admin.getCreatedAt().atZone(java.time.ZoneId.of("Asia/Kolkata")).toLocalDate().toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].shopName").value("Demo"))
+                .andExpect(jsonPath("$.items[0].passwordHash").doesNotExist());
+        mvc.perform(put(base+"/"+root.getId()).header("Authorization",auth)
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isConflict());
+    }
+
+    @Test
     void superAdminCreatesStaffWhoMustChangeThePasswordAndCanLogInWithEmailOrPhone() throws Exception {
         String auth = users.bearer(users.create("mgmt-admin1@example.test", UserRole.SUPER_ADMIN));
 

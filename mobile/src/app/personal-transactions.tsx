@@ -12,11 +12,14 @@ import HamburgerButton from '../components/HamburgerButton';
 import {Sheet} from '../components/ShopUI';
 import {LoanSummary,Quick,FriendCard,TransferCard,Action,row} from '../components/PersonalCards';
 import PersonalForm,{Field,DateField,type Editor} from '../components/PersonalForm';
+import PersonalNoticeHost from '../components/PersonalNoticeHost';
+import {showPersonalNotice} from '../personalNotice';
 import {personal,exportPersonal,refreshPersonal,usePersonalSummary,failure} from '../api/personal';
 import {label,methods,query,readable,type Friend,type Transfer,type Page,type Monthly} from '../personal';
 import {useTheme} from '../themeMode';
 import {useRole} from '../useRole';
 import {formatMoney} from '../format';
+import {fetchGoals,type GoalsResponse} from '../api/goals';
 import {ApiError} from '../api/client';
 import {exitAccount} from '../components/confirmLogout';
 
@@ -29,6 +32,24 @@ function PersonalScreen(){
  if(role==='GENERAL_USER')return <Redirect href="/khata"/>;
  if(role==='STAFF')return <Redirect href="/home"/>;
  return <Book/>;
+}
+function SavingsCard({revision}:{revision:number}){
+ const c=useTheme();
+ const [goals,setGoals]=useState<GoalsResponse|null>();
+ useFocusEffect(useCallback(()=>{
+  let active=true;
+  void fetchGoals().then(data=>{if(active)setGoals(data)})
+   .catch(()=>{if(active)setGoals(null)});
+  return ()=>{active=false};
+ },[revision]));
+ return <Pressable accessibilityRole="button" accessibilityLabel="View savings goals"
+  onPress={()=>router.push('/savings-goals')}
+  style={{padding:16,borderRadius:16,gap:6,backgroundColor:c.surface}}>
+  <SectionTitle>Savings goals</SectionTitle>
+  {goals===undefined?<Skeleton height={24}/>:goals===null?
+   <Text style={{color:c.primary}}>Savings unavailable. Tap to view goals.</Text>:
+   <Text style={{color:c.primary,fontWeight:'700'}}>{formatMoney(goals.totalSaved)} saved of {formatMoney(goals.totalTarget)}</Text>}
+ </Pressable>;
 }
 function Book(){
  const {friendId,history}=useLocalSearchParams<{friendId?:string;history?:string}>();
@@ -71,7 +92,7 @@ function Book(){
   }catch(e){
    if(serial.current===id&&e instanceof ApiError&&e.status===404&&friendId){
     void refreshPersonal(true).catch(()=>{});
-    Alert.alert('Friend not found','This friend is no longer available. The list has been refreshed.',[{text:'OK',onPress:()=>{if(router.canGoBack())router.back()}}]);
+    showPersonalNotice('Friend not found','This friend is no longer available. The list has been refreshed.',()=>{if(router.canGoBack())router.back()});
    }else if(serial.current===id){fail(failure(e));expire(e instanceof ApiError&&e.status===401)}
   }finally{
    if(serial.current===id){work(false);load(false);pull(false);pending.current=false}
@@ -87,7 +108,7 @@ function Book(){
   refresh();
  };
  async function mutate(url:string,method:string,message:string){
-  try{await personal(url,method);changed();Alert.alert(message)}catch(e){Alert.alert('Unable to save',failure(e))}
+  try{await personal(url,method);changed();showPersonalNotice(message)}catch(e){showPersonalNotice('Unable to save',failure(e))}
  }
  function archive(f:Friend){
   Alert.alert(f.active?'Archive friend?':'Restore friend?','All entries and balances will be kept.',[
@@ -98,8 +119,12 @@ function Book(){
   Alert.alert('Delete transaction?','Are you sure you want to delete this transaction? Your outstanding balance will be recalculated.',[
    {text:'Cancel',style:'cancel'},{text:'Delete',style:'destructive',onPress:()=>void mutate('/transactions/'+t.id,'DELETE','Transaction deleted')}]);
  }
+ function eraseFriend(f:Friend){
+  Alert.alert('Delete friend?',`${f.name} and all their transactions will be permanently deleted. This cannot be undone.`,[
+   {text:'Cancel',style:'cancel'},{text:'Delete',style:'destructive',onPress:()=>void mutate('/friends/'+f.id+'/permanent','DELETE','Friend deleted')}]);
+ }
  function card(f:Friend,detail=false){
-  return <FriendCard friend={f} choose={kind=>edit({friend:f,kind})} edit={()=>edit({friend:f})} archive={()=>archive(f)}
+  return <FriendCard friend={f} choose={kind=>edit({friend:f,kind})} edit={()=>edit({friend:f})} archive={()=>archive(f)} erase={()=>eraseFriend(f)}
    open={detail?undefined:()=>router.push({pathname:path,params:{friendId:f.id}})}/>;
  }
  const change=(key:keyof typeof initial,value:string)=>filter(old=>({...old,[key]:value,
@@ -116,6 +141,7 @@ function Book(){
  const monthly=React.useMemo(()=>new Map(months.map(m=>[m.month,m])),[months]);
  const filtered=!!q||Object.entries(filters).some(([k,v])=>v&&k!=='sort');
  const header=<View style={{gap:12}}>
+  {!tx&&<SavingsCard revision={revision}/>}
   {!tx&&summary&&<>
    <LoanSummary data={summary}/>
    {summary.outstandingBalance===0&&<Text style={{color:c.income}}>{summary.totalFriends?'All friends settled':'No outstanding balances'}</Text>}
@@ -124,7 +150,7 @@ function Book(){
   {friend&&card(friend,true)}
   <View style={[row,{justifyContent:'space-between'}]}>
    <SectionTitle>{tx?'Transaction history':'My Friends'}</SectionTitle>
-   {!tx?<Action title="+ Add Friend" press={()=>edit({})}/>:<Action title="Export CSV" press={()=>void exportPersonal(params).catch(e=>Alert.alert('Export failed',failure(e)))}/>}
+   {!tx?<Action title="+ Add Friend" press={()=>edit({})}/>:<Action title="Export CSV" press={()=>void exportPersonal(params).catch(e=>showPersonalNotice('Export failed',failure(e)))}/>}
   </View>
   {showSearch&&<Field key={String(focusSearch)} autoFocus={focusSearch} onBlur={()=>focus(false)} title="Friend name or mobile number" value={search} onChangeText={find}/>}
   <View style={row}>
@@ -171,9 +197,10 @@ function Book(){
     const month=item.transactionDate.slice(0,7);
     const previous=rows[index-1] as Transfer|undefined;
     const group=filters.sort==='latest'&&previous?.transactionDate.slice(0,7)!==month;
-    return <TransferCard item={item} month={group?monthly.get(month):undefined} actions={()=>select(item)}/>;
+    return <TransferCard item={item} month={group?monthly.get(month):undefined} actions={()=>select(item)} remove={()=>remove(item)}/>;
    }}/>
   {editor&&<PersonalForm editor={editor} close={()=>edit(undefined)} refresh={changed}/>}
+  <PersonalNoticeHost/>
   {selected&&<Sheet close={()=>select(undefined)}>
    <SectionTitle>Transaction details</SectionTitle>
    <Text selectable style={{color:c.textPrimary}}>{[selected.name,label(selected.transactionType),formatMoney(selected.amount),
@@ -184,7 +211,7 @@ function Book(){
     <Action title="Edit Transaction" press={async()=>{
       try{const f=friend??await personal<Friend>('/friends/'+selected.friendId);
        edit({friend:f,entry:selected,kind:selected.transactionType});select(undefined)}
-      catch(e){Alert.alert('Unable to load',failure(e))}
+      catch(e){showPersonalNotice('Unable to load',failure(e))}
     }}/>
     <Action title="Delete Transaction" danger press={()=>remove(selected)}/>
    </>}

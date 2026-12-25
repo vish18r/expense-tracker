@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { navigationTheme } from './theme';
+import { navigationThemeFor, COLOR_THEMES, paletteFor } from './theme';
 
 // Colours live in one place. Any other file that writes a hex colour or rgb() value, or draws a
 // gradient, makes the white theme drift again, so this test fails the build when it happens.
@@ -49,8 +49,14 @@ test('no gradients anywhere in the app', () => {
   assert.deepEqual(offenders, [], `Gradients found:\n${offenders.join('\n')}`);
 });
 
-test('navigation theme background and card are #FFFFFF', () => {
-  assert.equal(navigationTheme.dark, false);
-  assert.equal(navigationTheme.colors.background, '#FFFFFF');
-  assert.equal(navigationTheme.colors.card, '#FFFFFF');
+test('navigation follows the selected screen background across all modes', () => {
+  for (const theme of COLOR_THEMES) {
+    for (const dark of [false, true]) {
+      const palette = paletteFor(theme.id, dark);
+      const navigation = navigationThemeFor(palette);
+      assert.equal(navigation.dark, dark);
+      assert.equal(navigation.colors.background, palette.background);
+      assert.equal(navigation.colors.card, palette.background);
+    }
+  }
 });

@@ -13,7 +13,7 @@ import java.util.UUID;
  * @author
  * @version 1.0
  */
-public interface UserRepository extends JpaRepository<UserEntity, UUID> {
+public interface UserRepository extends JpaRepository<UserEntity, UUID>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<UserEntity> {
 
     /**
      * Finds a user by email, ignoring case.

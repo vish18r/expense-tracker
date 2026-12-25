@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { router } from 'expo-router';
-import { AuthError,clearToken,fetchMe,getToken,getMustChangePassword } from './api/client';
+import { AuthError,belongsToSignedInAccount,clearToken,fetchMe,getToken,getMustChangePassword } from './api/client';
 import { normalizeRole, type Role } from './menuItems';
 
 const PROFILE_CACHE_KEY = 'profile_cache_v1';
@@ -53,7 +53,11 @@ async function loadCache() {
   loadedFromCache = true;
   try {
     const raw = await SecureStore.getItemAsync(PROFILE_CACHE_KEY);
-    if (raw) set(fromMe(JSON.parse(raw)));
+    if (raw) {
+      const cached = JSON.parse(raw);
+      // Only use the cached profile if it is the signed-in account's own.
+      if (await belongsToSignedInAccount(cached.email)) set(fromMe(cached));
+    }
   } catch {
     // A missing or corrupt cache just means we wait for the server.
   }
@@ -110,6 +114,8 @@ export function useRole(): Role | undefined {
 }
 
 export async function rememberRole(me:Awaited<ReturnType<typeof fetchMe>>){
+  // A profile fetched for a previous account must never be stored or shown for the one now signed in.
+  if (!(await belongsToSignedInAccount(me.email))) return;
   await SecureStore.setItemAsync(PROFILE_CACHE_KEY, JSON.stringify(me));
   set(fromMe(me));
 }

@@ -49,7 +49,12 @@ export type AdminUser = {
   name: string;
   email: string;
   phone: string | null;
-  role: 'SUPER_ADMIN' | 'STAFF' | 'USER';
+  role: 'SUPER_ADMIN' | 'STAFF' | 'USER' | 'ADMIN' | 'GENERAL_USER';
+  firstName: string | null;
+  lastName: string | null;
+  shopName: string | null;
+  lastLoginAt: string | null;
+  verified: boolean;
   enabled: boolean;
   mustChangePassword: boolean;
   lockedUntil: string | null;

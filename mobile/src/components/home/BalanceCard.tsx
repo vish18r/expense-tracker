@@ -14,9 +14,9 @@ import type { Palette } from '../../theme';
 import RollingAmount from '../../ui/RollingAmount';
 import PressableScale from '../../ui/PressableScale';
 
-type Props = { beforeLoans?:boolean; balance: number; income: number; expense: number; monthTitle: string; onPressMonth: () => void };
+type Props = { income: number; expense: number; monthTitle: string; onPressMonth: () => void };
 
-export default function BalanceCard({ beforeLoans, balance, income, expense, monthTitle, onPressMonth }: Props) {
+export default function BalanceCard({ income, expense, monthTitle, onPressMonth }: Props) {
   const {width,fontScale}=useWindowDimensions();
   const stacked=width/fontScale<350;
   const [hidden, setHidden] = useState(false);
@@ -28,7 +28,7 @@ export default function BalanceCard({ beforeLoans, balance, income, expense, mon
         <View pointerEvents="none" style={styles.glow} />
         <Shimmer />
         <View style={styles.topRow}>
-          <Text style={styles.label}>{beforeLoans?'Balance before personal loans':'Available balance'}</Text>
+          <Text style={styles.label}>Total expenses</Text>
           <PressableScale accessibilityRole="button" accessibilityLabel={`Month, ${monthTitle}. Change month`} onPress={onPressMonth} style={styles.monthPill}>
             <Text style={styles.monthText}>{monthTitle}</Text>
             <Ionicons name="chevron-down" size={14} color={colors.onInkMuted} />
@@ -36,13 +36,13 @@ export default function BalanceCard({ beforeLoans, balance, income, expense, mon
         </View>
         <View style={styles.amountRow}>
           {hidden ? (
-            <Text style={styles.amount} accessibilityLabel="Balance hidden">₹ ••••••</Text>
+            <Text style={styles.amount} accessibilityLabel="Amounts hidden">₹ ••••••</Text>
           ) : (
-            <RollingAmount text={formatMoney(balance)} style={[styles.amount, { flex: 0 }]} />
+            <RollingAmount text={formatMoney(expense)} style={[styles.amount, { flex: 0 }]} />
           )}
           <PressableScale
             accessibilityRole="button"
-            accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
+            accessibilityLabel={hidden ? 'Show amounts' : 'Hide amounts'}
             onPress={() => setHidden((h) => !h)}
             style={styles.eye}
           >
@@ -52,7 +52,7 @@ export default function BalanceCard({ beforeLoans, balance, income, expense, mon
       </View>
       <View style={[styles.tiles,stacked&&{flexDirection:'column'}]}>
         <Tile icon="arrow-down" tint={colors.incomeFill} pale={colors.onDarkFaint} label="Income" value={hidden ? '••••' : formatMoney(income)} />
-        <Tile icon="arrow-up" tint={colors.expenseFill} pale={colors.onDarkFaint} label="Expenses" value={hidden ? '••••' : formatMoney(expense)} />
+        <Tile icon="arrow-up" tint={colors.expenseFill} pale={colors.onDarkFaint} label="Net balance" value={hidden ? '••••' : formatMoney(income - expense)} />
       </View>
     </View>
   );
@@ -76,7 +76,7 @@ function Tile({ icon, tint, pale, label, value }: { icon: 'arrow-down' | 'arrow-
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   card: { backgroundColor: colors.ink, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, marginTop: 16, overflow: 'hidden' },
-  glow: { position: 'absolute', top: -80, right: -80, width: 220, height: 220, borderRadius: 110, backgroundColor: colors.primary, opacity: 0.32 },
+  glow: { position: 'absolute', top: -80, right: -80, width: 220, height: 220, borderRadius: 110, backgroundColor: colors.primary, opacity: 0.14 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { flexShrink:1, color: colors.onInkMuted, fontSize: typeScale.caption, fontWeight: '600' },
   monthPill: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 8 },

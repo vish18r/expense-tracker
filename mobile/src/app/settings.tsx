@@ -12,12 +12,15 @@ import Button from '../components/Button';
 import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, View, Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import * as FileSystem from 'expo-file-system/legacy';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import Constants from 'expo-constants';
 import { LogoHorizontal } from '../ui/Logo';
 import { Card, SectionTitle } from '../ui/kit';
-import { clearToken, getServerAddress, isLoggedIn, setServerAddress } from '../api/client';
+import { clearToken, getServerAddress, isLoggedIn, readLocalDataOwner, setServerAddress } from '../api/client';
+import { syncProfilePhoto, setProfilePhotoFromUri, removeProfilePhoto } from '../profilePhoto';
+import { useWhoAmI } from '../useRole';
+import { ApiError } from '../api/client';
+import { initialsFromName } from '../initials';
 import {
   getNotificationPermissionStatus,
   requestNotificationPermission,
@@ -32,18 +35,12 @@ import {
 } from '../reminders';
 import { useStyles, useThemeMode, type ThemeChoice } from '../themeMode';
 import { setReduceAnimations, useReduceAnimationsPref } from '../motionPrefs';
-import { COLOR_THEMES, darkPalette, lightPalette, paletteFor, type Palette } from '../theme';
+import { COLOR_THEMES, paletteFor, type Palette } from '../theme';
 import SelectionRing from '../ui/SelectionRing';
 import { countPendingChanges, getLastSyncedAt, localCollectionTotals, localPersonalTotals } from '../db';
 import { verifyCloudBackup } from '../dailyCloudSync';
 import { syncNow } from '../sync';
 
-const PROFILE_PHOTO_PATH = FileSystem.documentDirectory + 'profile-photo.jpg';
-
-async function persistProfilePhoto(sourceUri: string): Promise<string> {
-  await FileSystem.copyAsync({ from: sourceUri, to: PROFILE_PHOTO_PATH });
-  return PROFILE_PHOTO_PATH + '?t=' + Date.now();
-}
 
 const APPEARANCE_OPTIONS: { key: ThemeChoice; label: string }[] = [
   { key: 'LIGHT', label: 'Light' },
@@ -53,6 +50,9 @@ const APPEARANCE_OPTIONS: { key: ThemeChoice; label: string }[] = [
 
 /** Small preview of a mode: light, dark, or half and half for System. */
 function AppearanceSwatch({ mode }: { mode: ThemeChoice }) {
+  const {colorTheme} = useThemeMode();
+  const lightPalette = paletteFor(colorTheme, false);
+  const darkPalette = paletteFor(colorTheme, true);
   const styles = useStyles(makeStyles);
   const half = (p: Palette) => (
     <View style={[styles.swatchHalf, { backgroundColor: p.background }]}>
@@ -100,6 +100,7 @@ function SettingsScreenInner() {
   const matches=matcher(query);
   const styles = useStyles(makeStyles);
   const { choice, setChoice, colorTheme, setColorTheme, resolvedDark } = useThemeMode();
+  const who = useWhoAmI();
   const reduceAnimations = useReduceAnimationsPref();
   const [serverAddress, setServerAddressInput] = useState('');
   const [lastSynced, setLastSynced] = useState<string | null>(null);
@@ -126,8 +127,7 @@ function SettingsScreenInner() {
     setReminderEnabled(reminder.enabled);
     setReminderHour(reminder.hour);
     setReminderMinute(reminder.minute);
-    const info = await FileSystem.getInfoAsync(PROFILE_PHOTO_PATH);
-    setProfilePhoto(info.exists ? PROFILE_PHOTO_PATH + '?t=' + info.modificationTime : null);
+    setProfilePhoto(await syncProfilePhoto());
   }, []);
 
   const refreshSyncInfo = useCallback(async () => {
@@ -195,7 +195,7 @@ function SettingsScreenInner() {
       quality: 0.7,
     });
     if (!result.canceled && result.assets[0]) {
-      setProfilePhoto(await persistProfilePhoto(result.assets[0].uri));
+      await savePhoto(result.assets[0].uri);
     }
   };
 
@@ -211,13 +211,29 @@ function SettingsScreenInner() {
       quality: 0.7,
     });
     if (!result.canceled && result.assets[0]) {
-      setProfilePhoto(await persistProfilePhoto(result.assets[0].uri));
+      await savePhoto(result.assets[0].uri);
+    }
+  };
+
+  const savePhoto = async (uri: string) => {
+    const owner = await readLocalDataOwner();
+    if (!owner) return;
+    try {
+      setProfilePhoto(await setProfilePhotoFromUri(uri, owner));
+    } catch (e) {
+      Alert.alert('Could not save photo', photoError(e));
     }
   };
 
   const removePhoto = async () => {
-    await FileSystem.deleteAsync(PROFILE_PHOTO_PATH, { idempotent: true });
-    setProfilePhoto(null);
+    const owner = await readLocalDataOwner();
+    if (!owner) return;
+    try {
+      await removeProfilePhoto(owner);
+      setProfilePhoto(null);
+    } catch {
+      Alert.alert('Could not remove photo', 'Check your connection and try again.');
+    }
   };
 
   return (
@@ -235,7 +251,7 @@ function SettingsScreenInner() {
           <Image source={{ uri: profilePhoto }} style={styles.avatar} />
         ) : (
           <View style={[styles.avatar, styles.avatarPlaceholder]}>
-            <Text style={styles.avatarPlaceholderText}>No photo</Text>
+            <Text style={styles.avatarPlaceholderText}>{initialsFromName(who.name)}</Text>
           </View>
         )}
         <View style={styles.avatarButtons}>
@@ -280,7 +296,8 @@ function SettingsScreenInner() {
       <View style={styles.colorGrid}>
         {COLOR_THEMES.map((theme) => {
           const selected = colorTheme === theme.id;
-          const swatches = theme.colors ?? [lightPalette.primary, lightPalette.primaryPale, lightPalette.card, lightPalette.border, lightPalette.textSecondary, lightPalette.textPrimary];
+          const p = paletteFor(theme.id, resolvedDark);
+          const swatches = [p.ink, p.primary, p.primaryStrongTint, p.background, p.card, p.textPrimary];
           return (
             <PressableScale
               key={theme.id}
@@ -290,19 +307,16 @@ function SettingsScreenInner() {
               onPress={() => setColorTheme(theme.id)}
               style={[styles.colorCard, selected && styles.colorCardSelected]}
             >
-              {(() => {
-                const p = paletteFor(theme.id, resolvedDark);
-                return (
-                  <View style={[styles.miniPreview, { backgroundColor: p.background }]}>
-                    <View style={[styles.miniCard, { backgroundColor: p.card, borderColor: p.border }]}>
-                      <View style={[styles.miniBar, { backgroundColor: p.primary, width: '60%' }]} />
-                      <View style={[styles.miniLine, { backgroundColor: p.textSecondary, width: '85%' }]} />
-                      <View style={[styles.miniLine, { backgroundColor: p.textSecondary, width: '45%' }]} />
-                    </View>
-                    <View style={[styles.miniBar, { backgroundColor: p.income, width: '35%' }]} />
-                  </View>
-                );
-              })()}
+              <View style={[styles.miniPreview, { backgroundColor: p.background }]}>
+                <View style={[styles.miniCard, { backgroundColor: p.ink }]}>
+                  <View style={[styles.miniLine, { backgroundColor: p.onInkMuted, width: '40%' }]} />
+                  <View style={[styles.miniBar, { backgroundColor: p.onInk, width: '65%' }]} />
+                </View>
+                <View style={[styles.miniCard, { backgroundColor: p.card, borderColor: p.border, borderWidth: 1 }]}>
+                  <View style={[styles.miniBar, { backgroundColor: p.primary, width: '45%' }]} />
+                  <View style={[styles.miniLine, { backgroundColor: p.textSecondary, width: '75%' }]} />
+                </View>
+              </View>
               <View style={styles.swatchRow}>
                 {swatches.map((c, i) => (
                   <View key={i} style={[styles.swatchDot, { backgroundColor: c }]} />
@@ -546,12 +560,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   colorGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginBottom: 8 },
   colorCard: { width: '48%', padding: 10, gap: 8, borderRadius: 12, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.card },
   colorCardSelected: { borderColor: colors.primary },
-  miniPreview: { borderRadius: 8, padding: 6, gap: 4 },
-  miniCard: { borderRadius: 6, borderWidth: 1, padding: 4, gap: 3 },
+  miniPreview: { borderRadius: 12, padding: 8, gap: 6 },
+  miniCard: { borderRadius: 8, padding: 8, gap: 5 },
   miniBar: { height: 6, borderRadius: 3 },
   miniLine: { height: 4, borderRadius: 2 },
-  swatchRow: { flexDirection: 'row', gap: 4 },
-  swatchDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
+  swatchRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  swatchDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: colors.border },
   colorNameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   colorName: { flex: 1, fontSize: typeScale.caption, fontWeight: '600', color: colors.textPrimary },
   colorCheck: { fontSize: typeScale.body, fontWeight: '700', color: colors.primary },
@@ -572,6 +586,13 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
 });
 
 /** Compares this phone's totals with the server's and shows Matches or the difference per table. */
+function photoError(e: unknown): string {
+  if (e instanceof ApiError && e.status === 413) return 'This photo is larger than 6 MB. Pick a smaller one.';
+  if (e instanceof ApiError && e.status === 404) return 'The server does not support profile photos yet. Please update the server.';
+  if (e instanceof ApiError && e.status) return e.message;
+  return 'No connection to the server. Check your internet and try again.';
+}
+
 async function verifyCloudAndShow(): Promise<void> {
   try {
     const rows = await verifyCloudBackup(await localPersonalTotals(), await localCollectionTotals());

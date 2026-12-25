@@ -1,8 +1,14 @@
 import { authedRequest } from './authedRequest';
 import type { AdminUser, AuditEntry, Page } from '../adminTypes';
 
-export const fetchAdminUsers = (page = 0, size = 50) =>
-  authedRequest<Page<AdminUser>>(`/api/admin/users?page=${page}&size=${size}`);
+export const fetchAdminUsers = (page = 0, size = 50, filters: Record<string,string> = {}) => {
+  const params = new URLSearchParams({page:String(page),size:String(size)});
+  for(const [key,value] of Object.entries(filters)) if(value.trim()) params.set(key,value.trim());
+  return authedRequest<Page<AdminUser>>('/api/admin/users?'+params.toString());
+};
+
+export const editAccount = (id:string, body:{firstName:string;lastName:string;phone:string;shopName:string}) =>
+  authedRequest<AdminUser>('/api/admin/users/'+id,{method:'PUT',body});
 
 export const createStaffUser = (input: { name: string; phone: string; email: string; temporaryPassword: string }) =>
   authedRequest<AdminUser>('/api/admin/users', { method: 'POST', body: input });

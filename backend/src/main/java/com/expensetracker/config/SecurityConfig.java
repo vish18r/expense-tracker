@@ -55,6 +55,7 @@ public class SecurityConfig {
                         // Spring forwards ResponseStatusException (400/404/409...) to /error; without this the
                         // forward is re-authorized with no token and every such error became a bare 403.
                         .requestMatchers("/error").permitAll()
+                        .requestMatchers("/api/admin/users", "/api/admin/users/**").hasRole("SUPER_ADMIN")
                         .anyRequest().authenticated()
                 )
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))

@@ -54,8 +54,8 @@ export function LoanSummary({data,open}:{data:Summary;open?:()=>void}){
    </View>)}</View>}
  </View>;
 }
-export function FriendCard({friend:f,open,choose,edit,archive}:{friend:Friend;open?:()=>void;
- choose:(k:Kind)=>void;edit:()=>void;archive:()=>void}){
+export function FriendCard({friend:f,open,choose,edit,archive,erase}:{friend:Friend;open?:()=>void;
+ choose:(k:Kind)=>void;edit:()=>void;archive:()=>void;erase?:()=>void}){
  const c=useTheme();
  const tint=f.outstandingBalance?c.expense:c.income;
  return <Card style={{gap:8}}>
@@ -86,10 +86,11 @@ export function FriendCard({friend:f,open,choose,edit,archive}:{friend:Friend;op
    {open&&<Action title="View Details" press={open}/>}
    <Action title="Edit Friend" press={edit}/>
    {!open&&<Action title={f.active?'Archive':'Restore'} press={archive} danger={f.active}/>}
+   {erase&&<Action title="Delete" press={erase} danger/>}
   </View>
  </Card>;
 }
-export function TransferCard({item:t,month,actions}:{item:Transfer;month?:Monthly;actions:()=>void}){
+export function TransferCard({item:t,month,actions,remove}:{item:Transfer;month?:Monthly;actions:()=>void;remove?:()=>void}){
  const c=useTheme(),received=t.transactionType==='MONEY_RECEIVED';
  return <View style={{gap:8}}>
   {month&&<View style={{gap:4,marginTop:8}}>
@@ -101,6 +102,7 @@ export function TransferCard({item:t,month,actions}:{item:Transfer;month?:Monthl
     <Ionicons name={received?'arrow-down-circle':'arrow-up-circle'} color={received?c.income:c.expense} size={26}/>
     <Text style={{flex:1,minWidth:105,fontWeight:'700',color:c.textPrimary}}>{t.name}</Text>
     <Amount kind={received?'income':'expense'} text={formatMoney(t.amount)}/>
+    {remove&&<Pressable accessibilityRole="button" accessibilityLabel="Delete transaction" style={styles.tap} onPress={remove}><Ionicons name="trash-outline" color={c.expense} size={20}/></Pressable>}
     <Pressable accessibilityRole="button" accessibilityLabel="Transaction actions" style={styles.tap} onPress={actions}><Ionicons name="ellipsis-horizontal" color={c.primary} size={22}/></Pressable>
    </View>
    <Text style={{color:c.textPrimary}}>{label(t.transactionType)} · {label(t.paymentMethod)}</Text>

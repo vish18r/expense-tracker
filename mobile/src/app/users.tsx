@@ -1,6 +1,18 @@
 import { withScreen } from '../ui/Screen';
 import {useCallback,useEffect,useState,useRef} from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
+import { scale as typeScale } from '../typography';
+
+/** Bordered action box used for the per-user actions (View, Resend, Disable, Activity). */
+function ActionBox({ text, press }: { text: string; press: () => void }) {
+  const c = useTheme();
+  return (
+    <Pressable accessibilityRole="button" onPress={press}
+      style={{ borderWidth: 1, borderColor: c.cardBorder, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36, justifyContent: 'center' }}>
+      <Text style={{ color: c.primary, fontWeight: '600' }}>{text}</Text>
+    </Pressable>
+  );
+}
 import { AppText as Text } from '../ui/AppText';
 import SearchBar from '../components/SearchBar';
 import {router} from 'expo-router';
@@ -13,6 +25,7 @@ import {fetchMe} from '../api/client';
 import Button from '../components/Button';
 import FadeSlideIn from '../components/FadeSlideIn';
 import {Page,Card,Label,Link,Sheet,Field,Bars} from '../components/ShopUI';
+import {Card as KitCard} from '../ui/kit';
 import {istDateKey} from '../collectionStats';
 
 type User={id:string;first_name:string;last_name:string;role:string;shop_name:string;phone_number:string;email:string;
@@ -101,19 +114,22 @@ function UserList(){
   {owner&&<Label big>{owner.shop_name||owner.first_name}</Label>}
   {audit.length>0&&<Card>{audit.map((line,i)=><Label key={i}>{line}</Label>)}<Link text="Close activity" press={()=>setAudit([])}/></Card>}
   {!shown.length&&!busy&&<Label>No users found</Label>}
-  {shown.map(u=><Card key={u.id}>
-   <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+  {shown.map(u=><KitCard key={u.id} style={{alignItems:'stretch'}}>
+   <View style={{flexDirection:'row',alignItems:'flex-start',gap:12}}>
     <View style={{width:40,height:40,borderRadius:20,alignItems:'center',justifyContent:'center',backgroundColor:c.primaryPale}}>
      <Text style={{color:c.primary,fontWeight:'700'}}>{((u.first_name[0]||'')+(u.last_name[0]||'')).toUpperCase()}</Text>
     </View>
-    <View style={{flex:1}}>
-     <Label big>{u.first_name} {u.last_name}</Label>
-     <Label>{u.email} · {u.phone_number}</Label>
-    </View>
-    <View style={{paddingHorizontal:10,paddingVertical:4,borderRadius:12,backgroundColor:c.primaryPale}}>
-     <Text style={{color:c.primary,fontSize:12,fontWeight:'600'}}>{u.role.replace('_',' ')}</Text>
+    <View style={{flex:1,minWidth:0,gap:4}}>
+     <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
+      <Text numberOfLines={1} ellipsizeMode="tail" style={{flexShrink:1,fontWeight:'600',fontSize:typeScale.heading,color:c.textPrimary}}>{u.first_name} {u.last_name}</Text>
+      <View style={{flexShrink:0,paddingHorizontal:8,paddingVertical:2,borderRadius:10,backgroundColor:c.primaryPale}}>
+       <Text style={{color:c.primary,fontSize:11,fontWeight:'600'}}>{u.role.replace('_',' ')}</Text>
+      </View>
+     </View>
     </View>
    </View>
+   <Label>{u.email}</Label>
+   <Label>{u.phone_number}</Label>
    <Label>{u.shop_name}</Label>
    <Label>{!u.enabled?'Disabled':u.must_change_password?'Password not changed yet':'Active'} · {u.entries} entries</Label>
    <Label>Last login · {u.last_login_at?new Date(u.last_login_at).toLocaleString():'Never'}</Label>
@@ -126,18 +142,18 @@ function UserList(){
    </View>)}
    {expanded[u.id]&&!expanded[u.id].length&&<Label>No sub users yet</Label>}
    {u.role==='ADMIN'&&<Link text={'View '+u.members+' general users'} press={()=>{setOwner(u);showAdmins(false);setPage(0);setRows([])}}/>}
-   <Link text="View" press={()=>router.push(dashboardRoute(u.id,u.role!=='GENERAL_USER'))}/>
-   <View style={{flexDirection:'row',flexWrap:'wrap'}}>
+   <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8,marginTop:4}}>
+   <ActionBox text="View" press={()=>router.push(dashboardRoute(u.id,u.role!=='GENERAL_USER'))}/>
    {u.role!=='SUPER_ADMIN'&&['reset-password',u.enabled?'disable':'enable'].map(action=>{
     const text=action==='reset-password'?(u.must_change_password?'Resend':'Reset password'):u.enabled?'Disable':'Enable';
-    return <Link key={action} text={text} press={()=>Alert.alert(text+'?',u.first_name,[{text:'Cancel'},{text:'Confirm',onPress:()=>void save('users/'+u.id+'/'+action)}])}/>
+    return <ActionBox key={action} text={text} press={()=>Alert.alert(text+'?',u.first_name,[{text:'Cancel'},{text:'Confirm',onPress:()=>void save('users/'+u.id+'/'+action)}])}/>
    })}
-   <Link text="Activity" press={async()=>{try{
+   <ActionBox text="Activity" press={async()=>{try{
      const list=await request<{action:string;occurred_at:string;actor_id:string}[]>('users/'+u.id+'/audit');
      setAudit(list.length?list.map(e=>e.action+' · '+new Date(e.occurred_at).toLocaleString()+' · '+e.actor_id):['No activity']);
     }catch{Alert.alert('Could not load activity')}}}/>
    </View>
-  </Card>)}
+  </KitCard>)}
   {page>0&&<Link text="Previous" press={()=>setPage(page-1)}/>}
   {rows.length===100&&<Link text="Next" press={()=>setPage(page+1)}/>}
   {open&&<Sheet close={()=>toggle(false)}><Label big>Create general user</Label>

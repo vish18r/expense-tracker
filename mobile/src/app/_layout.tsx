@@ -28,6 +28,7 @@ import AppLockGate from '../components/AppLockGate';
 import SideMenuHost from '../components/SideMenuHost';
 import HamburgerButton from '../components/HamburgerButton';
 import { navigationThemeFor } from '../theme';
+import LogoutConfirmHost from '../components/LogoutConfirmHost';
 import { promptForAppUpdate } from '../appUpdate';
 import { ThemeProvider as AppThemeProvider, useThemeMode, useTheme } from '../themeMode';
 
@@ -134,6 +135,7 @@ function ThemedRoot() {
     <ThemeProvider value={navigationThemeFor(palette,Platform.OS,fontReady)}>
     <FontLoadedContext.Provider value={fontReady}>
       <StatusBar style={resolvedDark ? 'light' : 'dark'} />
+      <LogoutConfirmHost />
       <Stack
         screenOptions={{
           headerTitleAlign:'center',

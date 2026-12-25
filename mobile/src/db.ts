@@ -1,4 +1,4 @@
-import { collectionViewer } from './api/client';
+import { collectionViewer, readLocalDataOwner, writeLocalDataOwner } from './api/client';
 import * as Crypto from 'expo-crypto';
 import * as SQLite from 'expo-sqlite';
 import { normalizePayeeKey } from './utils/payee';
@@ -444,8 +444,31 @@ export async function refreshCategoryIcons(): Promise<void> {
   await loadPickedCategoryIcons(await getDb());
 }
 
+/** One database file per account, so each account's local data stays separate on this phone. */
+export function localDbFileName(owner: string | null): string {
+  if (!owner) return 'expenses.db';
+  return 'expenses-' + owner.replace(/[^a-z0-9]/g, (c) => '_' + c.charCodeAt(0).toString(16)) + '.db';
+}
+
+let activeOwner: string | null | undefined;
+
+async function currentOwner(): Promise<string | null> {
+  if (activeOwner === undefined) activeOwner = await readLocalDataOwner();
+  return activeOwner;
+}
+
+/** Signing in as an account switches to its own database. Other accounts' databases are left untouched. */
+export async function switchLocalDataOwner(owner: string): Promise<void> {
+  if (owner === (await currentOwner()) && dbPromise) return;
+  const previous = dbPromise;
+  dbPromise = null;
+  activeOwner = owner;
+  await writeLocalDataOwner(owner);
+  if (previous) await (await previous).closeAsync().catch(() => {});
+}
+
 async function initDb(): Promise<SQLite.SQLiteDatabase> {
-  const db = await SQLite.openDatabaseAsync('expenses.db');
+  const db = await SQLite.openDatabaseAsync(localDbFileName(await currentOwner()));
   await db.execAsync(`
     CREATE TABLE IF NOT EXISTS categories (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

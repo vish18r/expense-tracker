@@ -1,14 +1,18 @@
 package com.expensetracker.api.rest.profile;
 
+import com.expensetracker.api.rest.profile.dto.AvatarRequest;
 import com.expensetracker.api.rest.profile.dto.ProfileResponse;
 import com.expensetracker.api.rest.profile.dto.ProfileUpdateRequest;
 import com.expensetracker.api.rest.profile.dto.StatsResponse;
 import com.expensetracker.core.service.auth.CurrentUserResolver;
 import com.expensetracker.core.service.profile.ProfileService;
 import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -43,5 +47,28 @@ public class ProfileController {
     @GetMapping(path = "/stats", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<StatsResponse> stats(Authentication authentication) {
         return ResponseEntity.ok(profileService.stats(currentUserResolver.resolve(authentication)));
+    }
+
+    @PutMapping(path = "/avatar", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<java.util.Map<String, Long>> setAvatar(@Valid @RequestBody AvatarRequest request,
+                                                                  Authentication authentication) {
+        long version = profileService.setAvatar(currentUserResolver.resolve(authentication).getId(), request.image());
+        return ResponseEntity.ok(java.util.Map.of("avatarVersion", version));
+    }
+
+    @DeleteMapping("/avatar")
+    public ResponseEntity<Void> removeAvatar(Authentication authentication) {
+        profileService.removeAvatar(currentUserResolver.resolve(authentication).getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/avatar")
+    public ResponseEntity<byte[]> avatar(Authentication authentication) {
+        ProfileService.Avatar avatar = profileService.avatar(currentUserResolver.resolve(authentication));
+        if (avatar == null) return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(avatar.contentType()))
+                .cacheControl(CacheControl.noCache())
+                .body(avatar.bytes());
     }
 }

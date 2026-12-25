@@ -1,7 +1,7 @@
 // Pure menu logic (no React Native imports) so it can be unit-tested with node:test.
 
 export type Role = 'ADMIN' | 'GENERAL_USER' | 'SUPER_ADMIN' | 'STAFF' | 'USER';
-export type MenuKey = 'personal-transactions' | 'baki-tracker' | 'users' | 'khata' | 'shop-dashboard' | 'shop-profile' | 'daily-income' | 'search' | 'home' | 'dashboard' | 'categories' | 'import-sms' | 'profile' | 'settings' | 'admin' | 'daily-collection';
+export type MenuKey = 'all-users' | 'personal-transactions' | 'baki-tracker' | 'users' | 'khata' | 'shop-dashboard' | 'shop-profile' | 'daily-income' | 'search' | 'home' | 'dashboard' | 'categories' | 'import-sms' | 'profile' | 'settings' | 'admin' | 'daily-collection';
 
 export type MenuItem = {
   key: MenuKey;
@@ -19,6 +19,7 @@ export const MENU_ITEMS: MenuItem[] = [
   { key: 'import-sms', label: 'Messages', icon: 'chatbubble-ellipses-outline', href: '/import-sms' },
   { key: 'profile', label: 'Profile', icon: 'person-outline', href: '/profile' },
   { key: 'settings', label: 'Settings', icon: 'settings-outline', href: '/settings' },
+  { key: 'all-users', label:'All Users', icon:'people-circle-outline', href:'/admin-users' },
   { key: 'users', label:'User management',icon:'people-outline',href:'/users' },
   { key: 'khata', label:'Khata book',icon:'book-outline',href:'/khata' },
   { key:'baki-tracker', label:'Baki tracker',icon:'pie-chart-outline',href:'/baki-tracker' },
@@ -51,6 +52,7 @@ export function visibleMenuItems(role: unknown): MenuItem[] {
   const r = normalizeRole(role);
   if(r==='GENERAL_USER') return [];
   return MENU_ITEMS.filter((item) => {
+    if(item.key==='all-users')return r==='SUPER_ADMIN';
     if(item.key==='baki-tracker'||item.key==='users'||item.key==='khata')return r==='ADMIN'||r==='SUPER_ADMIN';
     return r !== 'STAFF' || STAFF_KEYS.includes(item.key);
   });

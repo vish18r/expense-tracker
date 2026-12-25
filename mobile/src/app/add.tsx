@@ -2,7 +2,7 @@ import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { withScreen, ScreenHeader } from '../ui/Screen';
 import { setAddOpen } from '../addOpenStore';
-import {Highlight} from '../components/SearchBar';
+import SearchBar, {Highlight} from '../components/SearchBar';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -51,7 +51,7 @@ function AddScreen() {
     setAddOpen(true);
     return () => setAddOpen(false);
   }, []);
-  const query = '';
+  const [query, setQuery] = useState('');
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const params = useLocalSearchParams<{
@@ -104,6 +104,22 @@ function AddScreen() {
   useEffect(() => {
     listCategories(type).then(setCategories);
   }, [type]);
+
+  // Category tiles narrowed by the search box. The text is a regular expression (case-insensitive);
+  // if it is not a valid pattern yet (e.g. "(fo"), it is matched as plain text instead.
+  const matchingCategories = useMemo(() => {
+    const q = query.trim();
+    if (!q) return categories;
+    let test: (name: string) => boolean;
+    try {
+      const re = new RegExp(q, 'i');
+      test = (name) => re.test(name);
+    } catch {
+      const lower = q.toLowerCase();
+      test = (name) => name.toLowerCase().includes(lower);
+    }
+    return categories.filter((c) => test(c.name));
+  }, [categories, query]);
 
   const changeType = (next: TxType) => {
     if (next === type) return;
@@ -286,8 +302,12 @@ function AddScreen() {
 
         <View>
           <Text style={styles.sectionLabel}>Category</Text>
+          <SearchBar onChange={setQuery} label="Search categories" />
+          {query.trim() && !matchingCategories.length ? (
+            <Text style={styles.noMatch}>No category matches "{query.trim()}"</Text>
+          ) : null}
           <View style={styles.categoryGrid}>
-            {categories.map((c) => {
+            {matchingCategories.map((c) => {
               const active = category === c.name;
               return (
                 <PressableScale
@@ -425,7 +445,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   },
   detectText: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.primary },
   sectionLabel: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary, marginBottom: 8 },
-  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP, marginTop: 8 },
+  categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP, marginTop: 12 },
+  noMatch: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 8 },
   categoryTile: {
     minHeight: 72,
     paddingHorizontal: 4,

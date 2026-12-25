@@ -2,6 +2,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 module.exports = ({ config }) => {
+  // Native projects need the resolved version when Metro serves a dev client.
+  if (config.runtimeVersion?.policy === 'appVersion') config.runtimeVersion = config.version;
   const source = fs.readFileSync(path.join(__dirname, 'src/typography.ts'), 'utf8');
   const choice = source.match(/export const FONT_SOURCE\s*=\s*['"](tinos|custom)['"]/);
   if (!choice) throw new Error('Set FONT_SOURCE in src/typography.ts');

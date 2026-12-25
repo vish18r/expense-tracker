@@ -60,7 +60,7 @@ export default function Button({ label, onPress, disabled, loading, variant = 's
         {loading ? (
           <ActivityIndicator color={textColor} />
         ) : (
-          <Text style={[styles.text, { fontWeight: semiBoldFont, color: off && variant !== 'solid' ? colors.disabled : textColor }]}>{label}</Text>
+          <Text numberOfLines={1} style={[styles.text, { fontWeight: semiBoldFont, color: off && variant !== 'solid' ? colors.disabled : textColor }]}>{label}</Text>
         )}
       </Animated.View>
     </Pressable>

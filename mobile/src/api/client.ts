@@ -4,6 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 const SERVER_ADDRESS_KEY = 'server_address';
 const TOKEN_KEY = 'auth_token';
 const MUST_CHANGE_KEY = 'must_change_password';
+// Hosted backend by default. For local testing, type http://localhost:8080 in the Server address field on the Log in screen.
 const DEFAULT_SERVER_ADDRESS = 'https://expense-tracker-backend-7wvj.onrender.com';
 
 export async function getServerAddress(): Promise<string> {
@@ -19,7 +20,43 @@ export async function getToken(): Promise<string | null> {
   return SecureStore.getItemAsync(TOKEN_KEY);
 }
 
+const LOCAL_OWNER_KEY = 'local_data_owner';
+
+/** The account whose local database is in use on this phone (null before any sign-in). */
+export function readLocalDataOwner(): Promise<string | null> {
+  return SecureStore.getItemAsync(LOCAL_OWNER_KEY);
+}
+
+export async function writeLocalDataOwner(owner: string): Promise<void> {
+  await SecureStore.setItemAsync(LOCAL_OWNER_KEY, owner);
+}
+
+/** The account a JWT was issued to (its subject claim), or null if the token cannot be read. */
+function tokenOwner(token: string): string | null {
+  try {
+    const payload = token.split('.')[1];
+    if (!payload) return null;
+    const json = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
+    const sub = JSON.parse(json).sub;
+    return typeof sub === 'string' && sub ? sub.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** True only when the email belongs to the account the stored token was issued to. */
+export async function belongsToSignedInAccount(email: string | null | undefined): Promise<boolean> {
+  const token = await getToken();
+  return !!token && !!email && tokenOwner(token) === email.trim().toLowerCase();
+}
+
 export async function setToken(token: string): Promise<void> {
+  // Forget the previous account's name and role in memory before the new account loads.
+  await (await import('../useRole')).clearWhoAmI();
+  // Each account has its own local database. Signing in switches to that account's database; the other
+  // accounts' data on this phone is kept and comes back when they sign in again.
+  const owner = tokenOwner(token);
+  if (owner) await (await import('../db')).switchLocalDataOwner(owner);
   await SecureStore.deleteItemAsync('collection_viewer');
   await SecureStore.deleteItemAsync('profile_cache_v1');
   await SecureStore.setItemAsync(TOKEN_KEY, token);

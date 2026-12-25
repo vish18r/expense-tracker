@@ -7,13 +7,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import * as FileSystem from 'expo-file-system/legacy';
 import { clearToken, fetchMe, isLoggedIn, type MeResponse } from '../api/client';
+import { syncProfilePhoto } from '../profilePhoto';
+import { useWhoAmI } from '../useRole';
+import { initialsFromName } from '../initials';
 import { countPendingNotificationCandidates } from '../db';
 import { useStyles, useTheme } from '../themeMode';
 import { fonts, type Palette } from '../theme';
 
-const PROFILE_PHOTO_PATH = FileSystem.documentDirectory + 'profile-photo.jpg';
 const DRAWER_WIDTH = 260;
 
 const DRAWER_ITEMS: { label: string; icon: keyof typeof Ionicons.glyphMap; path: '/home' | '/dashboard' | '/categories' | '/import-sms' }[] = [
@@ -75,6 +76,7 @@ export function AppHeaderLeft() {
 export function AppHeaderRight() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
+  const who = useWhoAmI();
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [pendingCount, setPendingCount] = useState(0);
   const [menuVisible, setMenuVisible] = useState(false);
@@ -83,9 +85,7 @@ export function AppHeaderRight() {
 
   useFocusEffect(
     useCallback(() => {
-      FileSystem.getInfoAsync(PROFILE_PHOTO_PATH).then((info) => {
-        setProfilePhoto(info.exists ? PROFILE_PHOTO_PATH + '?t=' + info.modificationTime : null);
-      });
+      syncProfilePhoto().then(setProfilePhoto).catch(() => {});
       countPendingNotificationCandidates().then(setPendingCount);
       isLoggedIn().then(setLoggedIn);
     }, []),
@@ -133,7 +133,7 @@ export function AppHeaderRight() {
           <Image source={{ uri: profilePhoto }} style={styles.avatar} />
         ) : (
           <View style={[styles.avatar, styles.avatarPlaceholder]}>
-            <Ionicons name="person" size={16} color={colors.textSecondary} />
+            <Text style={{ color: colors.textSecondary, fontWeight: '700', fontSize: 12 }}>{initialsFromName(who.name)}</Text>
           </View>
         )}
       </Pressable>

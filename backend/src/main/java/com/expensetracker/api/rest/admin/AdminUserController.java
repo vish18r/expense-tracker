@@ -17,6 +17,9 @@ import com.expensetracker.core.service.audit.AuditService;
 import com.expensetracker.core.service.auth.CurrentUserResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import com.expensetracker.api.rest.admin.dto.EditAccountRequest;
+import com.expensetracker.domain.entity.user.UserRole;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -62,8 +65,18 @@ public class AdminUserController {
 
     @GetMapping(path = "/users", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<PageResponse<AdminUserResponse>> list(@RequestParam(defaultValue = "0") int page,
-                                                                @RequestParam(defaultValue = "50") int size) {
-        return ResponseEntity.ok(PageResponse.of(adminUserService.list(PageRequestSupport.of(page, size))));
+                                                                @RequestParam(defaultValue = "50") int size,
+                                                                @RequestParam(defaultValue = "") String q,
+                                                                @RequestParam(required = false) UserRole role,
+                                                                @RequestParam(defaultValue = "") String status,
+                                                                @RequestParam(required = false) LocalDate created) {
+        return ResponseEntity.ok(PageResponse.of(adminUserService.list(PageRequestSupport.of(page, size), q, role, status, created)));
+    }
+
+    @PutMapping("/users/{id}")
+    public AdminUserResponse edit(@PathVariable UUID id, @Valid @RequestBody EditAccountRequest input,
+                                  Authentication auth, HttpServletRequest http) {
+        return adminUserService.edit(currentUserResolver.resolve(auth).getId(), id, input, ClientIp.of(http));
     }
 
     @PutMapping(path = "/users/{id}/disable", produces = MediaType.APPLICATION_JSON_VALUE)

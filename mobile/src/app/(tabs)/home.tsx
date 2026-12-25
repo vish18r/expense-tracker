@@ -1,5 +1,3 @@
-import {cashAfterLoans} from '../../personal';
-import {usePersonalSummary,refreshPersonal} from '../../api/personal';
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
 import { withScreen, useGrid } from '../../ui/Screen';
@@ -11,7 +9,6 @@ import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 're
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  allTimeTotals,
   countPendingNotificationCandidates,
   deleteTransaction,
   hasEntriesToday,
@@ -82,7 +79,6 @@ function buildWeek(rows: Transaction[]): WeekData {
 function HomeScreen() {
   const who = useWhoAmI();
   const greeting = greetingFor(who.name, new Date().getHours());
-  const personalSummary=usePersonalSummary();
   const grid = useGrid();
   const safe=useSafeAreaInsets();
   const { resolvedDark } = useThemeMode();
@@ -93,7 +89,6 @@ function HomeScreen() {
   const [income, setIncome] = useState(0);
   const [expense, setExpense] = useState(0);
   const [previous, setPrevious] = useState({ income: 0, expense: 0 });
-  const [balance, setBalance] = useState(0);
   const [week, setWeek] = useState<WeekData>(EMPTY_WEEK);
   const [budget, setBudget] = useState<BudgetStatus | null>(null);
   const unread = useInbox().count;
@@ -123,11 +118,10 @@ function HomeScreen() {
     async function showLocal(){
       const now = new Date();
       const from = toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13));
-      const [tx, sum, prevSum, totals, weekRows, pending, cloud] = await Promise.all([
+      const [tx, sum, prevSum, weekRows, pending, cloud] = await Promise.all([
         listTransactions(month, '', RECENT_LIMIT),
         monthSummary(month),
         monthSummary(shiftMonth(month, -1)),
-        allTimeTotals(),
         listTransactionsBetween(from, toISODate(now)),
         countPendingNotificationCandidates(),
         countCloudPending(),
@@ -148,7 +142,6 @@ function HomeScreen() {
       setIncome(sum.income);
       setExpense(sum.expense);
       setPrevious({ income: prevSum.income, expense: prevSum.expense });
-      setBalance(totals.income - totals.expense);
       setWeek(buildWeek(weekRows));
       setPendingNotifications(pending);
       setLoading(false);
@@ -195,7 +188,6 @@ function HomeScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    if(personalSummary!==undefined)void refreshPersonal().catch(()=>{});
     const result = await pullToRefresh({
       sync: syncNow,
       reload: () => load({ sync: false }),
@@ -238,8 +230,6 @@ function HomeScreen() {
         ) : (
           <Stagger index={0}>
             <BalanceCard
-              beforeLoans={personalSummary===null}
-              balance={cashAfterLoans(balance,personalSummary)}
               income={income}
               expense={expense}
               monthTitle={isCurrentMonth ? 'This month' : monthLabel(month)}

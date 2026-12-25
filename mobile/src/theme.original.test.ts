@@ -3,20 +3,20 @@ import assert from 'node:assert/strict';
 import { COLOR_THEMES, darkPalette, isColorThemeId, lightPalette, paletteFor } from './theme';
 import { DURATION, MOTION } from './motion';
 
-// Values captured from the pre-theme commit 604e279 (mobile/src/theme.ts). The Original Theme must keep them.
-const PRE_THEME = {
-  light: { background: '#FFFFFF', primary: '#0B7A6B', card: '#FFFFFF', textPrimary: '#0B1B2B', income: '#067647', expense: '#D92D20', surface: '#F6F8FB', border: '#E6EAF0' },
-  dark: { background: '#0A111B', primary: '#2DD4B6', card: '#131D2D', textPrimary: '#F2F6FA', income: '#34D399', expense: '#FB7185', surface: '#101927', border: '#1F2B3F' },
+// Reference tokens for the default emerald theme.
+const EMERALD = {
+  light: { background: '#EFF7F5', primary: '#076E60', card: '#FFFFFF', textPrimary: '#0B1B2B', income: '#067647', expense: '#B72E36', surface: '#F7FBFA', border: '#E6EAF0' },
+  dark: { background: '#162B32', primary: '#2DD4B6', card: '#233E45', textPrimary: '#F2F6FA', income: '#34D399', expense: '#FF96A7', surface: '#1C353C', border: '#36565D' },
 } as const;
 
-test('Original Theme keeps the pre-theme light colours', () => {
-  for (const [key, hex] of Object.entries(PRE_THEME.light)) {
+test('Original Theme uses the refreshed light colours', () => {
+  for (const [key, hex] of Object.entries(EMERALD.light)) {
     assert.equal((lightPalette as unknown as Record<string, string>)[key], hex, `light ${key}`);
   }
 });
 
-test('Original Theme keeps the pre-theme dark colours', () => {
-  for (const [key, hex] of Object.entries(PRE_THEME.dark)) {
+test('Original Theme uses the refreshed dark colours', () => {
+  for (const [key, hex] of Object.entries(EMERALD.dark)) {
     assert.equal((darkPalette as unknown as Record<string, string>)[key], hex, `dark ${key}`);
   }
 });

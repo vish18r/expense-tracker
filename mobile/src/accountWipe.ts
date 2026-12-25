@@ -10,6 +10,7 @@ import { resetSyncStatus } from './syncStatus';
 import { clearWhoAmI } from './useRole';
 import { SECURE_STORE_KEYS, isUserFileName, wipeLocalData, type DeleteFlowDeps } from './accountDeletion';
 import { deleteMyAccount } from './api/account';
+import { deleteAllProfilePhotos } from './profilePhoto';
 
 /** False only when the phone clearly has no internet; real connectivity problems show up on the request itself. */
 export async function isDeviceOnline(): Promise<boolean> {
@@ -28,6 +29,7 @@ async function deleteLocalFiles(): Promise<void> {
   if (FileSystem.cacheDirectory) {
     await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}expense-tracker-backup.json`, { idempotent: true });
   }
+  await deleteAllProfilePhotos();
   const names = await FileSystem.readDirectoryAsync(dir);
   for (const name of names) {
     if (isUserFileName(name)) {

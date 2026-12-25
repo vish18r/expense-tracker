@@ -19,7 +19,7 @@ import HamburgerButton from './HamburgerButton';
 type Children={children:React.ReactNode};
 export function Label({children,big=false}:Children & {big?:boolean}){
  const c=useTheme();
- return <Text style={{flexShrink:1,fontVariant:['tabular-nums'],color:c.textPrimary,fontWeight:big?fonts.semiBold:fonts.regular,fontSize:big?typeScale.heading:typeScale.body}}>{children}</Text>
+ return <Text style={{flexShrink:1,textAlign:'left',fontVariant:['tabular-nums'],color:c.textPrimary,fontWeight:big?fonts.semiBold:fonts.regular,fontSize:big?typeScale.heading:typeScale.body}}>{children}</Text>
 }
 export function Page({title,children,refresh,busy=false,back=false}:Children & {back?:boolean;title:string;refresh?:()=>void;busy?:boolean}){
  const c=useTheme();
@@ -30,7 +30,7 @@ export function Page({title,children,refresh,busy=false,back=false}:Children & {
  </SafeAreaView>
 }
 export function Card({children}:Children){
- return <Surface style={{gap:8}}>{children}</Surface>
+ return <Surface style={{gap:8,alignItems:'stretch'}}>{children}</Surface>
 }
 export function Field({label,value,set,numeric,locked}:{
  label:string;value:string;set:(v:string)=>void;numeric?:boolean;locked?:boolean}){

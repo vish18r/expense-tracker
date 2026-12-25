@@ -13,14 +13,22 @@ import {Highlight} from '../../components/SearchBar';
 import { useCallback, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { Alert, Image, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import * as LocalAuthentication from 'expo-local-authentication';
 import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AuthError, getToken, fetchMe, type MeResponse } from '../../api/client';
+import { AuthError, belongsToSignedInAccount, getToken, fetchMe, type MeResponse } from '../../api/client';
+import { syncProfilePhoto, setProfilePhotoFromUri, removeProfilePhoto } from '../../profilePhoto';
+import { readLocalDataOwner, ApiError } from '../../api/client';
+
+function photoError(e: unknown): string {
+  if (e instanceof ApiError && e.status === 413) return 'This photo is larger than 6 MB. Pick a smaller one.';
+  if (e instanceof ApiError && e.status === 404) return 'The server does not support profile photos yet. Please update the server.';
+  if (e instanceof ApiError && e.status) return e.message;
+  return 'No connection to the server. Check your internet and try again.';
+}
 import {
   getAiSuggestions,
   getBiometricLock,
@@ -43,7 +51,6 @@ import OfflineBanner from '../../components/OfflineBanner';
 import HamburgerButton from '../../components/HamburgerButton';
 
 const PROFILE_CACHE_KEY = 'profile_cache_v1';
-const PROFILE_PHOTO_PATH = FileSystem.documentDirectory + 'profile-photo.jpg';
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -85,8 +92,11 @@ function ProfileScreen() {
       const cached = await SecureStore.getItemAsync(PROFILE_CACHE_KEY);
       if (cached) {
         const m = JSON.parse(cached) as MeResponse;
-        setMe((prev) => prev ?? m);
-        setDisplayName((prev) => prev || `${m.firstName} ${m.lastName}`.trim());
+        // Only show a cached profile that belongs to the account signed in now.
+        if (await belongsToSignedInAccount(m.email)) {
+          setMe(m);
+          setDisplayName(`${m.firstName} ${m.lastName}`.trim());
+        }
       }
     } catch {
       // Ignore a corrupt cache.
@@ -96,6 +106,7 @@ function ProfileScreen() {
       if(!token)return;
       const m = await fetchMe();
       if(token!==await getToken())return;
+      if (!(await belongsToSignedInAccount(m.email))) return;
       setMe(m);
       setDisplayName(`${m.firstName} ${m.lastName}`.trim());
       SecureStore.setItemAsync(PROFILE_CACHE_KEY, JSON.stringify(m)).catch(() => {});
@@ -121,9 +132,7 @@ function ProfileScreen() {
       loadStats().catch(() => {});
       getBiometricLock().then(setBiometric).catch(() => {});
       getAiSuggestions().then(setAiOn).catch(() => {});
-      FileSystem.getInfoAsync(PROFILE_PHOTO_PATH).then((info) =>
-        setPhoto(info.exists ? PROFILE_PHOTO_PATH + '?t=' + info.modificationTime : null),
-      );
+      syncProfilePhoto().then(setPhoto).catch(() => {});
     }, [loadStats, loadMe]),
   );
 
@@ -165,9 +174,14 @@ function ProfileScreen() {
   };
 
   const savePickedPhoto = async (uri: string) => {
-    await FileSystem.copyAsync({ from: uri, to: PROFILE_PHOTO_PATH });
-    setPhoto(PROFILE_PHOTO_PATH + '?t=' + Date.now());
-    haptic.success();
+    const owner = await readLocalDataOwner();
+    if (!owner) return;
+    try {
+      setPhoto(await setProfilePhotoFromUri(uri, owner));
+      haptic.success();
+    } catch (e) {
+      Alert.alert('Could not save photo', photoError(e));
+    }
   };
 
   const choosePhoto = async () => {
@@ -196,8 +210,14 @@ function ProfileScreen() {
   };
 
   const removePhoto = async () => {
-    await FileSystem.deleteAsync(PROFILE_PHOTO_PATH, { idempotent: true });
-    setPhoto(null);
+    const owner = await readLocalDataOwner();
+    if (!owner) return;
+    try {
+      await removeProfilePhoto(owner);
+      setPhoto(null);
+    } catch {
+      Alert.alert('Could not remove photo', 'Check your connection and try again.');
+    }
   };
 
   const editProfile = () => {
@@ -367,7 +387,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   rowDetail: { fontSize: typeScale.caption, color: colors.textSecondary },
   about: { alignItems: 'center', marginTop: 24, marginBottom: 8 },
   aboutText: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 4 },
-  logout: { marginHorizontal: 20, marginTop: 16, width: 'auto' },
+  logout: { alignSelf: 'stretch', marginHorizontal: 20, marginTop: 16, width: 'auto' },
   backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
   modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24 },
   modalTitle: { fontSize: typeScale.heading, fontWeight: fonts.semiBold, color: colors.textPrimary, marginBottom: 16 },

@@ -5,6 +5,7 @@ import { apiFetch,clearToken } from '../api/client';
 import { clearWhoAmI } from '../useRole';
 import { closeSideMenu } from '../sideMenuStore';
 import { isExiting,leaveSession,setExiting } from '../sessionExit';
+import {askLogout} from '../logoutPrompt';
 import '../api/notifications';
 
 export async function exitAccount(close=()=>{},prepare=async()=>true){
@@ -41,10 +42,8 @@ export async function exitAccount(close=()=>{},prepare=async()=>true){
   }catch{Alert.alert('Could not log out','Please try again.')}
   finally{setExiting(false)}
 }
+/** Opens the app's own "Do you want to log out?" sheet (see LogoutConfirmHost); logs out only on confirm. */
 export function confirmLogout(close=()=>{},prepare=async()=>true){
   if(isExiting())return;
-  Alert.alert('Log out','Do you want to log out?',[
-    {text:'Cancel',style:'cancel'},
-    {text:'Log out',style:'destructive',onPress:()=>void exitAccount(close,prepare)},
-  ]);
+  askLogout(()=>void exitAccount(close,prepare));
 }

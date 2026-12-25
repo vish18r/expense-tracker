@@ -111,6 +111,18 @@ const Row = memo(function Row({
   );
 });
 
+/** One figure card: label, value and a sub-line that is always rendered, so paired cards line up. */
+function StatCard({label,value,sub}:{label:string;value:string;sub:string}) {
+  const styles = useStyles(makeStyles);
+  return (
+    <View style={styles.smallCard}>
+      <Text style={styles.smallLabel} numberOfLines={1}>{label}</Text>
+      <Text style={styles.smallValue} numberOfLines={1}>{value}</Text>
+      <Text style={styles.smallSub} numberOfLines={1}>{sub}</Text>
+    </View>
+  );
+}
+
 function CloudLabel({pending}: {pending:number}) {
   const styles = useStyles(makeStyles);
   if (!pending) return null;
@@ -226,6 +238,7 @@ function DailyCollectionScreen() {
       yesterdayTotal,
       yearTotal: salesTotal(yearRows),
       monthTotal: salesTotal(monthRows),
+      monthCount: monthRows.length,
       best: bestDay(monthRows),
       hours: hourlyTotals(dayRows),
     };
@@ -352,10 +365,6 @@ function DailyCollectionScreen() {
                   <Text style={styles.heroStatValue}>{stats.today.count}</Text>
                   <Text style={styles.heroStatLabel}>Payments</Text>
                 </View>
-                <View style={styles.heroStat}>
-                  <Text style={styles.heroStatValue}>{formatMoney(stats.yearTotal)}</Text>
-                  <Text style={styles.heroStatLabel}>This year</Text>
-                </View>
               </View>
               <Text style={styles.compare}>{compare}</Text>
             </View>
@@ -381,15 +390,12 @@ function DailyCollectionScreen() {
               {!!filter&&<Pressable onPress={()=>setFilter('')}><Text style={styles.printText}>Show all sources</Text></Pressable>}
             </View>
             <View style={styles.twoCol}>
-              <View style={styles.smallCard}>
-                <Text style={styles.smallLabel}>This month</Text>
-                <Text style={styles.smallValue}>{formatMoney(stats.monthTotal)}</Text>
-              </View>
-              <View style={styles.smallCard}>
-                <Text style={styles.smallLabel}>Best day</Text>
-                <Text style={styles.smallValue}>{stats.best ? formatMoney(stats.best.total) : '-'}</Text>
-                {stats.best ? <Text style={styles.smallSub}>{dayLabel(stats.best.key)}</Text> : null}
-              </View>
+              <StatCard label={isToday ? 'Today' : 'This day'} value={formatMoney(stats.today.total)} sub={`${stats.today.count} payments`}/>
+              <StatCard label="This month" value={formatMoney(stats.monthTotal)} sub={`${stats.monthCount} entries`}/>
+            </View>
+            <View style={styles.twoCol}>
+              <StatCard label="Best day" value={stats.best ? formatMoney(stats.best.total) : '-'} sub={stats.best ? dayLabel(stats.best.key) : 'No sales yet'}/>
+              <StatCard label="This year" value={formatMoney(stats.yearTotal)} sub={dayKey.slice(0, 4)}/>
             </View>
 
             <View style={styles.chartCard}>
@@ -413,7 +419,7 @@ function DailyCollectionScreen() {
 
 
             <View style={styles.sectionRow}>
-              <Text style={styles.sectionTitle}>Payments</Text>
+              <Text style={[styles.sectionTitle, { flex: 1 }]}>Payments</Text>
               <PressableScale accessibilityRole="link" accessibilityLabel="See all payments" onPress={() => router.push('/daily-collection-all')} style={styles.printBtn}>
                 <Text style={styles.printText}>See all</Text>
               </PressableScale>
@@ -488,7 +494,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   todayChip: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   todayChipText: { fontWeight: fonts.semiBold, color: colors.primaryPressed, fontSize: typeScale.caption },
   // Ink hero: the day's total on the dark ink surface, with the text tokens for ink.
-  hero: { backgroundColor: colors.ink, borderRadius: 20, padding: 24, gap: 4 },
+  hero: { backgroundColor: colors.ink, borderRadius: 20, padding: 20, gap: 4 },
   heroLabel: { fontWeight: fonts.regular, color: colors.onInkMuted, fontSize: typeScale.caption },
   heroAmount: { fontWeight: fonts.bold, color: colors.onInk, fontSize: typeScale.display, lineHeight: 42, fontVariant: ['tabular-nums'] },
   heroRow: { flexDirection: 'row', gap: 24, marginTop: 16 },
@@ -496,12 +502,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   heroStatValue: { fontWeight: fonts.semiBold, color: colors.onInk, fontSize: typeScale.heading, fontVariant: ['tabular-nums'] },
   heroStatLabel: { fontWeight: fonts.regular, color: colors.onInkMuted, fontSize: typeScale.caption },
   compare: { fontWeight: fonts.regular, color: colors.onInkMuted, fontSize: typeScale.caption, marginTop: 16 },
-  twoCol: { flexDirection: 'row', gap: 16 },
-  smallCard: { flex: 1, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16 },
+  twoCol: { flexDirection: 'row', gap: 12 },
+  smallCard: { flex: 1, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 20 },
   smallLabel: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption },
-  smallValue: { fontWeight: fonts.semiBold, color: colors.textPrimary, fontSize: typeScale.heading, marginTop: 4, fontVariant: ['tabular-nums'] },
+  smallValue: { fontWeight: fonts.semiBold, color: colors.textPrimary, fontSize: typeScale.heading, marginTop: 4, textAlign: 'left', fontVariant: ['tabular-nums'] },
   smallSub: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.small, marginTop: 2 },
-  chartCard: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 8 },
+  chartCard: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 20, gap: 12 },
   sectionTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   // Source chips: a tile per source, the selected one outlined in its own colour.
   sourceChip: { minWidth: 136, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.background, gap: 6 },
@@ -544,7 +550,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   sheetWarn: { fontWeight: fonts.medium, color: colors.expense, fontSize: typeScale.caption },
   sheetBtn: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   sheetBtnText: { fontWeight: fonts.medium, color: colors.textPrimary, fontSize: typeScale.body },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   printBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryPale, flexDirection: 'row', alignItems: 'center', gap: 6 },
   printText: { fontWeight: fonts.semiBold, color: colors.primaryPressed, fontSize: typeScale.caption },
 });

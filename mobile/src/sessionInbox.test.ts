@@ -156,7 +156,7 @@ for(const role of ['ADMIN','SUPER_ADMIN','GENERAL_USER']){
     'expo-secure-store':{getItemAsync:async(k:string)=>keys.get(k),deleteItemAsync:async(k:string)=>keys.delete(k)}});
   const router={canDismiss:()=>true,dismissAll:()=>steps.push('reset'),replace:(path:string)=>steps.push(path)};
   const {exitAccount}=load('components/confirmLogout.ts',{'../sessionExit':session,
-   'react-native':{Keyboard:{dismiss:()=>{}}},'expo-router':{router},
+   'react-native':{Keyboard:{dismiss:()=>{}}},'expo-router':{router},'../logoutPrompt':{askLogout:()=>{}},
    '../api/client':{clearToken:client.clearToken,apiFetch:async()=>steps.push('revoke')},
    '../api/notifications':{},'../useRole':{clearWhoAmI:()=>steps.push('role')},
    '../sideMenuStore':{closeSideMenu:()=>steps.push('drawer')},

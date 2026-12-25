@@ -13,6 +13,9 @@ services:
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
+      # Public OAuth web client ID (the same one the app uses). Without it Google sign-in is rejected.
+      - key: GOOGLE_WEB_CLIENT_ID
+        value: 282855869723-m16qauec254tb49ps6qlam3jupa6dasf.apps.googleusercontent.com
       # Render's database "connectionString" is in postgres:// form (libpq), not the
       # jdbc:postgresql:// form Spring needs — set this manually after the DB is created:
       # take Render's "Internal Database URL" and change "postgres://user:pass@host:port/db"
