@@ -14,6 +14,7 @@ import { fonts } from '../theme';
 import Button from '../components/Button';
 import Animated from 'react-native-reanimated';
 import { useEntrance } from './screenMotion';
+import { SheetHandle, useSheetDrag } from './sheetDrag';
 
 /** Surface card: 20 px radius, a soft border in light mode, a border with no shadow in dark mode. Staggers in when its screen opens. */
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -114,15 +115,17 @@ export function ListRow({ icon, title, subtitle, trailing, onPress, accessibilit
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode }) {
   const colors = useTheme();
   const styles = useStyles(makeKitStyles);
+  // Drag the grab handle down to close. Scrolling and inputs in the body are unaffected.
+  const { gesture: sheetPan, style: sheetDrag } = useSheetDrag(onClose);
   return (
     <Overlay visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} onPress={onClose} accessibilityLabel="Close" />
       <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1,justifyContent:'flex-end'}} pointerEvents="box-none">
-      <ScrollView keyboardShouldPersistTaps="handled" style={[styles.sheet,{maxHeight:'90%'}]}>
-        <View style={[styles.handle, { backgroundColor: colors.border }]} />
+      <Animated.ScrollView keyboardShouldPersistTaps="handled" style={[styles.sheet,{maxHeight:'90%'},sheetDrag]}>
+        <SheetHandle gesture={sheetPan} color={colors.border} />
         {title ? <Text style={styles.sheetTitle}>{title}</Text> : null}
         {children}
-      </ScrollView>
+      </Animated.ScrollView>
       </KeyboardAvoidingView>
     </Overlay>
   );

@@ -2,8 +2,10 @@ import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import Overlay from '../ui/Overlay';
+import Animated from 'react-native-reanimated';
+import { SheetHandle, useSheetDrag } from '../ui/sheetDrag';
 import {useState} from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import {randomUUID} from 'expo-crypto';
 import {incomeDefaults,sourceIcons} from './IncomeSheet';
 import {type IncomeSource,writeSources} from '../incomeStore';
@@ -51,10 +53,12 @@ export function IncomeSources({items,role,close,refresh}:{items:IncomeSource[];r
     return <Pressable accessibilityRole="button" onPress={fn} disabled={busy} style={{minWidth:44,minHeight:44,justifyContent:'center',alignItems:'center'}}>
       <Text style={{color:c.primary,fontWeight:'700'}}>{text}</Text></Pressable>;
   }
+  const { gesture: sheetPan, style: sheetDrag } = useSheetDrag(close);
   return <Overlay transparent animationType="slide" onRequestClose={close}>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1,backgroundColor:c.overlay,justifyContent:'flex-end'}}>
-      <ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:'90%',backgroundColor:c.card,borderTopLeftRadius:24,borderTopRightRadius:24}}
+      <Animated.ScrollView keyboardShouldPersistTaps="handled" style={[{maxHeight:'90%',backgroundColor:c.card,borderTopLeftRadius:24,borderTopRightRadius:24},sheetDrag]}
         contentContainerStyle={{padding:20,gap:12,paddingBottom:24}}>
+        <SheetHandle gesture={sheetPan} color={c.border} />
         <View style={{...line,justifyContent:'space-between'}}><Text style={heading}>Manage sources</Text>{action('Done',close)}</View>
         <TextInput accessibilityLabel="Source name" placeholder="Custom source name" placeholderTextColor={c.textSecondary} value={name}
           maxLength={60} onChangeText={setName} style={{...label,backgroundColor:c.inputBackground,borderWidth:1,borderColor:c.cardBorder,padding:14,borderRadius:16}}/>
@@ -74,7 +78,7 @@ export function IncomeSources({items,role,close,refresh}:{items:IncomeSource[];r
           {action('↑',()=>move(i,-1))}{action('↓',()=>move(i,1))}
           {action(x.deletedAt?'Show':'Hide',()=>void commit([{...x,deletedAt:x.deletedAt?null:Date.now()}]))}
         </View>)}
-      </ScrollView>
+      </Animated.ScrollView>
     </KeyboardAvoidingView>
   </Overlay>;
 }

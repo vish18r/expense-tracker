@@ -91,7 +91,7 @@ test('rendered mock layout snapshots with shared headers and list rows',()=>{
  'react-native-safe-area-context':{useSafeAreaInsets:()=>({top:0,left:0,right:0,bottom:0})},
  '@expo/vector-icons':{Ionicons:()=>null},'./Overlay':{},'../components/Button':{},'./galleryCases':{cases},'./layout':{layoutMetrics,grid:{step:8,gutter:20}},
  'react-native-reanimated':{__esModule:true,default:{View:web.View},FadeIn:{},ReduceMotion:{},createAnimatedComponent:(c:any)=>c},
- './useMotionOn':{useAnimationsOn:()=>false},'../motion':{MOTION:{fast:180,base:250}},'./screenMotion':{useEntrance:()=>undefined,ScreenMotion:React.createContext(null)}};
+ './useMotionOn':{useAnimationsOn:()=>false},'../motion':{MOTION:{fast:180,base:250}},'./screenMotion':{useEntrance:()=>undefined,ScreenMotion:React.createContext(null)},'./sheetDrag':{SheetHandle:()=>null,useSheetDrag:()=>({gesture:undefined,style:{}})}};
  const appText=load('ui/AppText.tsx',{'react-native':web,'../typography':typography,
    'react-native-reanimated':{createAnimatedComponent:(c:any)=>c},'../theme/FontContext':{useFontsLoaded:()=>true}});
  for(const prefix of ['../','../../']){
