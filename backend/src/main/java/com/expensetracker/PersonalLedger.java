@@ -112,6 +112,12 @@ public class PersonalLedger {
         db.update("update personal_friends set is_active=:active,updated_at=current_timestamp where user_id=:owner and id=:id",
             Map.of("owner",owner,"id",id,"active",!archive));
     }
+    /** Permanently deletes a friend and, through the foreign key, all of their transactions. */
+    @Transactional
+    public void erase(UUID owner,UUID id){
+        lock(owner,id,false);
+        db.update("delete from personal_friends where user_id=:owner and id=:id",Map.of("owner",owner,"id",id));
+    }
     private void validateHistory(Map<String,Object> args){
         var min=db.queryForObject("""
             select min(running) from (

@@ -44,6 +44,8 @@ public class PersonalController {
     }
     @DeleteMapping("/friends/{id}")
     public void archive(Authentication auth,@PathVariable UUID id){ledger.archive(owner(auth),id,true);}
+    @DeleteMapping("/friends/{id}/permanent")
+    public void erase(Authentication auth,@PathVariable UUID id){ledger.erase(owner(auth),id);}
     @PostMapping("/friends/{id}/restore")
     public void restore(Authentication auth,@PathVariable UUID id){ledger.archive(owner(auth),id,false);}
     @GetMapping("/transactions")
