@@ -23,6 +23,7 @@ import Button from '../components/Button';
 import { CoinMark } from '../ui/Logo';
 import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
+import { APP_NAME } from '../brand';
 
 type Status = 'unknown' | 'granted' | 'denied';
 
@@ -85,7 +86,7 @@ function PermissionsScreen() {
   const rows: { icon: keyof typeof Ionicons.glyphMap; title: string; why: string; status: Status; onPress: () => void }[] = [
     { icon: 'notifications-outline', title: 'Notifications', why: 'Daily reminders and budget alerts.', status: push, onPress: askPush },
     { icon: 'chatbubble-ellipses-outline', title: 'Read SMS', why: 'Import bank and UPI payment messages.', status: sms, onPress: askSms },
-    { icon: 'flash-outline', title: 'Payment notification access', why: 'Capture PhonePe, Google Pay and bank alerts. Opens Android settings: switch on Expense Tracker.', status: listener, onPress: askListener },
+    { icon: 'flash-outline', title: 'Payment notification access', why: `Capture PhonePe, Google Pay and bank alerts. Opens Android settings: switch on ${APP_NAME}.`, status: listener, onPress: askListener },
     { icon: 'camera-outline', title: 'Camera', why: 'Scan receipts.', status: camera, onPress: askCamera },
     { icon: 'battery-charging-outline', title: 'Run in background', why: 'Set battery usage to Unrestricted so payment capture keeps working.', status: 'unknown', onPress: askBattery },
   ];

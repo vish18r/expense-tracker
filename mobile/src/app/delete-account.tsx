@@ -16,6 +16,7 @@ import { fonts } from '../theme';
 import { canDeleteAccount, runAccountDeletion } from '../accountDeletion';
 import { realDeleteFlowDeps } from '../accountWipe';
 import { fetchBackupJson } from '../api/account';
+import { APP_NAME } from '../brand';
 
 const WILL_BE_DELETED = [
   'All your entries (income and expenses)',
@@ -45,7 +46,7 @@ function DeleteAccountScreen() {
       const json = await fetchBackupJson();
       const uri = BACKUP_FILE();
       await FileSystem.writeAsStringAsync(uri, json);
-      await Share.share(Platform.OS === 'ios' ? { url: uri } : { message: json, title: 'Expense Tracker data' });
+      await Share.share(Platform.OS === 'ios' ? { url: uri } : { message: json, title: `${APP_NAME} data` });
     } catch {
       setError('Could not download your data. Check your connection and try again.');
       setRetryable(false);

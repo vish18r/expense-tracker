@@ -3,6 +3,7 @@ import {scale} from '../typography';
 import {useTheme} from '../themeMode';
 import {View} from 'react-native';
 import { Image, ImageStyle, StyleProp } from 'react-native';
+import { APP_NAME } from '../brand';
 
 type Props = { size?: number; style?: StyleProp<ImageStyle> };
 
@@ -13,7 +14,7 @@ export function CoinMark({ size = 36, style }: Props) {
       source={require('../../assets/coin-mark.png')}
       style={[{ width: size, height: size }, style]}
       resizeMode="contain"
-      accessibilityLabel="Expense Tracker logo"
+      accessibilityLabel={`${APP_NAME} logo`}
     />
   );
 }
@@ -25,6 +26,6 @@ export function LogoHorizontal({height=64}:{height?:number}){
     <CoinMark size={Math.min(48,height)}/>
     <AppText numberOfLines={2} adjustsFontSizeToFit accessibilityRole="header"
       style={{color:colors.textPrimary,textAlign:'center',flexShrink:1,fontWeight:'700',
-        fontSize:height>=64?scale.title:scale.heading}}>Expense Tracker</AppText>
+        fontSize:height>=64?scale.title:scale.heading}}>{APP_NAME}</AppText>
   </View>;
 }

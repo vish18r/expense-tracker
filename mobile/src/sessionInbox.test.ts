@@ -102,7 +102,7 @@ test('rendered mock layout snapshots with shared headers and list rows',()=>{
  deps['./kit']=load('ui/kit.tsx',deps);
  const shared=new Proxy({...deps,'expo-router':{},'../../themeMode':deps['../themeMode'],'../../theme':theme,
   '../../ui/Screen':deps['./Screen'],'../../ui/kit':deps['./kit'],'../ui/Screen':deps['./Screen'],
-  '../brand':{AI_NAME:'Munshi'},'../../ui/PressableScale':web.Pressable,'../ui/PressableScale':web.Pressable,
+  '../brand':{AI_NAME:'Munshi',APP_NAME:'MoneyLife'},'../../brand':{AI_NAME:'Munshi',APP_NAME:'MoneyLife'},'../../ui/PressableScale':web.Pressable,'../ui/PressableScale':web.Pressable,
   '../ui/Stagger':web.View,'react-native-gesture-handler/ReanimatedSwipeable':web.View,
   'expo-file-system/legacy':{documentDirectory:''}},
   {get:(obj:any,key:string)=>obj[key]??(key.startsWith('react')?req(key):{})});

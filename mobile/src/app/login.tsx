@@ -20,6 +20,7 @@ import { getGoogleIdToken } from '../googleSignIn';
 import { nextRouteAfterLogin } from '../afterLogin';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
+import { APP_NAME } from '../brand';
 
 /** A mobile number is typed as digits only (optionally with +, spaces or dashes); anything else is treated as email. */
 function looksLikeMobile(value: string): boolean {
@@ -68,7 +69,7 @@ function LoginScreen() {
       setBioHint('No fingerprint or face unlock is set up on this phone.');
       return;
     }
-    const result = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock Expense Tracker' });
+    const result = await LocalAuthentication.authenticateAsync({ promptMessage: `Unlock ${APP_NAME}` });
     if (result.success) {
       haptic.success();
       router.replace(await nextRouteAfterLogin());

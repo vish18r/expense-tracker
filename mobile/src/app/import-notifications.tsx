@@ -22,6 +22,8 @@ import {
 import { useStyles, useTheme } from '../themeMode';
 import { fonts, type Palette } from '../theme';
 import Button from '../components/Button';
+import { APP_NAME } from '../brand';
+import { categoryForText } from '../quickEntry';
 
 function ImportNotificationsScreen() {
   const query = '';
@@ -46,7 +48,7 @@ function ImportNotificationsScreen() {
     const id = await saveTransaction({
       type: c.type,
       amount: c.amount,
-      category: 'Other',
+      category: categoryForText(c.merchant),
       note: c.merchant,
       payment: 'UPI',
       date: c.date,
@@ -83,7 +85,7 @@ function ImportNotificationsScreen() {
             <View style={styles.permBox}>
               <Text style={styles.permTitle}>Notification access is off</Text>
               <Text style={styles.headerText}>
-                Payments can only be captured after you allow notification access for Expense Tracker. Turn it on, then make a payment.
+                Payments can only be captured after you allow notification access for {APP_NAME}. Turn it on, then make a payment.
               </Text>
               <Button label="Enable notification access" onPress={requestNotificationPermission} style={styles.ctaSpacing} />
             </View>

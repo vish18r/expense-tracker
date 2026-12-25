@@ -48,7 +48,7 @@ export default function Chip({ label, selected, onPress, icon, style }: Props) {
     >
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.surface, surface]} />
       {icon}
-      <Text style={[styles.text, selected ? styles.textSelected : styles.textIdle]}>{label}</Text>
+      <Text numberOfLines={1} style={[styles.text, selected ? styles.textSelected : styles.textIdle]}>{label}</Text>
     </Pressable>
   );
 }

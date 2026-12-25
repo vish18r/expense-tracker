@@ -53,8 +53,24 @@ function TransactionDetailsScreen() {
     }, [transactionId]),
   );
 
+  // Opened from a deep link or a cold start there is no history, so router.back() would be unhandled.
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/home');
+  };
+
   if (!transaction) {
-    return <View style={styles.screen} />;
+    return (
+      <View style={styles.screen}>
+        <ScreenHeader style={[styles.topRow, { paddingTop: insets.top + 8 }]}>
+          <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={goBack} style={styles.iconBtn}>
+            <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
+          </PressableScale>
+          <HeaderTitle>Details</HeaderTitle>
+          <View style={styles.iconBtn} />
+        </ScreenHeader>
+      </View>
+    );
   }
 
   const isExpense = transaction.type === 'expense';
@@ -70,7 +86,7 @@ function TransactionDetailsScreen() {
         onPress: async () => {
           haptic.warning();
           await deleteTransaction(transactionId);
-          router.back();
+          goBack();
         },
       },
     ]);
@@ -91,7 +107,7 @@ function TransactionDetailsScreen() {
             await softDeleteTransactions(extra.map((d) => d.id));
             mergeTransactionsOnServer(keep.uuid, extra.map((d) => d.uuid)).catch(() => {});
             setDuplicates([]);
-            if (extra.some((d) => d.id === transactionId)) router.back();
+            if (extra.some((d) => d.id === transactionId)) goBack();
           },
         },
       ],
@@ -117,7 +133,7 @@ function TransactionDetailsScreen() {
   return (
     <View style={styles.screen}>
       <ScreenHeader style={[styles.topRow, { paddingTop: insets.top + 8 }]}>
-        <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={styles.iconBtn}>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Go back" onPress={goBack} style={styles.iconBtn}>
           <Ionicons name="arrow-back" size={22} color={colors.textPrimary} />
         </PressableScale>
         <HeaderTitle>Details</HeaderTitle>

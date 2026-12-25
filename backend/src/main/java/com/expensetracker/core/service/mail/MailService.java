@@ -29,7 +29,8 @@ import java.util.Map;
 public class MailService {
 
     private static final Logger log = LoggerFactory.getLogger(MailService.class);
-    private static final String SUBJECT = "Your Expense Tracker verification code";
+    static final String APP_NAME = "MoneyLife";
+    private static final String SUBJECT = "Your " + APP_NAME + " verification code";
     private static final String FRIENDLY_SEND_FAILURE_MESSAGE = "We couldn't send the code. Please try again.";
     private static final String BREVO_SEND_URL = "https://api.brevo.com/v3/smtp/email";
 
@@ -67,7 +68,7 @@ public class MailService {
     public void sendTransactional(String toEmail, String subject, String plainText, String html) {
         if (!mailConfigured || fromAddress.isBlank()) throw new IllegalStateException("Email is not configured");
         Map<String, Object> body = Map.of(
-                "sender", Map.of("email", fromAddress, "name", "Expense Tracker"),
+                "sender", Map.of("email", fromAddress, "name", APP_NAME),
                 "to", List.of(Map.of("email", toEmail)),
                 "subject", subject,
                 "htmlContent", html,
@@ -128,11 +129,11 @@ public class MailService {
             log.info("Mail is not configured; skipping the account-deleted confirmation email.");
             return;
         }
-        String text = "Your Expense Tracker account and data were deleted.";
+        String text = "Your " + APP_NAME + " account and data were deleted.";
         Map<String, Object> body = Map.of(
-                "sender", Map.of("email", fromAddress, "name", "Expense Tracker"),
+                "sender", Map.of("email", fromAddress, "name", APP_NAME),
                 "to", List.of(Map.of("email", toEmail)),
-                "subject", "Your Expense Tracker account was deleted",
+                "subject", "Your " + APP_NAME + " account was deleted",
                 "htmlContent", com.expensetracker.MailLayout.render(logo,"Account deleted",text,"","","",""),
                 "textContent", text
         );
@@ -170,9 +171,9 @@ public class MailService {
         String plainText = "Hi " + greetingName + ",\n\n"
                 + "You haven't logged any expenses for " + todayDate + " yet. Taking 30 seconds now keeps your "
                 + "monthly summary accurate and helps you spot where your money goes.\n\n"
-                + "Add today's expenses: open the Expense Tracker app.\n\n"
+                + "Add today's expenses: open the " + APP_NAME + " app.\n\n"
                 + "Quick tip: log expenses the same day, while they're fresh.\n\n"
-                + "You're receiving this because daily email reminders are turned on in your Expense Tracker settings.";
+                + "You're receiving this because daily email reminders are turned on in your " + APP_NAME + " settings.";
 
         if (!mailConfigured) {
             log.warn("BREVO_API_KEY is not configured; email sending is disabled. Skipping reminder email.");
@@ -180,7 +181,7 @@ public class MailService {
         }
 
         Map<String, Object> body = Map.of(
-                "sender", Map.of("email", fromAddress, "name", "Expense Tracker"),
+                "sender", Map.of("email", fromAddress, "name", APP_NAME),
                 "to", List.of(Map.of("email", toEmail)),
                 "subject", subject,
                 "htmlContent", html,

@@ -12,7 +12,7 @@ import {useStyles} from '../themeMode';
 import {fonts, type Palette} from '../theme';
 import {useRole} from '../useRole';
 import {istDay,matcher,mergeHits,settings,settingText,type Hit} from '../search';
-import {formatMoney} from '../format';
+import {formatMoney, todayISO} from '../format';
 import {Highlight} from './SearchBar';
 import Button from './Button';
 import {Card, EmptyState} from '../ui/kit';
@@ -69,7 +69,7 @@ export default function SearchResults({scope,active,browse=false}:{browse?:boole
   function open(x:Hit){
     if(x.scope==='Transactions'&&x.localId)return router.push({pathname:'/transaction-details',params:{id:x.localId}});
     if(x.scope==='Settings')return router.push({pathname:'/settings',params:{setting:x.title}});
-    if(x.scope==='Categories')return router.push({pathname:'/transactions',params:{category:x.title}});
+    if(x.scope==='Categories')return router.push({pathname:'/transactions',params:{category:x.title,from:'1900-01-01',to:todayISO(),label:'All time'}});
     if(x.scope==='Daily income')return router.push({pathname:'/daily-income',params:{entry:x.id,day:x.date}});
     if(x.scope==='Shop'&&x.localId)return router.push({pathname:'/daily-collection',params:{entry:String(x.localId),day:x.date}});
     Alert.alert(x.title,[x.detail,x.date,x.amount!=null?formatMoney(x.amount):''].filter(Boolean).join('\n'));

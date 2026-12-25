@@ -8,8 +8,8 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { deleteTransaction, listRecentTransactions, monthSummary, type Transaction } from '../db';
-import { currentMonth, formatMoney, monthLabel } from '../format';
+import { deleteTransaction, listRecentTransactions, listTransactionsBetween, monthSummary, type Transaction } from '../db';
+import { currentMonth, formatMoney, monthLabel, todayISO } from '../format';
 import { syncNow } from '../sync';
 import { useStyles, useTheme } from '../themeMode';
 import { fonts, type Palette } from '../theme';
@@ -32,9 +32,11 @@ const FILTERS: { key: Filter; label: string }[] = [
 
 const MAX_ROWS = 1000;
 
-function applyFilter(items: Transaction[], filter: Filter, category?: string): Transaction[] {
+function applyFilter(items: Transaction[], filter: Filter, category?: string, type?: 'income' | 'expense' | null, exclude: string[] = []): Transaction[] {
   let out = items;
   if (category) out = out.filter((t) => t.category === category);
+  if (exclude.length) out = out.filter((t) => !exclude.includes(t.category));
+  if (type) out = out.filter((t) => t.type === type);
   if (filter === 'income' || filter === 'expense') return out.filter((t) => t.type === filter);
   if (filter === 'Bills' || filter === 'Shopping') return out.filter((t) => t.category === filter);
   return out;
@@ -71,8 +73,15 @@ function TransactionsScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ category?: string }>();
+  const params = useLocalSearchParams<{ category?: string; type?: string; from?: string; to?: string; label?: string; exclude?: string }>();
   const category = typeof params.category === 'string' && params.category ? params.category : undefined;
+  // Opened from a dashboard bar: show that category (or the 'Other' bucket) for the same date range as the bar.
+  const rangeFrom = typeof params.from === 'string' && params.from ? params.from : null;
+  const rangeTo = typeof params.to === 'string' && params.to ? params.to : todayISO();
+  const scoped = rangeFrom !== null;
+  const typeParam = params.type === 'income' || params.type === 'expense' ? params.type : null;
+  const excluded = typeof params.exclude === 'string' && params.exclude ? params.exclude.split('|') : [];
+  const rangeLabel = typeof params.label === 'string' ? params.label : '';
   const [all, setAll] = useState<Transaction[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
   const [income, setIncome] = useState(0);
@@ -85,17 +94,25 @@ function TransactionsScreen() {
     const id=++generation.current;
     const pendingSync=syncNow().catch(()=>{});
     async function showLocal(){
-      const [rows, sum] = await Promise.all([listRecentTransactions(MAX_ROWS), monthSummary(month)]);
+      const [rows, sum] = await Promise.all([
+        scoped && rangeFrom ? listTransactionsBetween(rangeFrom, rangeTo) : listRecentTransactions(MAX_ROWS),
+        monthSummary(month),
+      ]);
       if(id!==generation.current)return;
       setAll(rows);
-      setIncome(sum.income);
-      setExpense(sum.expense);
+      // Scoped (a category or type was tapped): the boxes count only the rows this screen is filtered to.
+      const scopedRows = applyFilter(rows, 'all', category, typeParam, excluded);
+      const flow = scoped
+        ? { income: scopedRows.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0), expense: scopedRows.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0) }
+        : sum;
+      setIncome(flow.income);
+      setExpense(flow.expense);
       setLoading(false);
     }
     await showLocal();
     await pendingSync;
     if(id===generation.current)await showLocal();
-  }, [month]);
+  }, [month, scoped, rangeFrom, rangeTo]);
 
   useFocusEffect(
     useCallback(() => {
@@ -104,7 +121,9 @@ function TransactionsScreen() {
     }, [load]),
   );
 
-  const sections = useMemo(() => groupByDay(applyFilter(all, filter, category)), [all, filter, category]);
+  const shown = useMemo(() => applyFilter(all, filter, category, typeParam, excluded), [all, filter, category, typeParam, excluded.join('|')]);
+  const sections = useMemo(() => groupByDay(shown), [shown]);
+  const shownTotal = useMemo(() => shown.reduce((s, t) => s + t.amount, 0), [shown]);
 
   const confirmDelete = useCallback(
     (t: Transaction, close: () => void) => {
@@ -125,6 +144,8 @@ function TransactionsScreen() {
   );
 
   const net = income - expense;
+  const headerTitle = scoped ? `${category ?? (excluded.length ? 'Other' : 'All')}${typeParam ? ' · ' + (typeParam === 'expense' ? 'Expense' : 'Income') : ''}` : `${monthLabel(month)} cash flow`;
+  const headerSub = scoped ? rangeLabel : '';
 
   return (
     <View style={styles.screen}>
@@ -139,9 +160,10 @@ function TransactionsScreen() {
 
         <Stagger index={0}>
           <Card style={styles.flowCard}>
-            <Text style={styles.flowLabel}>{monthLabel(month)} cash flow</Text>
+            <Text style={styles.flowLabel}>{headerTitle}</Text>
+            {headerSub ? <Text style={styles.flowLabel}>{headerSub}</Text> : null}
             <Text style={styles.flowAmount} numberOfLines={1} adjustsFontSizeToFit>
-              {formatMoney(net)}
+              {formatMoney(scoped ? shownTotal : net)}
             </Text>
             <View style={styles.flowTiles}>
               <View style={styles.flowTile}>

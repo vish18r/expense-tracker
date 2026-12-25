@@ -24,11 +24,17 @@ export async function fetchInsights(type: InsightType, range: InsightRange): Pro
     label: String(p.label ?? p.date ?? p.period ?? p.bucket ?? ''),
     value: num(p.value ?? p.amount ?? p.total),
   }));
-  const categories = (raw.spendingByCategory ?? []).map((c) => ({
-    category: String(c.category ?? c.name ?? 'Other'),
-    amount: num(c.amount ?? c.total),
-    percent: num(c.percent ?? c.percentage),
-  }));
+  const merged = new Map<string, { category: string; amount: number; percent: number }>();
+  for (const c of raw.spendingByCategory ?? []) {
+    const category = String(c.category ?? c.name ?? 'Other');
+    const prev = merged.get(category);
+    merged.set(category, {
+      category,
+      amount: (prev?.amount ?? 0) + num(c.amount ?? c.total),
+      percent: (prev?.percent ?? 0) + num(c.percent ?? c.percentage),
+    });
+  }
+  const categories = [...merged.values()];
   return { series, total: num(raw.total), categories, source: 'server' };
 }
 
@@ -41,10 +47,11 @@ export async function localInsights(type: InsightType, range: InsightRange, read
 
   const byCat = new Map<string, number>();
   for (const r of rows) byCat.set(r.category, (byCat.get(r.category) ?? 0) + r.amount);
-  const sorted = [...byCat.entries()].sort((a, b) => b[1] - a[1]);
+  // 'Other' is one bucket: its own spend plus anything beyond the top five, never a second 'Other' row.
+  const sorted = [...byCat.entries()].filter(([c]) => c !== 'Other').sort((a, b) => b[1] - a[1]);
   const top = sorted.slice(0, 5);
-  const rest = sorted.slice(5).reduce((s, [, v]) => s + v, 0);
-  if (rest > 0) top.push(['Other', rest]);
+  const other = (byCat.get('Other') ?? 0) + sorted.slice(5).reduce((s, [, v]) => s + v, 0);
+  if (other > 0) top.push(['Other', other]);
   const categories = top.map(([category, amount]) => ({
     category,
     amount,
@@ -122,8 +129,10 @@ export async function categoryComparison(
   const rows = [...names]
     .map((label) => ({ label, current: cur.get(label) ?? 0, previous: prev.get(label) ?? 0 }))
     .sort((a, b) => Math.max(b.current, b.previous) - Math.max(a.current, a.previous));
-  const top = rows.slice(0, 5);
-  const rest = rows.slice(5).reduce((acc, r) => ({ current: acc.current + r.current, previous: acc.previous + r.previous }), { current: 0, previous: 0 });
+  // 'Other' is one bucket: its own spend plus anything beyond the top five, never a second 'Other' row.
+  const named = rows.filter((r) => r.label !== 'Other');
+  const top = named.slice(0, 5);
+  const rest = named.slice(5).concat(rows.filter((r) => r.label === 'Other')).reduce((acc, r) => ({ current: acc.current + r.current, previous: acc.previous + r.previous }), { current: 0, previous: 0 });
   if (rest.current > 0 || rest.previous > 0) top.push({ label: 'Other', ...rest });
   return top;
 }

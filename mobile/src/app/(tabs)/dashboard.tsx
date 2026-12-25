@@ -1,5 +1,3 @@
-import {LoanSummary,Action} from '../../components/PersonalCards';
-import {usePersonalSummary,refreshPersonal} from '../../api/personal';
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
 import { withScreen, useGrid, ScreenHeader, HeaderTitle } from '../../ui/Screen';
@@ -34,7 +32,7 @@ import Skeleton from '../../ui/Skeleton';
 import Stagger from '../../ui/Stagger';
 import HamburgerButton from '../../components/HamburgerButton';
 import RoleGuard from '../../components/RoleGuard';
-import type { InsightRange } from '../../utils/chartBuckets';
+import { rangeStartISO, type InsightRange } from '../../utils/chartBuckets';
 
 const DAY_LIMIT = 60;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -77,7 +75,6 @@ async function fetchFresh(t: InsightType, r: InsightRange, sync: boolean): Promi
 }
 
 function InsightsScreenInner() {
-  const personalSummary=usePersonalSummary();
   const grid = useGrid();
   const query = '';
   const matches=matcher(query);
@@ -120,7 +117,6 @@ function InsightsScreenInner() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    if(personalSummary!==undefined)void refreshPersonal().catch(()=>{});
     const result = await pullToRefresh({
       sync: syncNow,
       reload: () => load(type, range, false),
@@ -156,8 +152,6 @@ function InsightsScreenInner() {
         showsVerticalScrollIndicator={false}
       >
         <RefreshStatus error={failed ? "Pull down to retry." : refreshError} />
-        {personalSummary===null&&<Action title="Personal Transactions" press={()=>router.push('/personal-transactions')}/>}
-        {personalSummary&&<LoanSummary data={personalSummary} open={()=>router.push('/personal-transactions')}/>}
         <Stagger index={0}>
           <SegmentedControl
             options={[
@@ -212,7 +206,15 @@ function InsightsScreenInner() {
                 amount={c.amount}
                 percent={c.percent}
                 index={i}
-                onPress={() => router.push({ pathname: '/transactions', params: { category: c.category } })}
+                onPress={() => router.push({ pathname: '/transactions', params: {
+                  ...(c.category === 'Other'
+                    ? { exclude: data.categories.map((x) => x.category).filter((n) => n !== 'Other').join('|') }
+                    : { category: c.category }),
+                  type: type === 'EXPENSE' ? 'expense' : 'income',
+                  from: rangeStartISO(range) ?? '1900-01-01',
+                  to: todayISO(),
+                  label: RANGE_TITLE[range],
+                } })}
               />
             ))
           ) : (

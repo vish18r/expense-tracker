@@ -17,6 +17,7 @@ import { formatMoney } from '../format';
 import { formatScanSummary, scanTodaySms } from '../smsScanToday';
 import { useStyles, useTheme } from '../themeMode';
 import { fonts, type Palette } from '../theme';
+import { categoryForText } from '../quickEntry';
 
 function ImportSmsScreenInner() {
   const query = '';
@@ -89,7 +90,7 @@ function ImportSmsScreenInner() {
         const id = await saveTransaction({
           type: c.type,
           amount: c.amount,
-          category: c.type === 'expense' ? 'Other' : 'Other',
+          category: categoryForText(c.merchant),
           note: c.merchant,
           payment: 'UPI',
           date: c.date,

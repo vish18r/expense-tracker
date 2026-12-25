@@ -26,6 +26,7 @@ import PressableScale from '../ui/PressableScale';
 import { DURATION, haptic } from '../ui/motion';
 import { useStyles, useTheme } from '../themeMode';
 import { fonts, type Palette } from '../theme';
+import { APP_NAME } from '../brand';
 
 type Props = { visible: boolean; onClose: () => void };
 
@@ -141,7 +142,7 @@ export default function SideMenu({ visible, onClose }: Props) {
           <View style={styles.header}>
             <View style={styles.brand}>
               <CoinMark size={36} />
-              <Text style={styles.brandName} accessibilityRole="header">Expense Tracker</Text>
+              <Text style={styles.brandName} accessibilityRole="header">{APP_NAME}</Text>
             </View>
             <Text style={styles.userName} numberOfLines={1}>{who.name || 'Signed in'}</Text>
             <View style={styles.rolePill}>

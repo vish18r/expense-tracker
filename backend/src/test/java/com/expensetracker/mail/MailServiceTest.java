@@ -69,7 +69,7 @@ class MailServiceTest {
         org.mockito.Mockito.verify(requestBodySpec).body(captor.capture());
 
         Map<String, Object> body = captor.getValue();
-        assertEquals("Your Expense Tracker verification code", body.get("subject"));
+        assertEquals("Your MoneyLife verification code", body.get("subject"));
         Map<String, Object> firstRecipient = (Map<String, Object>) ((Iterable<?>) body.get("to")).iterator().next();
         assertEquals("recipient@example.com", firstRecipient.get("email"));
     }

@@ -14,6 +14,7 @@ import { initialsFromName } from '../initials';
 import { countPendingNotificationCandidates } from '../db';
 import { useStyles, useTheme } from '../themeMode';
 import { fonts, type Palette } from '../theme';
+import { APP_NAME } from '../brand';
 
 const DRAWER_WIDTH = 260;
 
@@ -29,7 +30,7 @@ export function AppHeaderTitle() {
   return (
     <View style={styles.titleRow}>
       <Image source={require('../../assets/header-logo.png')} style={styles.logo} />
-      <Text style={styles.titleText}>Expense Tracker</Text>
+      <Text style={styles.titleText}>{APP_NAME}</Text>
     </View>
   );
 }
@@ -57,7 +58,7 @@ export function AppHeaderLeft() {
             <Pressable onStartShouldSetResponder={() => true}>
               <View style={styles.drawerHeader}>
                 <Image source={require('../../assets/header-logo.png')} style={styles.drawerLogo} />
-                <Text style={styles.drawerTitle}>Expense Tracker</Text>
+                <Text style={styles.drawerTitle}>{APP_NAME}</Text>
               </View>
               {DRAWER_ITEMS.map((item) => (
                 <Pressable key={item.path} onPress={() => goTo(item.path)} style={styles.drawerItem}>

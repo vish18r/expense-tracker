@@ -9,6 +9,7 @@ import { isLoggedIn } from '../api/client';
 import Button from './Button';
 import { useStyles } from '../themeMode';
 import type { Palette } from '../theme';
+import { APP_NAME } from '../brand';
 
 const GRACE_MS = 30_000;
 const PUBLIC_PATHS = ['/onboarding', '/login', '/signup', '/verify', '/forgot'];
@@ -36,7 +37,7 @@ export default function AppLockGate() {
         return;
       }
       const res = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Unlock Expense Tracker',
+        promptMessage: `Unlock ${APP_NAME}`,
         disableDeviceFallback: false, // allow device passcode
       });
       if (res.success) setLocked(false);

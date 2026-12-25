@@ -9,6 +9,7 @@ import { useStyles, useTheme } from '../../themeMode';
 import type { Palette } from '../../theme';
 import AccountMenu from './AccountMenu';
 import PressableScale from '../../ui/PressableScale';
+import { APP_NAME } from '../../brand';
 
 type Props = { unread: number; pending?: number; onMenu?: () => void };
 
@@ -17,7 +18,7 @@ export default function HomeHeader({ unread, pending = 0, onMenu }: Props) {
   const preview=useContext(PreviewSize);
   const {compact}=useGrid();
   const styles = useStyles(makeStyles);
-  const title=<Text style={[styles.name,compact&&{flex:0},{fontSize: typeScale.heading*preview.scale}]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72} accessibilityRole="header">Expense Tracker</Text>;
+  const title=<Text style={[styles.name,compact&&{flex:0},{fontSize: typeScale.heading*preview.scale}]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.72} accessibilityRole="header">{APP_NAME}</Text>;
   return (
     <View>
     <ScreenHeader style={styles.row}>

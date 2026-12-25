@@ -2,6 +2,7 @@ import { findSmsTransactionByFingerprint, saveSmsTransaction } from './db';
 import { computeSmsFingerprint } from './fingerprint';
 import { listSmsInRange, type RawSms } from './sms';
 import { parseSms } from './smsParser';
+import { categoryForText } from './quickEntry';
 
 const IST_OFFSET_MILLIS = 5.5 * 60 * 60 * 1000;
 const DAY_MILLIS = 24 * 60 * 60 * 1000;
@@ -68,7 +69,7 @@ export async function scanTodaySms(): Promise<ScanTodaySummary> {
     await saveSmsTransaction({
       type: parsed.type,
       amount: parsed.amount,
-      category: 'Other',
+      category: categoryForText(parsed.merchant),
       note: parsed.merchant,
       payment: 'UPI',
       date: parsed.date,

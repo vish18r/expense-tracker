@@ -11,34 +11,34 @@ type Accent = { primary: string; pressed: string; tint: string; strong: string; 
 
 const ACCENTS: Record<PaletteVariant, { light: Accent; dark: Accent }> = {
   emerald: {
-    light: { primary: '#076E60', pressed: '#086356', tint: '#E3F4F0', strong: '#BFE6DE', soft: '#5FB8AA' },
+    light: { primary: '#0B7A6B', pressed: '#086356', tint: '#E3F4F0', strong: '#BFE6DE', soft: '#5FB8AA' },
     dark: { primary: '#2DD4B6', pressed: '#7EE7D3', tint: '#113B37', strong: '#17524A', soft: '#5EEAD4' },
   },
   indigo: {
-    light: { primary: '#4F46E5', pressed: '#4338CA', tint: '#EEF2FF', strong: '#C7D2FE', soft: '#9FAAFF' },
-    dark: { primary: '#9FAAFF', pressed: '#A5B4FC', tint: '#1E1B4B', strong: '#312E81', soft: '#A5B4FC' },
+    light: { primary: '#4F46E5', pressed: '#4338CA', tint: '#EEF2FF', strong: '#C7D2FE', soft: '#818CF8' },
+    dark: { primary: '#818CF8', pressed: '#A5B4FC', tint: '#1E1B4B', strong: '#312E81', soft: '#A5B4FC' },
   },
 };
 
 // Neutrals are shared by both palettes.
 const LIGHT_NEUTRALS = {
-  background: '#EFF7F5',
-  surface: '#F7FBFA',
+  background: '#FFFFFF',
+  surface: '#F6F8FB',
   card: '#FFFFFF',
   cardBorder: '#E6EAF0',
   border: '#E6EAF0',
   inputBackground: '#F6F8FB',
-  ink: '#104D49',
+  ink: '#0B1B2B',
   onInk: '#FFFFFF',
   onInkMuted: 'rgba(255,255,255,0.72)',
   textPrimary: '#0B1B2B',
-  textSecondary: '#506174',
+  textSecondary: '#5B6B7C',
   disabled: '#9AA7B5',
   // Text-safe amounts (AA on white). The spec fills are kept for bars, dots and icons.
   income: '#067647',
   incomeFill: '#12B76A',
   incomePale: '#E7F8EF',
-  expense: '#B72E36',
+  expense: '#D92D20',
   expenseFill: '#F04438',
   expensePale: '#FEECEB',
   warning: '#F79009',
@@ -48,28 +48,28 @@ const LIGHT_NEUTRALS = {
 };
 
 const DARK_NEUTRALS = {
-  background: '#162B32',
-  surface: '#1C353C',
-  card: '#233E45',
-  cardBorder: '#36565D',
-  border: '#36565D',
-  inputBackground: '#203A40',
-  ink: '#195451',
+  background: '#0A111B',
+  surface: '#101927',
+  card: '#131D2D',
+  cardBorder: '#1F2B3F',
+  border: '#1F2B3F',
+  inputBackground: '#101927',
+  ink: '#15293D',
   onInk: '#F2F6FA',
   onInkMuted: 'rgba(242,246,250,0.72)',
   textPrimary: '#F2F6FA',
-  textSecondary: '#BBCDD7',
+  textSecondary: '#9FB0C3',
   disabled: '#3B4A5E',
   income: '#34D399',
   incomeFill: '#34D399',
   incomePale: '#0E2E24',
-  expense: '#FF96A7',
-  expenseFill: '#FF96A7',
+  expense: '#FB7185',
+  expenseFill: '#FB7185',
   expensePale: '#3A1820',
   warning: '#FBBF24',
   success: '#34D399',
   info: '#60A5FA',
-  onButton: '#10212C',
+  onButton: '#0A111B',
 };
 
 // Shared across both modes and both palettes.
@@ -193,6 +193,16 @@ export const COLOR_THEMES = [
   { id: 'arctic-white', name: 'Arctic White', colors: ['#1D2B3D', '#2C4056', '#274E73', '#34648D', '#A7D9FF', '#F3F8FC'] },
   { id: 'carbon-lime', name: 'Carbon & Lime', colors: ['#232C28', '#344039', '#394F29', '#47641C', '#B8E776', '#F5F9EB'] },
   { id: 'dusty-rose', name: 'Dusty Rose', colors: ['#31242D', '#46353F', '#6B3C51', '#914561', '#F8B2CB', '#FBF3F5'] },
+  { id: 'sage-garden', name: 'Sage Garden', colors: ['#1E2A22', '#2C3B30', '#3E5A46', '#33704A', '#A7D8A8', '#F1F7F0'] },
+  { id: 'coral-sunset', name: 'Coral Sunset', colors: ['#2E1F1F', '#422B2B', '#7A3B36', '#A9452F', '#FFB39F', '#FDF3EF'] },
+  { id: 'sky-blue', name: 'Sky Blue', colors: ['#15263A', '#213850', '#1F5A86', '#1F6AA5', '#8EC9FF', '#EEF6FD'] },
+  { id: 'plum-velvet', name: 'Plum Velvet', colors: ['#33213A', '#462F4D', '#5E2F6B', '#8A3F9A', '#E2A8F2', '#F8F1FA'] },
+  { id: 'honey-amber', name: 'Honey Amber', colors: ['#2A2213', '#3D321D', '#6B4F12', '#94600A', '#FFD27A', '#FBF6EA'] },
+  { id: 'teal-lagoon', name: 'Teal Lagoon', colors: ['#0F2E2E', '#1A4242', '#0E5C5C', '#0B6E6A', '#7FE3DA', '#EBF8F7'] },
+  { id: 'slate-mint', name: 'Slate Mint', colors: ['#1F2A30', '#2D3C44', '#2F5560', '#346C71', '#9BE3D3', '#EFF6F5'] },
+  { id: 'crimson-night', name: 'Crimson Night', colors: ['#351A21', '#49252E', '#6E1F33', '#B0263F', '#FF9AAE', '#FCEFF1'] },
+  { id: 'indigo-dusk', name: 'Indigo Dusk', colors: ['#22224A', '#34346A', '#33357A', '#4B4FB8', '#B3B6FF', '#F1F1FD'] },
+  { id: 'olive-grove', name: 'Olive Grove', colors: ['#25271A', '#363A26', '#4E5A2A', '#56691F', '#D6E58A', '#F5F7EA'] },
 ] as const;
 
 export type ColorThemeId = (typeof COLOR_THEMES)[number]['id'];

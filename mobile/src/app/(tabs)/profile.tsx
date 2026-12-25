@@ -1,5 +1,3 @@
-import {cashAfterLoans} from '../../personal';
-import {usePersonalSummary} from '../../api/personal';
 import {scale as typeScale} from '../../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../../ui/AppText';
 import {ListRow} from '../../ui/kit';
@@ -49,6 +47,7 @@ import AnimatedNumber from '../../ui/AnimatedNumber';
 import { haptic } from '../../ui/motion';
 import OfflineBanner from '../../components/OfflineBanner';
 import HamburgerButton from '../../components/HamburgerButton';
+import { APP_NAME } from '../../brand';
 
 const PROFILE_CACHE_KEY = 'profile_cache_v1';
 
@@ -66,7 +65,6 @@ function Row({ query,icon, label, detail, onPress, right }: RowProps) {
 }
 
 function ProfileScreen() {
-  const personalSummary=usePersonalSummary();
   const grid = useGrid();
   const query = '';
   const colors = useTheme();
@@ -286,8 +284,8 @@ function ProfileScreen() {
             <AnimatedNumber style={styles.statValue} value={stats?.totalSavedThisMonth ?? 0} format={formatMoney} />
           </View>
           <View style={styles.stat}>
-            <Text style={styles.statLabel}>{personalSummary===null?'Balance before personal loans':'Balance'}</Text>
-            <AnimatedNumber style={styles.statValue} value={cashAfterLoans(stats?.balance ?? 0,personalSummary)} format={formatMoney} />
+            <Text style={styles.statLabel}>Balance</Text>
+            <AnimatedNumber style={styles.statValue} value={stats?.balance ?? 0} format={formatMoney} />
           </View>
         </Stagger>
 
@@ -321,7 +319,7 @@ function ProfileScreen() {
           <Row query={query}
             icon="help-circle-outline"
             label="Help and support"
-            onPress={() => Alert.alert('Help and support', 'Having a problem? Open Settings to check your server address and sync status, or contact the person who set up Expense Tracker for you.')}
+            onPress={() => Alert.alert('Help and support', `Having a problem? Open Settings to check your server address and sync status, or contact the person who set up ${APP_NAME} for you.`)}
           />
           <Row query={query} icon="lock-closed-outline" label="Privacy and account data" onPress={()=>router.push('/settings?section=account')}/>
           <Row query={query}  icon="information-circle-outline" label="About" detail={`v${version}`} onPress={() => router.push('/settings')} />
@@ -378,7 +376,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, marginTop: 16 },
   stat: { flex: 1, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16 },
   statLabel: { color: colors.textSecondary, fontSize: typeScale.caption },
-  statValue: { fontVariant:['tabular-nums'],textAlign:'right', color: colors.textPrimary, fontSize: typeScale.heading, fontWeight: fonts.semiBold, marginTop: 4 },
+  statValue: { fontVariant:['tabular-nums'],textAlign:'left', color: colors.textPrimary, fontSize: typeScale.heading, fontWeight: fonts.semiBold, marginTop: 4 },
   sectionTitle: { marginHorizontal:20,marginTop:24,fontWeight:fonts.semiBold,fontSize: typeScale.body,color:colors.textSecondary },
   list: { marginHorizontal: 20, marginTop: 8, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 20, gap: 12 },

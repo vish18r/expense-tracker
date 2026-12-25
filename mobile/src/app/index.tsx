@@ -22,6 +22,7 @@ import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
 import { CoinMark } from '../ui/Logo';
 import { DURATION } from '../ui/motion';
+import { APP_NAME } from '../brand';
 
 function LaunchGate() {
   const styles = useStyles(makeStyles);
@@ -74,7 +75,7 @@ function LaunchGate() {
       <Animated.View style={coinStyle}>
         <CoinMark size={200} />
       </Animated.View>
-      <AnimatedAppText style={[styles.name, { fontWeight: nameFont }, nameStyle]}>Expense Tracker</AnimatedAppText>
+      <AnimatedAppText style={[styles.name, { fontWeight: nameFont }, nameStyle]}>{APP_NAME}</AnimatedAppText>
     </View>
   );
 }

@@ -397,6 +397,31 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
       ON transactions(substr(date, 1, 7), date DESC, id DESC) WHERE deleted = 0;
       PRAGMA user_version=16;`);
   }
+  if (version < 17) {
+    // Expenses captured before keyword categorising were all saved as 'Other'. Re-categorise the ones
+    // that have a note. Rows with no note stay 'Other' (edit them by hand). Changed rows are marked dirty so they sync.
+    const { categoryForText } = await import('./quickEntry');
+    const rows = await db.getAllAsync<{ id: number; note: string }>(
+      "SELECT id, note FROM transactions WHERE deleted = 0 AND type = 'expense' AND category = 'Other' AND note IS NOT NULL AND note != ''",
+    );
+    const now = Date.now();
+    for (const r of rows) {
+      const category = categoryForText(r.note);
+      if (category !== 'Other') {
+        await db.runAsync('UPDATE transactions SET category = ?, updated_at = ?, dirty = 1 WHERE id = ?', category, now, r.id);
+      }
+    }
+    await db.execAsync('PRAGMA user_version = 17');
+  }
+  if (version < 18) {
+    // Undo the version-17 guess that put "fruit" notes into Vegetables. Only rows that were
+    // Other before that migration (a fruit word in the note, category still Vegetables) go back to Other.
+    await db.runAsync(
+      "UPDATE transactions SET category = 'Other', updated_at = ?, dirty = 1 WHERE deleted = 0 AND type = 'expense' AND category = 'Vegetables' AND lower(note) LIKE '%fruit%'",
+      Date.now(),
+    );
+    await db.execAsync('PRAGMA user_version = 18');
+  }
 }
 
 export const incomeDatabase = getDb;
@@ -988,7 +1013,8 @@ export async function upsertCategoryFromServer(c: {
 /** Inserts or updates a locally-known transaction from a server record, keyed by its uuid. */
 export async function upsertTransactionFromServer(t: {
   uuid: string;
-  category: string;
+  /** null when the server record's category is unknown here: an existing row keeps its category, a new row is Other. */
+  category: string | null;
   type: TxType;
   amount: number;
   note: string;
@@ -1007,7 +1033,7 @@ export async function upsertTransactionFromServer(t: {
     if (t.updatedAt <= existing.updated_at) return;
     await db.runAsync(
       `UPDATE transactions
-       SET type = ?, amount = ?, category = ?, note = ?, payment = ?, date = ?, deleted = ?, updated_at = ?, dirty = 0, receiptUri = ?
+       SET type = ?, amount = ?, category = COALESCE(?, category), note = ?, payment = ?, date = ?, deleted = ?, updated_at = ?, dirty = 0, receiptUri = ?
        WHERE id = ?`,
       t.type,
       t.amount,
@@ -1026,7 +1052,7 @@ export async function upsertTransactionFromServer(t: {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
       t.type,
       t.amount,
-      t.category,
+      t.category ?? 'Other',
       t.note,
       t.payment,
       t.date,

@@ -173,7 +173,7 @@ async function applyPage(page: PullPage<SyncCategoryItem, SyncTransactionItem>):
     await saveLocally('transaction', () =>
       upsertTransactionFromServer({
         uuid,
-        category: category?.name ?? 'Other',
+        category: category?.name ?? null,
         type: t.type as TxType,
         amount: t.amount,
         note: t.note ?? '',

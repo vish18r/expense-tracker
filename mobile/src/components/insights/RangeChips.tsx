@@ -26,5 +26,5 @@ export default function RangeChips({ value, onChange }: { value: InsightRange; o
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
-  chip: { flex: 1 },
+  chip: { flex: 1, paddingHorizontal: 4 },
 });

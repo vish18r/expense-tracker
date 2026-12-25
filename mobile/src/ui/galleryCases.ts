@@ -1,9 +1,10 @@
+import { APP_NAME } from '../brand';
 export const cases=[
   ["personal-transactions","Personal Transactions","Outstanding Balance","Give Money","Receive Money","My Friends"],
-  ["(tabs)/home", "Expense Tracker", "Available balance", "Spending this week", "Transactions"],
+  ["(tabs)/home", APP_NAME, "Available balance", "Spending this week", "Transactions"],
   ["(tabs)/dashboard", "Insights", "Monthly overview", "Expenses by category", "Weekly trend"],
   ["(tabs)/profile", "Profile", "Account", "Appearance", "Security", "Help and legal", "Log out"],
-  ["index", "Splash", "Expense Tracker"],
+  ["index", "Splash", APP_NAME],
   ["login", "Log in", "Email or phone", "Password", "Continue with Google"],
   ["signup", "Sign up", "First name", "Last name", "Phone", "Email", "Password"],
   ["forgot", "Reset password", "Email", "Send code"],

@@ -1,10 +1,11 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
-import { useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { currentProfilePhoto, syncProfilePhoto } from '../../profilePhoto';
 import { useTheme, useStyles } from '../../themeMode';
 import type { Palette } from '../../theme';
 import { useWhoAmI } from '../../useRole';
@@ -18,9 +19,25 @@ export default function AccountMenu() {
   const safe = useSafeAreaInsets();
   const anchor = useRef<React.ComponentRef<typeof View>>(null);
   const [top, setTop] = useState<number | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    const refresh = async () => {
+      const cached = await currentProfilePhoto().catch(() => null);
+      if (!active) return;
+      setPhoto(cached);
+      const latest = await syncProfilePhoto().catch(() => cached);
+      if (active) setPhoto(latest);
+    };
+    if (who.ready) void refresh();
+    return () => { active = false; setPhoto(null); };
+  }, [who.ready, who.email]));
   const close = () => setTop(null);
   const initials = who.name.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
-  const avatar = initials ? <Text style={styles.initials}>{initials}</Text>
+  const avatar = photo ? (
+    <Image source={{ uri: photo }} style={styles.avatar} resizeMode="cover"
+      onError={() => setPhoto(current => current === photo ? null : current)} />
+  ) : initials ? <Text style={styles.initials}>{initials}</Text>
     : <Ionicons name="person-outline" color={colors.primary} size={20} />;
   const actions = [
     { label: 'View profile', icon: 'person-outline', run: () => router.navigate('/profile') },
