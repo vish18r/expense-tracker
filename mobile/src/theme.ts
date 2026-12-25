@@ -200,6 +200,13 @@ export function isColorThemeId(value: unknown): value is ColorThemeId {
   return COLOR_THEMES.some((t) => t.id === value);
 }
 
+/** Mixes two #RRGGBB colours; t=0 gives a, t=1 gives b. */
+function mixHex(a: string, b: string, t: number) {
+  const part = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  const ch = (i: number) => Math.round(part(a, i) + (part(b, i) - part(a, i)) * t).toString(16).padStart(2, '0');
+  return `#${ch(0)}${ch(1)}${ch(2)}`.toUpperCase();
+}
+
 function luminance(hex: string) {
   const channel = (i: number) => {
     const c = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
@@ -236,16 +243,18 @@ export function paletteFor(themeId: ColorThemeId | string, dark: boolean) {
     ? { primary: c4, pressed: c3, tint: c2, strong: c3, soft: c5 }
     : { primary: c1, pressed: c0, tint: c4, strong: c3, soft: c2 };
   const text = readableOn(background);
+  // Light mode: cards and fields sit a step lighter than the background so dark text stays readable on them.
+  const lightLift = mixHex(background, '#FFFFFF', 0.6);
   const neutrals: Neutrals = {
     ...base,
     background,
     surface,
-    card: surface,
+    card: dark ? surface : lightLift,
     cardBorder: border,
     border,
-    inputBackground: surface,
+    inputBackground: dark ? surface : lightLift,
     textPrimary: text,
-    textSecondary: textOn(background, dark ? c4 : c2),
+    textSecondary: textOn(dark ? surface : background, dark ? c4 : c2),
     onButton: readableOn(accent.primary),
   };
   return buildPalette(accent, neutrals, dark);

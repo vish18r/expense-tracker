@@ -13,6 +13,6 @@ public record NotificationResponse(
         Instant readAt,
         boolean read, Target target
 ) {
-    public enum Kind { CHAT, LEDGER, TRANSACTION, BUDGET, ADD, INBOX }
+    public enum Kind { CHAT, PERSONAL, LEDGER, TRANSACTION, BUDGET, ADD, INBOX }
     public record Target(Kind type, String id, String conversationId) {}
 }

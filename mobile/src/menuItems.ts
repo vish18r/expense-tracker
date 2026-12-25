@@ -1,7 +1,7 @@
 // Pure menu logic (no React Native imports) so it can be unit-tested with node:test.
 
 export type Role = 'ADMIN' | 'GENERAL_USER' | 'SUPER_ADMIN' | 'STAFF' | 'USER';
-export type MenuKey = 'baki-tracker' | 'users' | 'khata' | 'shop-dashboard' | 'shop-profile' | 'daily-income' | 'search' | 'home' | 'dashboard' | 'categories' | 'import-sms' | 'profile' | 'settings' | 'admin' | 'daily-collection';
+export type MenuKey = 'personal-transactions' | 'baki-tracker' | 'users' | 'khata' | 'shop-dashboard' | 'shop-profile' | 'daily-income' | 'search' | 'home' | 'dashboard' | 'categories' | 'import-sms' | 'profile' | 'settings' | 'admin' | 'daily-collection';
 
 export type MenuItem = {
   key: MenuKey;
@@ -14,6 +14,7 @@ export type MenuItem = {
 export const MENU_ITEMS: MenuItem[] = [
   { key: 'home', label: 'Home', icon: 'home-outline', href: '/home' },
   { key: 'dashboard', label: 'Dashboard', icon: 'stats-chart-outline', href: '/dashboard' },
+  { key: 'personal-transactions', label: 'Personal Transactions', icon: 'wallet-outline', href: '/personal-transactions' },
   { key: 'categories', label: 'Categories', icon: 'pricetags-outline', href: '/categories' },
   { key: 'import-sms', label: 'Messages', icon: 'chatbubble-ellipses-outline', href: '/import-sms' },
   { key: 'profile', label: 'Profile', icon: 'person-outline', href: '/profile' },

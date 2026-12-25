@@ -18,6 +18,8 @@ class BakiDatabase implements ApplicationRunner {
         try (var connection=db.getDataSource().getConnection()) {
             if (!connection.getMetaData().getDatabaseProductName().equals("H2")) return;
         }
+        new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+            new ClassPathResource("db/migration/V26__personal_transactions.sql")).execute(db.getDataSource());
         String sql=new ClassPathResource("db/migration/V21__baki_payments.sql").getContentAsString(StandardCharsets.UTF_8);
         for (String command:sql.split(";")) if (!command.isBlank())
             db.execute(command.replace("ADD COLUMN ","ADD COLUMN IF NOT EXISTS ")

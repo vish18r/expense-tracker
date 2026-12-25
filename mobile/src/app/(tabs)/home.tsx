@@ -1,3 +1,5 @@
+import {cashAfterLoans} from '../../personal';
+import {usePersonalSummary,refreshPersonal} from '../../api/personal';
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
 import { withScreen, useGrid } from '../../ui/Screen';
@@ -26,6 +28,8 @@ import { dismissReminderForToday, isReminderDismissedToday } from '../../reminde
 import ReminderBanner from '../../components/ReminderBanner';
 import QuickEntryBar from '../../components/QuickEntryBar';
 import HomeHeader from '../../components/home/HomeHeader';
+import { useWhoAmI } from '../../useRole';
+import { greetingFor } from '../../greeting';
 import { openSideMenu } from '../../sideMenuStore';
 import { EmptyState } from '../../ui/kit';
 import BalanceCard from '../../components/home/BalanceCard';
@@ -76,6 +80,9 @@ function buildWeek(rows: Transaction[]): WeekData {
 }
 
 function HomeScreen() {
+  const who = useWhoAmI();
+  const greeting = greetingFor(who.name, new Date().getHours());
+  const personalSummary=usePersonalSummary();
   const grid = useGrid();
   const safe=useSafeAreaInsets();
   const { resolvedDark } = useThemeMode();
@@ -188,6 +195,7 @@ function HomeScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
+    if(personalSummary!==undefined)void refreshPersonal().catch(()=>{});
     const result = await pullToRefresh({
       sync: syncNow,
       reload: () => load({ sync: false }),
@@ -220,6 +228,7 @@ function HomeScreen() {
       <StatusBar style={resolvedDark ? 'light' : 'dark'} />
       <View style={styles.band}>
         <HomeHeader unread={unread} pending={pendingNotifications} onMenu={openSideMenu} />
+        <Text style={styles.greeting} accessibilityRole="header">{greeting}</Text>
         {cloudPending > 0 ? (
           <Text style={styles.cloudStatus} accessibilityLiveRegion="polite">{cloudPending} pending</Text>
         ) : null}
@@ -229,7 +238,8 @@ function HomeScreen() {
         ) : (
           <Stagger index={0}>
             <BalanceCard
-              balance={balance}
+              beforeLoans={personalSummary===null}
+              balance={cashAfterLoans(balance,personalSummary)}
               income={income}
               expense={expense}
               monthTitle={isCurrentMonth ? 'This month' : monthLabel(month)}
@@ -397,6 +407,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   linkText: { fontSize: typeScale.caption, fontWeight: '600', color: colors.textPrimary },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 4 },
   sectionTitle: { fontSize: typeScale.heading, fontWeight: '700', color: colors.textPrimary },
+  greeting: { fontSize: typeScale.title, fontWeight: '700', color: colors.textPrimary, paddingHorizontal: 4, marginTop: 4 },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 4 },
   seeAllText: { fontSize: typeScale.caption, fontWeight: '600', color: colors.primary },
   empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },

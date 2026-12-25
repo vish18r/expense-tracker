@@ -105,6 +105,7 @@ public class NotificationService {
         return switch(action[0]) {
             case "OPEN_TRANSACTION" -> new Target(Kind.TRANSACTION,id,null);
             case "OPEN_BUDGET" -> new Target(Kind.BUDGET,id,null);
+            case "PERSONAL" -> new Target(Kind.PERSONAL,id,null);
             case "KHATA" -> new Target(Kind.LEDGER,id,null);
             case "REMINDER","OPEN_ADD" -> new Target(Kind.ADD,id,null);
             default -> new Target(n.getType()==Type.PAYMENT?Kind.LEDGER:Kind.INBOX,id,null);

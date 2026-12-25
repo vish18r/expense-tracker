@@ -1,3 +1,5 @@
+import {LoanSummary,Action} from '../../components/PersonalCards';
+import {usePersonalSummary,refreshPersonal} from '../../api/personal';
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
 import { withScreen, useGrid, ScreenHeader, HeaderTitle } from '../../ui/Screen';
@@ -75,6 +77,7 @@ async function fetchFresh(t: InsightType, r: InsightRange, sync: boolean): Promi
 }
 
 function InsightsScreenInner() {
+  const personalSummary=usePersonalSummary();
   const grid = useGrid();
   const query = '';
   const matches=matcher(query);
@@ -117,6 +120,7 @@ function InsightsScreenInner() {
 
   const onRefresh = async () => {
     setRefreshing(true);
+    if(personalSummary!==undefined)void refreshPersonal().catch(()=>{});
     const result = await pullToRefresh({
       sync: syncNow,
       reload: () => load(type, range, false),
@@ -152,6 +156,8 @@ function InsightsScreenInner() {
         showsVerticalScrollIndicator={false}
       >
         <RefreshStatus error={failed ? "Pull down to retry." : refreshError} />
+        {personalSummary===null&&<Action title="Personal Transactions" press={()=>router.push('/personal-transactions')}/>}
+        {personalSummary&&<LoanSummary data={personalSummary} open={()=>router.push('/personal-transactions')}/>}
         <Stagger index={0}>
           <SegmentedControl
             options={[

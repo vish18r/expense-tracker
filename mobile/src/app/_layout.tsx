@@ -141,7 +141,7 @@ function ThemedRoot() {
           headerTitleStyle: { color: palette.textPrimary, fontSize:scale.heading, ...typeStyle(Platform.OS,fontReady,700) },
           contentStyle: { backgroundColor: palette.background },
           animation: reduceMotion ? 'none' : 'slide_from_right',
-          animationDuration: 250,
+          animationDuration: MOTION.base + 50,
         }}
       >
         <Stack.Protected guard={!member}>
@@ -171,6 +171,7 @@ function ThemedRoot() {
         <Stack.Screen name="transaction-details" options={{ headerShown: false }} />
         <Stack.Screen name="budget-planner" options={{ headerShown: false }} />
         <Stack.Screen name="savings-goals" options={{ headerShown: false }} />
+        <Stack.Screen name="personal-transactions" options={{headerShown:false}}/>
         <Stack.Screen name="categories" options={{ title: 'Categories', headerLeft: () => <HamburgerButton /> }} />
         <Stack.Screen name="settings" options={{ title: 'Settings', headerLeft: () => <HamburgerButton /> }} />
         <Stack.Screen name="design-preview" options={{ title: 'Design preview' }} />

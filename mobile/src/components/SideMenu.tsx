@@ -190,7 +190,7 @@ export default function SideMenu({ visible, onClose }: Props) {
                         color={item.key === 'daily-income' ? colors.income : active ? colors.primary : colors.textSecondary}
                       />
                     </View>
-                    <Text style={[styles.itemText, active && styles.itemTextActive]} numberOfLines={1}>
+                    <Text style={[styles.itemText, active && styles.itemTextActive]} numberOfLines={2}>
                       {item.label}
                     </Text>
                     {badge ? (

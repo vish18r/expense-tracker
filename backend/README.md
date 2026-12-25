@@ -28,7 +28,7 @@ No secrets are hard-coded — everything below has a safe local-dev default exce
 | `MAIL_PASSWORD` | SMTP password | unset |
 | `MAIL_FROM` | "From" address for OTP emails | `no-reply@expensetracker.local` |
 | `JWT_SECRET` | Secret used to sign JWTs | unset → a random secret is generated at startup (tokens won't survive a restart) |
-| `JWT_EXPIRATION_MINUTES` | JWT lifetime in minutes | `1440` (24h) |
+| `JWT_EXPIRATION_MINUTES` | JWT lifetime in minutes | `525600` (365 days) |
 | `FCM_SERVER_KEY` | Firebase Cloud Messaging legacy server key | unset → push notifications are skipped entirely |
 
 On PowerShell, set variables for the current session like this:

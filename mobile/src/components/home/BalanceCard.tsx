@@ -14,9 +14,9 @@ import type { Palette } from '../../theme';
 import RollingAmount from '../../ui/RollingAmount';
 import PressableScale from '../../ui/PressableScale';
 
-type Props = { balance: number; income: number; expense: number; monthTitle: string; onPressMonth: () => void };
+type Props = { beforeLoans?:boolean; balance: number; income: number; expense: number; monthTitle: string; onPressMonth: () => void };
 
-export default function BalanceCard({ balance, income, expense, monthTitle, onPressMonth }: Props) {
+export default function BalanceCard({ beforeLoans, balance, income, expense, monthTitle, onPressMonth }: Props) {
   const {width,fontScale}=useWindowDimensions();
   const stacked=width/fontScale<350;
   const [hidden, setHidden] = useState(false);
@@ -28,7 +28,7 @@ export default function BalanceCard({ balance, income, expense, monthTitle, onPr
         <View pointerEvents="none" style={styles.glow} />
         <Shimmer />
         <View style={styles.topRow}>
-          <Text style={styles.label}>Available balance</Text>
+          <Text style={styles.label}>{beforeLoans?'Balance before personal loans':'Available balance'}</Text>
           <PressableScale accessibilityRole="button" accessibilityLabel={`Month, ${monthTitle}. Change month`} onPress={onPressMonth} style={styles.monthPill}>
             <Text style={styles.monthText}>{monthTitle}</Text>
             <Ionicons name="chevron-down" size={14} color={colors.onInkMuted} />

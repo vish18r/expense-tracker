@@ -20,10 +20,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class ProfileService {
 
     private final UserRepository userRepository;
+    private final com.expensetracker.PersonalLedger personal;
     private final TransactionRepository transactionRepository;
 
-    public ProfileService(UserRepository userRepository, TransactionRepository transactionRepository) {
+    public ProfileService(com.expensetracker.PersonalLedger personal, UserRepository userRepository, TransactionRepository transactionRepository) {
         this.userRepository = userRepository;
+        this.personal = personal;
         this.transactionRepository = transactionRepository;
     }
 
@@ -50,7 +52,7 @@ public class ProfileService {
         var totals = transactionRepository.balanceTotals(userId, month.atDay(1), month.atEndOfMonth());
         BigDecimal income = totals.getIncome();
         BigDecimal expense = totals.getExpense();
-        BigDecimal balance = totals.getBalance();
+        BigDecimal balance = totals.getBalance().subtract(personal.outstanding(userId));
         return new StatsResponse(scale(balance), scale(income.subtract(expense)), scale(income), scale(expense),
                 initials(user));
     }

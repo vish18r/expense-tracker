@@ -127,6 +127,7 @@ export async function openNotice(n:Notice,member=false){
  const e=epoch;
  changeNotices('read',[n]);
  const target=targetOf(n),path=routeFor(target,member);
+ if(path==='/personal-transactions')return router.push({pathname:path,params:{friendId:target.id}});
  if(path==='/ai-chat')return router.push({pathname:path,params:{notice:n.id,thread:target.conversationId||'personal'}});
  if(path==='/transactions'){
   const id=await import('../db').then(db=>db.localTransactionId(target.id)).catch(()=>null);

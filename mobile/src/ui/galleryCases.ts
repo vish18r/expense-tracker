@@ -1,4 +1,5 @@
 export const cases=[
+  ["personal-transactions","Personal Transactions","Outstanding Balance","Give Money","Receive Money","My Friends"],
   ["(tabs)/home", "Expense Tracker", "Available balance", "Spending this week", "Transactions"],
   ["(tabs)/dashboard", "Insights", "Monthly overview", "Expenses by category", "Weekly trend"],
   ["(tabs)/profile", "Profile", "Account", "Appearance", "Security", "Help and legal", "Log out"],

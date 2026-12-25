@@ -35,6 +35,7 @@ public class DashboardService {
 
     private static final int TOP_CATEGORY_LIMIT = 5;
 
+    private final com.expensetracker.PersonalLedger personal;
     private final TransactionRepository transactionRepository;
     private final CategoryRepository categoryRepository;
 
@@ -44,7 +45,8 @@ public class DashboardService {
      * @param transactionRepository repository for persisted transactions
      * @param categoryRepository    repository for persisted categories, used to resolve category names
      */
-    public DashboardService(TransactionRepository transactionRepository, CategoryRepository categoryRepository) {
+    public DashboardService(com.expensetracker.PersonalLedger personal, TransactionRepository transactionRepository, CategoryRepository categoryRepository) {
+        this.personal = personal;
         this.transactionRepository = transactionRepository;
         this.categoryRepository = categoryRepository;
     }
@@ -189,7 +191,7 @@ public class DashboardService {
         var totals = transactionRepository.balanceTotals(userId, from, to);
         BigDecimal monthIncome = totals.getIncome();
         BigDecimal monthExpense = totals.getExpense();
-        BigDecimal balance = totals.getBalance();
+        BigDecimal balance = totals.getBalance().subtract(personal.outstanding(userId));
 
         LocalDate today = TimeSupport.today();
         LocalDate windowStart = today.minusDays(6);

@@ -1,3 +1,5 @@
+import {cashAfterLoans} from '../../personal';
+import {usePersonalSummary} from '../../api/personal';
 import {scale as typeScale} from '../../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../../ui/AppText';
 import {ListRow} from '../../ui/kit';
@@ -57,6 +59,7 @@ function Row({ query,icon, label, detail, onPress, right }: RowProps) {
 }
 
 function ProfileScreen() {
+  const personalSummary=usePersonalSummary();
   const grid = useGrid();
   const query = '';
   const colors = useTheme();
@@ -263,8 +266,8 @@ function ProfileScreen() {
             <AnimatedNumber style={styles.statValue} value={stats?.totalSavedThisMonth ?? 0} format={formatMoney} />
           </View>
           <View style={styles.stat}>
-            <Text style={styles.statLabel}>Balance</Text>
-            <AnimatedNumber style={styles.statValue} value={stats?.balance ?? 0} format={formatMoney} />
+            <Text style={styles.statLabel}>{personalSummary===null?'Balance before personal loans':'Balance'}</Text>
+            <AnimatedNumber style={styles.statValue} value={cashAfterLoans(stats?.balance ?? 0,personalSummary)} format={formatMoney} />
           </View>
         </Stagger>
 

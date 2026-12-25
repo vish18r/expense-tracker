@@ -23,6 +23,7 @@ import org.springframework.web.context.request.WebRequest;
 @RestController
 @RequiredArgsConstructor
 public class HomeSummary {
+    private final PersonalLedger personal;
     private final UserRepository users;
     private ShopQueries db;
     @org.springframework.beans.factory.annotation.Autowired
@@ -35,6 +36,7 @@ public class HomeSummary {
                 .orElseGet(() -> users.findByEmailIgnoreCase(principal.getName()).orElseThrow()).getId();
         LocalDate today=LocalDate.now(ZoneId.of("Asia/Kolkata"));
         LocalDate first=today.withDayOfMonth(1);
+        var loans=personal.summary(id);
         var data=db.queryForObject("""
             select coalesce(sum(case when type='income' then amount when type='expense' then -amount else 0 end),0),
             coalesce(sum(case when type='income' and transaction_date between ? and ? then amount else 0 end),0),
@@ -43,7 +45,8 @@ public class HomeSummary {
             from transactions where user_id=? and not deleted
             """,(r,n)->{
                 var values=new LinkedHashMap<String,Object>();
-                BigDecimal balance=r.getBigDecimal(1);
+                BigDecimal balance=r.getBigDecimal(1).subtract(loans.outstandingBalance());
+                values.put("personalTransactions",loans);
                 values.put("availableBalance",balance);
                 values.put("monthIncome",r.getBigDecimal(2));
                 values.put("monthExpense",r.getBigDecimal(3));

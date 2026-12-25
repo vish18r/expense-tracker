@@ -1,4 +1,4 @@
-export type Target={type:'CHAT'|'TRANSACTION'|'LEDGER'|'BUDGET'|'ADD'|'INBOX';id:string;conversationId?:string};
+export type Target={type:'PERSONAL'|'CHAT'|'TRANSACTION'|'LEDGER'|'BUDGET'|'ADD'|'INBOX';id:string;conversationId?:string};
 export type Notice={
  id:string;type:string;title:string;body:string;actionType?:string|null;target?:Target;
  createdAt:string;readAt?:string|null;isRead:boolean;read?:boolean;ids?:string[];
@@ -33,6 +33,7 @@ export function grouped(rows:Notice[]){
 export function routeFor(target:Target,member=false){
  if(member)return '/khata';
  switch(target.type){
+  case 'PERSONAL':return '/personal-transactions';
   case 'CHAT':return '/ai-chat';
   case 'TRANSACTION':return '/transactions';
   case 'LEDGER':return '/khata';
