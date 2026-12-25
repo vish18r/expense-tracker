@@ -4,7 +4,10 @@ import { withScreen } from '../ui/Screen';
 import {confirmLogout} from '../components/confirmLogout';
 import {nextRouteAfterLogin} from '../afterLogin';
 import { useCallback, useState } from 'react';
-import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import Animated, { FadeInUp } from 'react-native-reanimated';
+import { MOTION } from '../motion';
+import { useAnimationsOn } from '../ui/useMotionOn';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -61,11 +64,12 @@ function SetPasswordScreen() {
   };
 
   const logOut = () => confirmLogout();
+  const motionOn = useAnimationsOn();
 
   return (
     <SafeAreaView style={styles.screen}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Animated.ScrollView entering={motionOn ? FadeInUp.duration(MOTION.base) : undefined} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.badge}>
             <Ionicons name="lock-closed" size={28} color={colors.primaryDark} />
           </View>
@@ -96,7 +100,7 @@ function SetPasswordScreen() {
           <PressableScale accessibilityRole="button" onPress={logOut} style={styles.logout}>
             <Text style={styles.logoutText}>Log out</Text>
           </PressableScale>
-        </ScrollView>
+        </Animated.ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
