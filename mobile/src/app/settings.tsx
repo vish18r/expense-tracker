@@ -33,6 +33,7 @@ import {
 import { useStyles, useThemeMode, type ThemeChoice } from '../themeMode';
 import { setReduceAnimations, useReduceAnimationsPref } from '../motionPrefs';
 import { COLOR_THEMES, darkPalette, lightPalette, paletteFor, type Palette } from '../theme';
+import SelectionRing from '../ui/SelectionRing';
 import { countPendingChanges, getLastSyncedAt, localCollectionTotals, localPersonalTotals } from '../db';
 import { verifyCloudBackup } from '../dailyCloudSync';
 import { syncNow } from '../sync';
@@ -311,6 +312,7 @@ function SettingsScreenInner() {
                 <Text style={styles.colorName} numberOfLines={2}>{theme.name}</Text>
                 {selected ? <Text style={styles.colorCheck}>✓</Text> : null}
               </View>
+              <SelectionRing on={selected} radius={12} />
             </PressableScale>
           );
         })}
