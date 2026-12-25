@@ -1,11 +1,15 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, TextInputProps, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { cancelAnimation, interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { DURATION } from '../motion';
+import { useAnimationsOn } from '../ui/useMotionOn';
 import { useShake } from '../ui/useMotion';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
+
+const AnimatedInput = Animated.createAnimatedComponent(TextInput);
 
 type Props = TextInputProps & {
   label: string;
@@ -22,6 +26,19 @@ export default function TextField({ label, helperText, error, rightElement, left
   const mediumFont = '500' as const;
   // Shakes once each time a new error appears.
   const shake = useShake(error);
+  // Focus: border and background blend over 180 ms. Error colour stays instant.
+  const animate = useAnimationsOn();
+  const focus = useSharedValue(0);
+  useEffect(() => {
+    cancelAnimation(focus);
+    if (!animate) { focus.value = focused ? 1 : 0; return; }
+    focus.value = withTiming(focused ? 1 : 0, { duration: DURATION.field });
+  }, [focused, animate, focus]);
+  const hasError = !!error;
+  const focusStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(focus.value, [0, 1], [colors.inputBackground, colors.card]),
+    borderColor: hasError ? colors.expense : interpolateColor(focus.value, [0, 1], [colors.cardBorder, colors.primary]),
+  }), [colors.inputBackground, colors.card, colors.cardBorder, colors.primary, colors.expense, hasError]);
   const regularFont = '400' as const;
 
   return (
@@ -34,7 +51,7 @@ export default function TextField({ label, helperText, error, rightElement, left
       </View>
       <Animated.View style={[styles.inputRow, shake]}>
         {leftIcon ? <View style={styles.leftElement}>{leftIcon}</View> : null}
-        <TextInput
+        <AnimatedInput
           placeholderTextColor={colors.textSecondary}
           style={[
             styles.input,
@@ -43,6 +60,7 @@ export default function TextField({ label, helperText, error, rightElement, left
             leftIcon ? styles.inputWithLeftElement : null,
             focused ? styles.inputFocused : null,
             error ? styles.inputError : null,
+            focusStyle,
             style,
           ]}
           onFocus={(e) => {

@@ -28,4 +28,4 @@ export function animationsEnabled(osReduceMotion: boolean, appReduceAnimations: 
   return !osReduceMotion && !appReduceAnimations;
 }
 
-export const DURATION = { screen: MOTION.base, quick:MOTION.fast, enter:MOTION.slow, pulse:450, countUp: 400, splash: 450, stagger: 40, themeRing: 200, chip: 200, press: 150 } as const;
+export const DURATION = { screen: MOTION.base, quick:MOTION.fast, enter:MOTION.slow, pulse:450, countUp: 400, splash: 450, stagger: 40, themeRing: 200, chip: 200, press: 150, field: 180 } as const;
