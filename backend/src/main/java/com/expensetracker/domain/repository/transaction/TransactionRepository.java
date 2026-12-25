@@ -171,10 +171,21 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
                                       @Param("from") LocalDate from,
                                       @Param("to") LocalDate to);
 
-    /** All-time sum for a type (no date bounds), used for the running balance. */
-    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM TransactionEntity t WHERE t.userId = :userId "
-            + "AND t.deleted = false AND t.type = :type")
-    BigDecimal sumAllTime(@Param("userId") UUID userId, @Param("type") String type);
+    interface BalanceTotals {
+        BigDecimal getIncome();
+        BigDecimal getExpense();
+        BigDecimal getBalance();
+    }
+
+    @Query(value = """
+        select coalesce(sum(case when type='income' and transaction_date between :startDay and :endDay then amount else 0 end),0) as income,
+               coalesce(sum(case when type='expense' and transaction_date between :startDay and :endDay then amount else 0 end),0) as expense,
+               coalesce(sum(case when type='income' then amount when type='expense' then -amount else 0 end),0) as balance
+        from transactions where user_id=:userId and not deleted
+        """, nativeQuery = true)
+    BalanceTotals balanceTotals(@Param("userId") UUID userId, @Param("startDay") LocalDate startDay,
+                                @Param("endDay") LocalDate endDay);
+
 
     /** Owned, non-deleted transactions among the given ids (for merge). */
     @Query("SELECT t FROM TransactionEntity t WHERE t.userId = :userId AND t.deleted = false AND t.id IN :ids")

@@ -7,7 +7,7 @@ import {File,Paths} from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import {Highlight} from './SearchBar';
 import {defaults} from './IncomeSheet';
-import {apiFetch,getServerAddress,getToken} from '../api/client';
+import {apiFetch,fetchText, getServerAddress,getToken} from '../api/client';
 import {formatMoney} from '../format';
 import {istDateKey,shiftDay,formatTimeIST} from '../collectionStats';
 import {isDateKey} from '../adminQuery';
@@ -112,7 +112,7 @@ export function Report({income=false}:{income?:boolean}){
   }
   async function share(){
     try{
-      const res=await fetch(await getServerAddress()+base+'/export.csv'+params,{headers:{Authorization:'Bearer '+await getToken()}});
+      const res=await fetchText(await getServerAddress()+base+'/export.csv'+params,{headers:{Authorization:'Bearer '+await getToken()}});
       if(!res.ok)throw new Error();
       const file=new File(Paths.cache,(income?'daily-income-':'collection-')+Date.now()+'.csv');
       file.create();file.write(await res.text());

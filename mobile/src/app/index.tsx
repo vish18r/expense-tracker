@@ -8,14 +8,14 @@ import { router } from 'expo-router';
 import Animated, {
   Easing,
   ReduceMotion,
-  runOnJS,
+  cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
 import { useAnimationsOn } from '../ui/useMotionOn';
-import { isLoggedIn } from '../api/client';
+import { getToken } from '../api/client';
 import { nextRouteAfterLogin } from '../afterLogin';
 import { hasSeenOnboarding } from '../onboarding';
 import { useStyles, useTheme } from '../themeMode';
@@ -33,27 +33,30 @@ function LaunchGate() {
   useEffect(() => {
     let cancelled = false;
     const go = async () => {
-      const loggedIn = await isLoggedIn();
+      const loggedIn = await getToken();
       const seen = loggedIn ? true : await hasSeenOnboarding();
       if (cancelled) return;
-      router.replace(loggedIn ? await nextRouteAfterLogin() : seen ? '/login' : '/onboarding');
+      const route = loggedIn ? await nextRouteAfterLogin(loggedIn) : seen ? '/login' : '/onboarding';
+      const current = await getToken();
+      if (!cancelled && (current === loggedIn || !current)) router.replace(current ? route : loggedIn ? '/login' : route);
     };
 
+    void go().catch(() => { if (!cancelled) router.replace('/login'); });
+    return () => { cancelled=true; };
+  }, []);
+
+  useEffect(() => {
     if (reduce) {
       coin.value = 1;
       name.value = 1;
-      go();
-      return () => {
-        cancelled = true;
-      };
+      return;
     }
 
-    coin.value = withTiming(1, { duration: DURATION.splash, easing: Easing.out(Easing.cubic) }, (finished) => {
-      if (finished) runOnJS(go)();
-    });
+    coin.value = withTiming(1, { duration: DURATION.splash, easing: Easing.out(Easing.cubic) });
     name.value = withDelay(90, withTiming(1, { duration: timings.pulse, reduceMotion: ReduceMotion.System }));
     return () => {
-      cancelled = true;
+      cancelAnimation(coin);
+      cancelAnimation(name);
     };
   }, [reduce, coin, name]);
 

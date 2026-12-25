@@ -23,6 +23,7 @@ export async function setToken(token: string): Promise<void> {
   await SecureStore.deleteItemAsync('collection_viewer');
   await SecureStore.deleteItemAsync('profile_cache_v1');
   await SecureStore.setItemAsync(TOKEN_KEY, token);
+  reads.clear();
   sessionChanged(true);
 }
 
@@ -36,6 +37,7 @@ export async function clearToken(): Promise<void> {
   await SecureStore.deleteItemAsync('collection_viewer');
   await SecureStore.deleteItemAsync(TOKEN_KEY);
   await SecureStore.deleteItemAsync(MUST_CHANGE_KEY);
+  reads.clear();
   sessionChanged(false);
 }
 
@@ -64,19 +66,49 @@ export class AuthError extends ApiError {}
 /** The request never got an HTTP answer (no connection, DNS failure, timeout). */
 export class NetworkError extends ApiError {}
 
-// Only concurrent profile reads share work. Never retain a response after settlement.
-let profileRead: {server:string; token:string; work:Promise<unknown>} | undefined;
+// Share only simultaneous plain reads. A write fences both sides of its request.
+const reads = new Map<string, Promise<unknown>>();
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const [serverAddress, token] = await Promise.all([getServerAddress(), getToken()]);
+  const [server, token] = await Promise.all([getServerAddress(), getToken()]);
+  if (!token || Object.keys(options).length) return requestJson<T>(server,token,path,options);
+  const key = JSON.stringify([server, token, path]);
+  const existing = reads.get(key);
+  if (existing) return existing as Promise<T>;
+  const work = requestJson<T>(server,token,path,options);
+  reads.set(key, work);
+  try { return await work; }
+  finally { if (reads.get(key) === work) reads.delete(key); }
+}
 
-  if(path==='/api/auth/me' && token && Object.keys(options).length===0){
-    if(profileRead?.server===serverAddress && profileRead.token===token)return profileRead.work as Promise<T>;
-    const work=requestJson<T>(serverAddress,token,path,options);
-    profileRead={server:serverAddress,token,work};
-    try{return await work}
-    finally{if(profileRead?.work===work)profileRead=undefined}
+type TextResponse = Pick<Response, 'ok' | 'status' | 'text'>;
+
+// Include body download in the deadline, even on native transports that ignore abort.
+export async function fetchText(url: string, options: RequestInit, timeoutMs = 45000): Promise<TextResponse> {
+  const controller = new AbortController();
+  const write = (options.method ?? 'GET').toUpperCase() !== 'GET';
+  if (write) reads.clear();
+  let cancel!: () => void;
+  const deadline = new Promise<never>((_, reject) => {
+    cancel = () => {
+      reject(new NetworkError('Request interrupted. Check your connection.'));
+      controller.abort();
+    };
+  });
+  const timer = setTimeout(cancel, timeoutMs);
+  options.signal?.addEventListener('abort', cancel);
+  try {
+    if (options.signal?.aborted) { cancel(); return await deadline; }
+    const download = async () => {
+      const response = await fetch(url, {...options, signal: controller.signal});
+      const body = await response.text();
+      return {ok: response.ok, status: response.status, text: async () => body};
+    };
+    return await Promise.race([download(), deadline]);
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', cancel);
+    if (write) reads.clear();
   }
-  return requestJson<T>(serverAddress,token,path,options);
 }
 
 async function requestJson<T>(serverAddress:string,token:string|null,path:string,options:RequestInit):Promise<T>{
@@ -88,9 +120,9 @@ async function requestJson<T>(serverAddress:string,token:string|null,path:string
     headers.Authorization = `Bearer ${token}`;
   }
 
-  let response: Response;
+  let response: TextResponse;
   try {
-    response = await fetch(`${serverAddress}${path}`, { ...options, headers });
+    response = await fetchText(`${serverAddress}${path}`, { ...options, headers }, path === '/api/auth/me' ? 10000 : 45000);
   } catch {
     throw new NetworkError(`Could not reach the server at ${serverAddress}. Check the address and your network.`);
   }

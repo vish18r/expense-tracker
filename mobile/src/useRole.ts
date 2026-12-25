@@ -12,6 +12,13 @@ let state: WhoAmI = { role: undefined, name: '', email: '', ready: false };
 let loadedFromCache = false;
 let refreshing = false;
 let booted=false;
+let launchProfile: {token:string; role:Role; at:number} | undefined;
+
+export function takeLaunchProfile(token:string) {
+  const profile = launchProfile;
+  launchProfile = undefined;
+  return profile?.token === token && Date.now()-profile.at < 5000 ? profile : undefined;
+}
 let bootstrap:Promise<void>|undefined;
 export function bootstrapRole(){
   return bootstrap??=(async()=>{
@@ -25,6 +32,7 @@ export function bootstrapRole(){
 const listeners = new Set<() => void>();
 
 function set(next: WhoAmI) {
+  if ((Object.keys({...state,...next}) as (keyof WhoAmI)[]).every(k=>state[k]===next[k])) return;
   state = next;
   listeners.forEach((l) => l());
 }
@@ -62,6 +70,7 @@ export async function refreshWhoAmI(): Promise<void> {
     const me = await fetchMe();
     if(token!==await getToken())return;
     await rememberRole(me);
+    if (!booted && state.role) launchProfile = {token, role:state.role, at:Date.now()};
   } catch(e) {
     if(e instanceof AuthError && e.status===401 && token && token===await getToken()){
       await clearToken();clearWhoAmI();
@@ -75,6 +84,7 @@ export async function refreshWhoAmI(): Promise<void> {
 
 /** Forget the signed-in user (call on log out so the next account does not inherit the role). */
 export function clearWhoAmI(): void {
+  launchProfile=undefined;
   bootstrap=undefined;
   loadedFromCache = false;
   // Session teardown already awaited SecureStore cleanup.

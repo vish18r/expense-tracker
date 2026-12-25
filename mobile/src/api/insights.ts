@@ -33,9 +33,9 @@ export async function fetchInsights(type: InsightType, range: InsightRange): Pro
 }
 
 /** Same shape computed from the on-device database; used offline or when the server call fails. */
-export async function localInsights(type: InsightType, range: InsightRange): Promise<InsightsData> {
+export async function localInsights(type: InsightType, range: InsightRange, read = transactionsBetween): Promise<InsightsData> {
   const txType = type === 'EXPENSE' ? 'expense' : 'income';
-  const rows = await transactionsBetween(rangeStartISO(range), todayISO(), txType);
+  const rows = await read(rangeStartISO(range), todayISO(), txType);
   const series = bucketSeries(rows.map((r) => ({ date: r.date, amount: r.amount })), range);
   const total = rows.reduce((s, r) => s + r.amount, 0);
 
@@ -62,9 +62,9 @@ export type DayBreakdown = {
 };
 
 /** Days in the range that have activity, newest first, each with its category split. From the phone's own data. */
-export async function dailyBreakdown(type: InsightType, range: InsightRange): Promise<DayBreakdown[]> {
+export async function dailyBreakdown(type: InsightType, range: InsightRange, read = transactionsBetween): Promise<DayBreakdown[]> {
   const txType = type === 'EXPENSE' ? 'expense' : 'income';
-  const rows = await transactionsBetween(rangeStartISO(range) ?? '1900-01-01', todayISO(), txType);
+  const rows = await read(rangeStartISO(range) ?? '1900-01-01', todayISO(), txType);
   const byDay = new Map<string, Map<string, number>>();
   for (const r of rows) {
     const cats = byDay.get(r.date) ?? new Map<string, number>();
@@ -101,6 +101,7 @@ function shiftISO(iso: string, days: number): string {
 export async function categoryComparison(
   type: InsightType,
   range: InsightRange,
+  read = transactionsBetween,
 ): Promise<{ label: string; current: number; previous: number }[]> {
   const start = rangeStartISO(range);
   if (!start) return [];
@@ -110,8 +111,8 @@ export async function categoryComparison(
   const prevEnd = shiftISO(start, -1);
   const txType = type === 'EXPENSE' ? 'expense' : 'income';
   const [now, before] = await Promise.all([
-    transactionsBetween(start, today, txType),
-    transactionsBetween(prevStart, prevEnd, txType),
+    read(start, today, txType),
+    read(prevStart, prevEnd, txType),
   ]);
   const cur = new Map<string, number>();
   const prev = new Map<string, number>();
@@ -144,4 +145,18 @@ export async function fetchCategoryBudget(month: string, category: string): Prom
   } catch {
     return null;
   }
+}
+
+/** Scope SQLite reuse to one load. Different time bounds always get separate reads. */
+export function insightReader(): typeof transactionsBetween {
+  const pending = new Map<string, ReturnType<typeof transactionsBetween>>();
+  return (from, to, type) => {
+    const key = JSON.stringify([from, to, type]);
+    let rows = pending.get(key);
+    if (!rows) {
+      rows = transactionsBetween(from, to, type);
+      pending.set(key, rows);
+    }
+    return rows;
+  };
 }

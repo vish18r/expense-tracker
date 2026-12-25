@@ -1072,11 +1072,10 @@ export async function transactionsBetween(
   const db = await getDb();
   return db.getAllAsync<{ date: string; category: string; amount: number }>(
     `SELECT date, category, amount FROM transactions
-     WHERE deleted = 0 AND type = ? AND date <= ? AND (? IS NULL OR date >= ?)`,
+     WHERE deleted = 0 AND type = ? AND date <= ?${from === null ? '' : ' AND date >= ?'}`,
     type,
     to,
-    from,
-    from,
+    ...(from === null ? [] : [from]),
   );
 }
 

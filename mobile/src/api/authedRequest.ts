@@ -1,4 +1,4 @@
-import { getServerAddress, getToken } from './client';
+import { fetchText, getServerAddress, getToken } from './client';
 
 /**
  * Result of an authenticated call that distinguishes "not allowed" from "session expired".
@@ -16,11 +16,10 @@ export async function authedRequest<T>(
   path: string,
   init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown } = {},
 ): Promise<ReqResult<T>> {
-  const serverAddress = await getServerAddress();
-  const token = await getToken();
-  let response: Response;
+  const [serverAddress,token] = await Promise.all([getServerAddress(),getToken()]);
+  let response: Awaited<ReturnType<typeof fetchText>>;
   try {
-    response = await fetch(`${serverAddress}${path}`, {
+    response = await fetchText(`${serverAddress}${path}`, {
       method: init.method ?? 'GET',
       headers: {
         'Content-Type': 'application/json',

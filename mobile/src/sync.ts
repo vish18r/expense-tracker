@@ -291,7 +291,7 @@ function scheduleRetry(delayMs: number) {
 
 /**
  * Pushes local changes (batches of 50) then pulls server changes (following nextCursor).
- * No-op when not logged in or already running. Updates the sync status store and, on failure,
+ * Concurrent callers await the current session sync. Updates the sync status store and, on failure,
  * schedules a retry after 30 s, then 2 min, then 10 min.
  */
 let sessionWork: Promise<void>|undefined;
@@ -301,7 +301,8 @@ export async function stopSyncForLogout(){
   retryTimer=null;
 }
 export async function syncNow(): Promise<void> {
-  if(isExiting()||sessionWork)return;
+  if(isExiting())return;
+  if(sessionWork)return sessionWork;
   sessionWork=runForSession();
   try{await sessionWork}finally{sessionWork=undefined}
 }

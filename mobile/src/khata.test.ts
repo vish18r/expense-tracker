@@ -6,7 +6,8 @@ import type {Row} from './shop';
 
 test('Khata retries a lost response without duplicates and isolates local accounts',async()=>{
  const device=phone();
- const store=device.load<typeof import('./shop')>('shop',{...device.deps,...device.api,
+ const {fetchText}=device.load<typeof import('./api/client')>('api/client',{});
+ const store=device.load<typeof import('./shop')>('shop',{...device.deps,...device.api,fetchText,
   rememberRole:async()=>{},getToken:()=> 'fixture',getServerAddress:()=> 'https://example.test'});
  const draft={partyName:'Example',itemName:'Sample',amountPaise:100,note:''};
  await store.addLocal(draft);
@@ -43,7 +44,7 @@ test('Khata retries a lost response without duplicates and isolates local accoun
   assert.equal((await store.localRows()).length,2);
   const fresh=phone();
   fresh.switchViewer(device.owner);
-  const restore=fresh.load<typeof import('./shop')>('shop',{...fresh.deps,
+  const restore=fresh.load<typeof import('./shop')>('shop',{...fresh.deps,fetchText,
     rememberRole:async()=>{},getToken:()=> 'fixture',getServerAddress:()=> 'https://example.test'});
   await restore.syncKhata();
   assert.equal((await restore.localRows()).length,2);

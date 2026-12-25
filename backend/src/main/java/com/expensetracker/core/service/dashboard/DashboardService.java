@@ -186,10 +186,10 @@ public class DashboardService {
         LocalDate from = month.atDay(1);
         LocalDate to = month.atEndOfMonth();
 
-        BigDecimal monthIncome = nullToZero(transactionRepository.sumAmount(userId, "income", from, to));
-        BigDecimal monthExpense = nullToZero(transactionRepository.sumAmount(userId, "expense", from, to));
-        BigDecimal balance = nullToZero(transactionRepository.sumAllTime(userId, "income"))
-                .subtract(nullToZero(transactionRepository.sumAllTime(userId, "expense")));
+        var totals = transactionRepository.balanceTotals(userId, from, to);
+        BigDecimal monthIncome = totals.getIncome();
+        BigDecimal monthExpense = totals.getExpense();
+        BigDecimal balance = totals.getBalance();
 
         LocalDate today = TimeSupport.today();
         LocalDate windowStart = today.minusDays(6);

@@ -193,3 +193,47 @@ test('concurrent profile requests share only in-flight work within one session',
  await Promise.all([client.apiFetch('/api/test',{method:'POST'}),client.apiFetch('/api/test',{method:'POST'})]);
  assert.equal(calls,5);
 });
+
+test('Home shares simultaneous reads only and fences outstanding reads at writes',async()=>{
+  let calls=0;
+  const client=load('api/client.ts',{
+    '../sessionExit':{},'expo-secure-store':{getItemAsync:async()=> 'test'},
+    'test-network':{fetch:async()=>{
+      calls++;
+      await new Promise(r=>setImmediate(r));
+      return {ok:true,text:async()=>'{}'};
+    }}},'\nconst fetch=require("test-network").fetch;');
+  const read=()=>client.apiFetch('/api/home/summary');
+  await Promise.all(Array.from({length:5},read));
+  assert.equal(calls,1);
+  await Promise.all([read(),client.apiFetch('/write',{method:'POST'}),read()]);
+  assert.equal(calls,4);
+  await read();
+  assert.equal(calls,5);
+});
+
+test('request deadline covers stalled body and respects caller cancellation', async()=>{
+  const client=load('api/client.ts',{
+    '../sessionExit':{},'expo-secure-store':{},
+    'test-network':{fetch:async()=>({ok:true,text:()=>new Promise(()=>{})})}
+  },'\nconst fetch=require("test-network").fetch;');
+  await assert.rejects(client.fetchText('/slow',{},20),client.NetworkError);
+  const c=new AbortController();
+  const pending=client.fetchText('/slow',{signal:c.signal});
+  c.abort();
+  await assert.rejects(pending,client.NetworkError);
+});
+
+test('dashboard reuses range reads within a single load only',async()=>{
+  let count=0;
+  const {insightReader}=load('api/insights.ts',{
+    './client':{},'../format':{},'../utils/chartBuckets':{},
+    '../db':{transactionsBetween:async()=>{count++;return []}}
+  });
+  const read=insightReader();
+  for(let i=0;i<3;i++)await read('a','b','income');
+  assert.equal(count,1);
+  await read('a','b','expense');
+  await insightReader()('a','b','income');
+  assert.equal(count,3);
+});

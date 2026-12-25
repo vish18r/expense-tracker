@@ -156,6 +156,26 @@ class ShopIntegrationTest {
     }
 
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Test void benchmarkBalances() throws Exception {
+        var admin=users.create("balance-benchmark@example.test",ADMIN);
+        jdbc.update("""
+            insert into transactions(id,user_id,category_id,type,amount,transaction_date,created_at,updated_at,deleted)
+            select random_uuid(),?,random_uuid(),case when mod(x,3)=0 then 'income' else 'expense' end,
+                   1,current_date,current_timestamp,current_timestamp,false from system_range(1,10000)
+            """,admin.getId());
+        for (String path: new String[]{"/api/me/stats","/api/dashboard/overview?month=2026-12"}) {
+            for(int i=0;i<5;i++) call(admin,get(path),200);
+            long[] samples=new long[30];
+            for(int i=0;i<samples.length;i++){
+                long start=System.nanoTime();
+                var result=call(admin,get(path),200);
+                samples[i]=System.nanoTime()-start;
+                org.junit.jupiter.api.Assertions.assertEquals(-3334,mapper.readTree(result).get("balance").asInt());
+            }
+            java.util.Arrays.sort(samples);
+            System.out.println("Warm H2 "+path+" p50/p95 ms "+samples[14]/1e6+" / "+samples[28]/1e6);
+        }
+    }
     @Test void benchmarkScopedRead() throws Exception {
         var admin=users.create("benchmark@example.test",ADMIN);
         var worker=users.create("bench-worker@example.test",GENERAL_USER);

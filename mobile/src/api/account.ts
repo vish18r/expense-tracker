@@ -1,4 +1,4 @@
-import { apiFetch, getServerAddress, getToken } from './client';
+import { apiFetch, fetchText, getServerAddress, getToken } from './client';
 import type { DeleteOutcome } from '../accountDeletion';
 
 /**
@@ -6,11 +6,10 @@ import type { DeleteOutcome } from '../accountDeletion';
  * "session expired" error, while here a rejected request normally means a wrong password.
  */
 export async function deleteMyAccount(currentPassword: string): Promise<DeleteOutcome> {
-  const serverAddress = await getServerAddress();
-  const token = await getToken();
-  let response: Response;
+  const [serverAddress,token] = await Promise.all([getServerAddress(),getToken()]);
+  let response: Awaited<ReturnType<typeof fetchText>>;
   try {
-    response = await fetch(`${serverAddress}/api/me`, {
+    response = await fetchText(`${serverAddress}/api/me`, {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',

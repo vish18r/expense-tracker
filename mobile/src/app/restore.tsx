@@ -15,14 +15,20 @@ import { fonts } from '../theme';
 function RestoreScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
+  const [attempt, setAttempt] = useState(0);
   const [count, setCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    let reading = false;
     const poll = setInterval(() => {
-      countLocalTransactions().then((n) => !cancelled && setCount(n)).catch(() => {});
-    }, 400);
+      if (reading) return;
+      reading = true;
+      countLocalTransactions().then((n) => {
+        if (!cancelled) setCount(n);
+      }).catch(() => {}).finally(() => { reading = false; });
+    }, 1000);
 
     const restore = async () => {
       setError(null);
@@ -43,17 +49,17 @@ function RestoreScreen() {
       cancelled = true;
       clearInterval(poll);
     };
-  }, []);
+  }, [attempt]);
 
   return (
     <View style={styles.screen}>
-      <ActivityIndicator size="large" color={colors.primary} />
-      <Text style={styles.title}>Restoring your data...</Text>
+      {!error && <ActivityIndicator size="large" color={colors.primary} />}
+      <Text style={styles.title}>{error ? 'Restore interrupted' : 'Restoring your data...'}</Text>
       <Text style={styles.count}>{count} entries restored so far</Text>
       {error ? (
         <View style={styles.box}>
           <Text style={styles.error}>{error}</Text>
-          <Button label="Try again" onPress={() => router.replace('/restore')} variant="solid" />
+          <Button label="Try again" onPress={() => setAttempt(n => n + 1)} variant="solid" />
           <Button label="Continue without restoring" onPress={() => router.replace('/home')} variant="ghost" />
         </View>
       ) : null}

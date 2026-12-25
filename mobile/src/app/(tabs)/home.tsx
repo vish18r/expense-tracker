@@ -94,6 +94,7 @@ function HomeScreen() {
   const [cloudPending, setCloudPending] = useState(0);
   const [showReminderBanner, setShowReminderBanner] = useState(false);
   const [monthPickerVisible, setMonthPickerVisible] = useState(false);
+  const [localError,setLocalError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
@@ -154,11 +155,22 @@ function HomeScreen() {
       }
 
     }
-    await showLocal();
+    const display = async () => {
+      try {
+        await showLocal();
+        if (id===generation.current) setLocalError(null);
+      } catch {
+        if (id===generation.current) {
+          setLoading(false);
+          setLocalError('Local data unavailable. Pull down to retry.');
+        }
+      }
+    };
+    await display();
     if(pendingSync){
       await pendingSync;
       if(id!==generation.current)return;
-      await showLocal();
+      await display();
     }
     if(id!==generation.current)return;
     // Server-backed extras: each is optional and silently hidden when offline.
@@ -286,7 +298,7 @@ function HomeScreen() {
         keyExtractor={(t) => String(t.id)}
         ListHeaderComponent={
           <View>
-            {refreshError ? <RefreshStatus error={refreshError} /> : null}
+            {localError || refreshError ? <RefreshStatus error={localError ?? refreshError} /> : null}
             {header}
           </View>
         }

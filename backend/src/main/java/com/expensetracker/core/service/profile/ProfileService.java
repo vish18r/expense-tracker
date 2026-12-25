@@ -47,10 +47,10 @@ public class ProfileService {
     public StatsResponse stats(UserEntity user) {
         UUID userId = user.getId();
         YearMonth month = YearMonth.from(TimeSupport.today());
-        BigDecimal income = nz(transactionRepository.sumAmount(userId, "income", month.atDay(1), month.atEndOfMonth()));
-        BigDecimal expense = nz(transactionRepository.sumAmount(userId, "expense", month.atDay(1), month.atEndOfMonth()));
-        BigDecimal balance = nz(transactionRepository.sumAllTime(userId, "income"))
-                .subtract(nz(transactionRepository.sumAllTime(userId, "expense")));
+        var totals = transactionRepository.balanceTotals(userId, month.atDay(1), month.atEndOfMonth());
+        BigDecimal income = totals.getIncome();
+        BigDecimal expense = totals.getExpense();
+        BigDecimal balance = totals.getBalance();
         return new StatsResponse(scale(balance), scale(income.subtract(expense)), scale(income), scale(expense),
                 initials(user));
     }

@@ -12,7 +12,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isLoggedIn } from '../../api/client';
-import { categoryComparison, dailyBreakdown, fetchInsights, localInsights, type DayBreakdown, type InsightsData, type InsightType } from '../../api/insights';
+import { insightReader, categoryComparison, dailyBreakdown, fetchInsights, localInsights, type DayBreakdown, type InsightsData, type InsightType } from '../../api/insights';
 import GroupedBarChart, { type GroupedRow } from '../../components/insights/GroupedBarChart';
 import { syncNow } from '../../sync';
 import { getSyncSnapshot } from '../../syncStatus';
@@ -62,10 +62,10 @@ const RANGE_TITLE: Record<InsightRange, string> = {
  * fully succeeded and nothing is waiting. Otherwise the server is missing local edits/deletes, so the
  * on-device numbers (the source of truth) are kept. Returns null in that case.
  */
-async function fetchFresh(t: InsightType, r: InsightRange): Promise<InsightsData | null> {
+async function fetchFresh(t: InsightType, r: InsightRange, sync: boolean): Promise<InsightsData | null> {
   try {
     if (!(await isLoggedIn())) return null;
-    await syncNow().catch(() => {});
+    if (sync) await syncNow().catch(() => {});
     const snap = getSyncSnapshot();
     if (snap.state !== 'synced' || snap.pendingCount > 0) return null;
     return await fetchInsights(t, r);
@@ -88,24 +88,30 @@ function InsightsScreenInner() {
   const [compare, setCompare] = useState<GroupedRow[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [failed,setFailed] = useState(false);
   const requestId = useRef(0);
 
-  const load = useCallback(async (t: InsightType, r: InsightRange) => {
+  const load = useCallback(async (t: InsightType, r: InsightRange, sync = true) => {
+    const read = insightReader();
+    setFailed(false);
     const id = ++requestId.current;
     // Show on-device numbers immediately, then upgrade to the server's once it answers.
-    const local = await localInsights(t, r).catch(() => null);
+    const local = await localInsights(t, r, read).catch(() => null);
     if (id === requestId.current && local) setData(local);
-    const perDay = await dailyBreakdown(t, r).catch(() => [] as DayBreakdown[]);
+    const perDay = await dailyBreakdown(t, r, read).catch(() => [] as DayBreakdown[]);
     if (id === requestId.current) setDays(perDay.slice(0, DAY_LIMIT));
-    const cmp = await categoryComparison(t, r).catch(() => [] as GroupedRow[]);
+    const cmp = await categoryComparison(t, r, read).catch(() => [] as GroupedRow[]);
     if (id === requestId.current) setCompare(cmp);
-    const fresh = await fetchFresh(t, r);
+    if (id !== requestId.current) return;
+    const fresh = await fetchFresh(t, r, sync);
+    if (id === requestId.current && !fresh && !local) setFailed(true);
     if (id === requestId.current && fresh) setData(fresh);
   }, []);
 
   useFocusEffect(
     useCallback(() => {
-      load(type, range);
+      void load(type, range);
+      return () => { requestId.current++; };
     }, [load, type, range]),
   );
 
@@ -113,7 +119,7 @@ function InsightsScreenInner() {
     setRefreshing(true);
     const result = await pullToRefresh({
       sync: syncNow,
-      reload: () => load(type, range),
+      reload: () => load(type, range, false),
       readStatus: getSyncSnapshot,
     });
     setRefreshError(result.ok ? null : result.reason);
@@ -145,7 +151,7 @@ function InsightsScreenInner() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="transparent" colors={['transparent']} />}
         showsVerticalScrollIndicator={false}
       >
-        <RefreshStatus error={refreshError} />
+        <RefreshStatus error={failed ? "Pull down to retry." : refreshError} />
         <Stagger index={0}>
           <SegmentedControl
             options={[
@@ -167,14 +173,14 @@ function InsightsScreenInner() {
               accessibilityLabel={`Total ${formatMoney(data.total)}`}
             />
           ) : (
-            <Skeleton width={180} height={40} radius={10} />
+            failed ? null : <Skeleton width={180} height={40} radius={10} />
           )}
           {isOffline ? <Text style={styles.offline}>{pending > 0 ? `Showing data stored on this phone (${pending} change${pending > 1 ? 's' : ''} not synced yet)` : 'Offline — showing data stored on this phone'}</Text> : null}
         </Stagger>
 
         <Stagger index={2}>
           <Card style={styles.chartCard}>
-            {data ? <LineChart points={data.series} color={accent} /> : <Skeleton height={190} radius={16} />}
+            {data ? <LineChart points={data.series} color={accent} /> : failed ? null : <Skeleton height={190} radius={16} />}
           </Card>
         </Stagger>
 
@@ -207,7 +213,7 @@ function InsightsScreenInner() {
             <Text style={styles.empty}>No {type === 'EXPENSE' ? 'spending' : 'income'} recorded in this range.</Text>
           )
         ) : (
-          [0, 1, 2].map((i) => <Skeleton key={i} height={64} radius={16} style={{ marginBottom: 10 }} />)
+          failed ? null : [0, 1, 2].map((i) => <Skeleton key={i} height={64} radius={16} style={{ marginBottom: 10 }} />)
         )}
 
         {compare.length > 0 ? (

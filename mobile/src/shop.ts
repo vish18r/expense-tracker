@@ -2,7 +2,7 @@ import {randomUUID} from 'expo-crypto';
 import {File, Paths} from 'expo-file-system';
 import {shareAsync} from 'expo-sharing';
 import {router} from 'expo-router';
-import {clearToken,collectionViewer,getServerAddress,getToken} from './api/client';
+import {clearToken,collectionViewer,fetchText, getServerAddress,getToken} from './api/client';
 import {clearWhoAmI,rememberRole} from './useRole';
 import {openDatabaseAsync,type SQLiteDatabase} from 'expo-sqlite';
 
@@ -12,7 +12,7 @@ export type Draft={partyName:string;itemName:string;amountPaise:number;note:stri
 export async function request<T>(path:string,method='GET',data?:unknown,expected?:string):Promise<T>{
  const [token,server]=await Promise.all([getToken(),getServerAddress()]);
  if(!token || (expected && expected!==token))throw Error('Session changed');
- const response=await fetch(server+'/api/'+path,{method,headers:{
+ const response=await fetchText(server+'/api/'+path,{method,headers:{
   Authorization:'Bearer '+token,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
  if(token!==await getToken())throw Error('Session changed');
  if(response.status===401){await clearToken();clearWhoAmI();router.replace('/login');throw Error('Sign in again');}
