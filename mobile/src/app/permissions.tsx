@@ -4,7 +4,10 @@ import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
+import Animated, { FadeInUp } from 'react-native-reanimated';
+import { MOTION } from '../motion';
+import { useAnimationsOn } from '../ui/useMotionOn';
 import * as Notifications from 'expo-notifications';
 import { Camera } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
@@ -86,11 +89,12 @@ function PermissionsScreen() {
     { icon: 'camera-outline', title: 'Camera', why: 'Scan receipts.', status: camera, onPress: askCamera },
     { icon: 'battery-charging-outline', title: 'Run in background', why: 'Set battery usage to Unrestricted so payment capture keeps working.', status: 'unknown', onPress: askBattery },
   ];
+  const motionOn = useAnimationsOn();
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
       <StatusBar style="dark" />
-      <ScrollView contentContainerStyle={styles.content}>
+      <Animated.ScrollView entering={motionOn ? FadeInUp.duration(MOTION.base) : undefined} contentContainerStyle={styles.content}>
         <CoinMark size={56} />
         <Text style={styles.title} accessibilityRole="header">Allow permissions</Text>
         <Text style={styles.sub}>Turn these on once so reminders, SMS import, payment capture and receipt scanning work.</Text>
@@ -112,7 +116,7 @@ function PermissionsScreen() {
             )}
           </View>
         ))}
-      </ScrollView>
+      </Animated.ScrollView>
       <Button label="Allow all" onPress={allowAll} variant="solid" />
       <Button label="Done" onPress={finish} variant="ghost" />
     </View>
