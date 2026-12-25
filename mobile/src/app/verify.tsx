@@ -7,6 +7,7 @@ import { Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-n
 import { router, useLocalSearchParams } from 'expo-router';
 import Button from '../components/Button';
 import AuthHeaderBand from '../components/AuthHeaderBand';
+import FadeSlideIn from '../components/FadeSlideIn';
 import { verifyEmail } from '../api/client';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
@@ -94,7 +95,7 @@ function VerifyScreen() {
     >
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:24}}>
       <AuthHeaderBand />
-      <View style={styles.body}>
+      <FadeSlideIn style={styles.body}>
       <Text style={[styles.title, { fontWeight: titleFont }]}>Verify Email</Text>
       <Text style={[styles.subtitle, { fontWeight: regularFont }]}>
         Enter the 6-digit code sent to {email}
@@ -130,7 +131,7 @@ function VerifyScreen() {
           </Text>
         )}
       </View>
-      </View>
+      </FadeSlideIn>
       </ScrollView>
     </KeyboardAvoidingView>
   );
