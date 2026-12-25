@@ -3,18 +3,30 @@ import { useColorScheme } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { isLoggedIn } from './api/client';
 import { getAppearance, putAppearance, type ThemeChoice } from './api/appearance';
-import { darkPalette, lightPalette, type Palette } from './theme';
+import { COLOR_THEMES, isColorThemeId, lightPalette, paletteFor, darkPalette, type ColorThemeId, type Palette } from './theme';
 import { remoteIsNewer, resolveDark } from './themeChoice';
 
 export type { ThemeChoice } from './api/appearance';
-export type { Palette } from './theme';
+export type { Palette, ColorThemeId } from './theme';
 
 const STORE_KEY = 'theme_choice_v1';
+const COLOR_KEY = 'color_theme_v1';
 type Saved = { choice: ThemeChoice; updatedAt: string };
 const EPOCH: Saved = { choice: 'SYSTEM', updatedAt: new Date(0).toISOString() };
 
-type Ctx = { choice: ThemeChoice; resolvedDark: boolean; palette: Palette; ready: boolean; setChoice: (c: ThemeChoice) => void };
-const ThemeCtx = createContext<Ctx>({ choice: 'SYSTEM', resolvedDark: false, palette: lightPalette, ready: true, setChoice: () => {} });
+type Ctx = {
+  choice: ThemeChoice;
+  resolvedDark: boolean;
+  palette: Palette;
+  ready: boolean;
+  setChoice: (c: ThemeChoice) => void;
+  colorTheme: ColorThemeId;
+  setColorTheme: (id: ColorThemeId) => void;
+};
+const ThemeCtx = createContext<Ctx>({
+  choice: 'SYSTEM', resolvedDark: false, palette: lightPalette, ready: true, setChoice: () => {},
+  colorTheme: 'original', setColorTheme: () => {},
+});
 
 /**
  * Holds the light/dark choice. The saved value is read from the phone before the first frame (ready), so dark
@@ -23,12 +35,14 @@ const ThemeCtx = createContext<Ctx>({ choice: 'SYSTEM', resolvedDark: false, pal
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const system = useColorScheme();
   const [saved, setSaved] = useState<Saved>(EPOCH);
+  const [colorTheme, setColorThemeState] = useState<ColorThemeId>('original');
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    SecureStore.getItemAsync(STORE_KEY)
-      .then((raw) => {
+    Promise.all([SecureStore.getItemAsync(STORE_KEY), SecureStore.getItemAsync(COLOR_KEY)])
+      .then(([raw, color]) => {
         if (raw) setSaved(JSON.parse(raw) as Saved);
+        if (isColorThemeId(color)) setColorThemeState(color);
       })
       .catch(() => {})
       .finally(() => setReady(true));
@@ -64,11 +78,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     putAppearance(c, next.updatedAt).catch(() => {});
   }, []);
 
+  const setColorTheme = useCallback((id: ColorThemeId) => {
+    setColorThemeState(id);
+    SecureStore.setItemAsync(COLOR_KEY, id).catch(() => {});
+  }, []);
+
   const resolvedDark = resolveDark(saved.choice, system);
-  const palette = resolvedDark ? darkPalette : lightPalette;
+  const palette = useMemo(() => paletteFor(colorTheme, resolvedDark), [colorTheme, resolvedDark]);
   const value = useMemo(
-    () => ({ choice: saved.choice, resolvedDark, palette, ready, setChoice }),
-    [saved.choice, resolvedDark, palette, ready, setChoice],
+    () => ({ choice: saved.choice, resolvedDark, palette, ready, setChoice, colorTheme, setColorTheme }),
+    [saved.choice, resolvedDark, palette, ready, setChoice, colorTheme, setColorTheme],
   );
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }
@@ -78,10 +97,10 @@ export function useTheme(): Palette {
   return useContext(ThemeCtx).palette;
 }
 
-/** The saved choice, whether the app is dark right now, and a setter for Settings → Appearance. */
+/** The saved light/dark choice, the colour theme, whether the app is dark right now, and their setters. */
 export function useThemeMode() {
-  const { choice, resolvedDark, ready, setChoice } = useContext(ThemeCtx);
-  return { choice, resolvedDark, ready, setChoice };
+  const { choice, resolvedDark, ready, setChoice, colorTheme, setColorTheme } = useContext(ThemeCtx);
+  return { choice, resolvedDark, ready, setChoice, colorTheme, setColorTheme };
 }
 
 /** Builds styles from the current palette. Pass a module-level function so the result is memoised. */
@@ -92,5 +111,5 @@ export function useStyles<T>(make: (p: Palette) => T): T {
 
 export function PreviewTheme({children,dark}:{children:ReactNode;dark:boolean}){
   return <ThemeCtx.Provider value={{choice:'SYSTEM',resolvedDark:dark,ready:true,
-    palette:dark?darkPalette:lightPalette,setChoice:()=>{}}}>{children}</ThemeCtx.Provider>;
+    palette:dark?darkPalette:lightPalette,setChoice:()=>{},colorTheme:'original',setColorTheme:()=>{}}}>{children}</ThemeCtx.Provider>;
 }

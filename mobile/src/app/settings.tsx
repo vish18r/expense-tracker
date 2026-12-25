@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
+import PressableScale from '../ui/PressableScale';
 import { withScreen } from '../ui/Screen';
 import {useLocalSearchParams} from 'expo-router';
 import {settings,settingText} from '../search';
@@ -31,7 +32,7 @@ import {
 } from '../reminders';
 import { useStyles, useThemeMode, type ThemeChoice } from '../themeMode';
 import { setReduceAnimations, useReduceAnimationsPref } from '../motionPrefs';
-import { darkPalette, lightPalette, type Palette } from '../theme';
+import { COLOR_THEMES, darkPalette, lightPalette, paletteFor, type Palette } from '../theme';
 import { countPendingChanges, getLastSyncedAt, localCollectionTotals, localPersonalTotals } from '../db';
 import { verifyCloudBackup } from '../dailyCloudSync';
 import { syncNow } from '../sync';
@@ -97,7 +98,7 @@ function SettingsScreenInner() {
   const query = '';
   const matches=matcher(query);
   const styles = useStyles(makeStyles);
-  const { choice, setChoice } = useThemeMode();
+  const { choice, setChoice, colorTheme, setColorTheme, resolvedDark } = useThemeMode();
   const reduceAnimations = useReduceAnimationsPref();
   const [serverAddress, setServerAddressInput] = useState('');
   const [lastSynced, setLastSynced] = useState<string | null>(null);
@@ -274,6 +275,47 @@ function SettingsScreenInner() {
           );
         })}
       </View>
+      <Text style={styles.label}>Color theme</Text>
+      <View style={styles.colorGrid}>
+        {COLOR_THEMES.map((theme) => {
+          const selected = colorTheme === theme.id;
+          const swatches = theme.colors ?? [lightPalette.primary, lightPalette.primaryPale, lightPalette.card, lightPalette.border, lightPalette.textSecondary, lightPalette.textPrimary];
+          return (
+            <PressableScale
+              key={theme.id}
+              accessibilityRole="radio"
+              accessibilityLabel={theme.name}
+              accessibilityState={{ selected }}
+              onPress={() => setColorTheme(theme.id)}
+              style={[styles.colorCard, selected && styles.colorCardSelected]}
+            >
+              {(() => {
+                const p = paletteFor(theme.id, resolvedDark);
+                return (
+                  <View style={[styles.miniPreview, { backgroundColor: p.background }]}>
+                    <View style={[styles.miniCard, { backgroundColor: p.card, borderColor: p.border }]}>
+                      <View style={[styles.miniBar, { backgroundColor: p.primary, width: '60%' }]} />
+                      <View style={[styles.miniLine, { backgroundColor: p.textSecondary, width: '85%' }]} />
+                      <View style={[styles.miniLine, { backgroundColor: p.textSecondary, width: '45%' }]} />
+                    </View>
+                    <View style={[styles.miniBar, { backgroundColor: p.income, width: '35%' }]} />
+                  </View>
+                );
+              })()}
+              <View style={styles.swatchRow}>
+                {swatches.map((c, i) => (
+                  <View key={i} style={[styles.swatchDot, { backgroundColor: c }]} />
+                ))}
+              </View>
+              <View style={styles.colorNameRow}>
+                <Text style={styles.colorName} numberOfLines={2}>{theme.name}</Text>
+                {selected ? <Text style={styles.colorCheck}>✓</Text> : null}
+              </View>
+            </PressableScale>
+          );
+        })}
+      </View>
+      <Button label="Reset to default" variant="outline" onPress={() => setColorTheme('original')} style={styles.ctaSpacing} />
       <View style={styles.reduceRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.reduceTitle}>Reduce animations</Text>
@@ -499,6 +541,18 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   appearanceCardSelected: { borderColor: colors.primary },
   appearanceLabel: { fontSize: typeScale.caption, fontWeight: '600', color: colors.textPrimary },
   appearanceLabelSelected: { color: colors.primary, fontWeight: '700' },
+  colorGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginBottom: 8 },
+  colorCard: { width: '48%', padding: 10, gap: 8, borderRadius: 12, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.card },
+  colorCardSelected: { borderColor: colors.primary },
+  miniPreview: { borderRadius: 8, padding: 6, gap: 4 },
+  miniCard: { borderRadius: 6, borderWidth: 1, padding: 4, gap: 3 },
+  miniBar: { height: 6, borderRadius: 3 },
+  miniLine: { height: 4, borderRadius: 2 },
+  swatchRow: { flexDirection: 'row', gap: 4 },
+  swatchDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
+  colorNameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  colorName: { flex: 1, fontSize: typeScale.caption, fontWeight: '600', color: colors.textPrimary },
+  colorCheck: { fontSize: typeScale.body, fontWeight: '700', color: colors.primary },
   reduceRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, marginBottom: 8 },
   reduceTitle: { fontSize: typeScale.body, fontWeight: '600', color: colors.textPrimary },
   reduceHint: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 2 },

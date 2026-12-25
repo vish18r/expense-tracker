@@ -89,8 +89,12 @@ const SHARED = {
 
 /** Builds one palette. Every palette has the same token names; only the values differ. */
 export function makePalette(variant: PaletteVariant, dark: boolean) {
-  const accent = ACCENTS[variant][dark ? 'dark' : 'light'];
-  const n = dark ? DARK_NEUTRALS : LIGHT_NEUTRALS;
+  return buildPalette(ACCENTS[variant][dark ? 'dark' : 'light'], dark ? DARK_NEUTRALS : LIGHT_NEUTRALS, dark);
+}
+
+type Neutrals = typeof LIGHT_NEUTRALS;
+
+function buildPalette(accent: Accent, n: Neutrals, dark: boolean) {
   const t = {
     ...SHARED,
     ...n,
@@ -165,3 +169,84 @@ export function navigationThemeFor(p: Palette,platform='android',loaded=true) {
 export const navigationTheme = navigationThemeFor(lightPalette);
 
 export const collectionColors = ['#13865B', '#7743BD', '#3675D3', '#098994', '#BD641B', '#5265B8', '#BE4384', '#697688', '#008CC7'];
+
+/** Colour themes. 'original' is the app's existing palette; the others change colours only. */
+export const COLOR_THEMES = [
+  { id: 'original', name: 'Original Theme (Default)', colors: null },
+  { id: 'deep-ocean', name: 'Deep Ocean', colors: ['#06141B', '#11212D', '#253745', '#4A5C6A', '#9BA8AB', '#CCD0CF'] },
+  { id: 'midnight-lavender', name: 'Midnight Lavender', colors: ['#0D0B14', '#1E1829', '#352E46', '#6B5F84', '#B8AFCC', '#F4F2FA'] },
+  { id: 'midnight-slate', name: 'Midnight Slate', colors: ['#111522', '#1E263B', '#303D59', '#536684', '#98A9C4', '#DCE3EF'] },
+  { id: 'nordic-steel', name: 'Nordic Steel', colors: ['#191D23', '#57707A', '#7B919C', '#989DAA', '#C5BAC4', '#DEDCDC'] },
+  { id: 'smoky-lavender', name: 'Smoky Lavender', colors: ['#17151C', '#292531', '#45404F', '#716879', '#AAA2B3', '#E2DDE7'] },
+  { id: 'warm-mocha', name: 'Warm Mocha', colors: ['#211B1A', '#382A28', '#60433D', '#916B60', '#C1A094', '#E8D8CE'] },
+  { id: 'forest-olive', name: 'Forest & Olive', colors: ['#17251F', '#344B3A', '#65745A', '#A6A078', '#D6C99A', '#F1EBDD'] },
+  { id: 'burgundy-rose', name: 'Burgundy Rose', colors: ['#1D1015', '#421B29', '#702B40', '#A64C61', '#D28B96', '#F1DDE0'] },
+  { id: 'royal-blue', name: 'Royal Blue', colors: ['#081F5C', '#334EAC', '#7096D1', '#D0E3FF', '#E7F1FF', '#F9FCFF'] },
+  { id: 'forest-mist', name: 'Forest Mist', colors: ['#162A2C', '#686867', '#5E6C58', '#D5E3E2', '#F4EFE6', '#FEFCF6'] },
+  { id: 'ocean-breeze', name: 'Ocean Breeze', colors: ['#323D42', '#38524C', '#3F778C', '#6587A1', '#8FA9B5', '#CBDCEB'] },
+  { id: 'royal-purple', name: 'Royal Purple', colors: ['#0B0912', '#211633', '#4C1D95', '#7C3AED', '#A78BFA', '#EDE9FE'] },
+  { id: 'midnight-pastel-purple', name: 'Midnight Black & Pastel Purple', colors: ['#09090B', '#1C1726', '#352B48', '#A78BFA', '#C4B5FD', '#F5F3FF'] },
+  { id: 'lavender-white', name: 'Lavender White', colors: ['#171320', '#6D5B97', '#A78BFA', '#DDD6FE', '#EDE9FE', '#FFFFFF'] },
+  { id: 'titanium-silver', name: 'Titanium Silver', colors: ['#11151B', '#222933', '#374151', '#94A3B8', '#D1D5DB', '#F8FAFC'] },
+  { id: 'champagne-gold', name: 'Champagne Gold', colors: ['#14110D', '#292219', '#59472C', '#B99A61', '#E6CFA3', '#FFF5E4'] },
+  { id: 'arctic-white', name: 'Arctic White', colors: ['#172033', '#475569', '#94A3B8', '#E2E8F0', '#F1F5F9', '#FFFFFF'] },
+  { id: 'carbon-lime', name: 'Carbon & Lime', colors: ['#09090B', '#18181B', '#27272A', '#65A30D', '#BEF264', '#F7FEE7'] },
+  { id: 'dusty-rose', name: 'Dusty Rose', colors: ['#3E3239', '#6B5560', '#9E8189', '#C7A9A3', '#E8D2C4', '#F7EFE7'] },
+] as const;
+
+export type ColorThemeId = (typeof COLOR_THEMES)[number]['id'];
+
+export function isColorThemeId(value: unknown): value is ColorThemeId {
+  return COLOR_THEMES.some((t) => t.id === value);
+}
+
+function luminance(hex: string) {
+  const channel = (i: number) => {
+    const c = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * channel(0) + 0.7152 * channel(1) + 0.0722 * channel(2);
+}
+
+function contrast(a: string, b: string) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** White or dark navy, whichever reads better on the given colour. */
+function readableOn(bg: string) {
+  return contrast('#FFFFFF', bg) >= contrast('#0B1B2B', bg) ? '#FFFFFF' : '#0B1B2B';
+}
+
+/** Text in the palette colour if it passes 4.5:1 on the background, otherwise black or white. */
+function textOn(bg: string, preferred: string) {
+  return contrast(preferred, bg) >= 4.5 ? preferred : readableOn(bg);
+}
+
+/** The palette for a colour theme in one mode. The Original Theme returns the existing palette unchanged. */
+export function paletteFor(themeId: ColorThemeId | string, dark: boolean) {
+  const theme = COLOR_THEMES.find((t) => t.id === themeId);
+  if (!theme || !theme.colors) return makePalette(PALETTE_VARIANT, dark);
+  const [c0, c1, c2, c3, c4, c5] = theme.colors;
+  const base = dark ? DARK_NEUTRALS : LIGHT_NEUTRALS;
+  const background = dark ? c0 : c5;
+  const surface = dark ? c1 : c4;
+  const border = dark ? c2 : c3;
+  const accent = dark
+    ? { primary: c4, pressed: c3, tint: c2, strong: c3, soft: c5 }
+    : { primary: c1, pressed: c0, tint: c4, strong: c3, soft: c2 };
+  const text = readableOn(background);
+  const neutrals: Neutrals = {
+    ...base,
+    background,
+    surface,
+    card: surface,
+    cardBorder: border,
+    border,
+    inputBackground: surface,
+    textPrimary: text,
+    textSecondary: textOn(background, dark ? c4 : c2),
+    onButton: readableOn(accent.primary),
+  };
+  return buildPalette(accent, neutrals, dark);
+}
