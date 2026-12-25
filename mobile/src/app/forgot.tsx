@@ -3,11 +3,12 @@ import { AppText as Text } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import { ScrollView } from 'react-native';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import TextField from '../components/TextField';
 import Button from '../components/Button';
 import AuthHeaderBand from '../components/AuthHeaderBand';
+import FadeSlideIn from '../components/FadeSlideIn';
 import { forgotPassword } from '../api/client';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
@@ -46,7 +47,7 @@ function ForgotPasswordScreen() {
     >
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:24}}>
       <AuthHeaderBand />
-      <View style={styles.body}>
+      <FadeSlideIn style={styles.body}>
       <Text style={[styles.title, { fontWeight: titleFont }]}>Forgot Password</Text>
       <Text style={[styles.subtitle, { fontWeight: regularFont }]}>
         Enter your email or mobile number and we'll send you a reset link.
@@ -72,7 +73,7 @@ function ForgotPasswordScreen() {
       <Text style={styles.backLink} onPress={() => router.replace('/login')}>
         Back to login
       </Text>
-      </View>
+      </FadeSlideIn>
       </ScrollView>
     </KeyboardAvoidingView>
   );
