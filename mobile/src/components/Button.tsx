@@ -1,8 +1,11 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
 import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming, cancelAnimation } from 'react-native-reanimated';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
+import { DURATION } from '../motion';
+import { useAnimationsOn } from '../ui/useMotionOn';
 
 /** solid: blue fill, white text. outline: white with blue border. ghost: text only. */
 export type ButtonVariant = 'solid' | 'outline' | 'ghost';
@@ -24,10 +27,21 @@ export default function Button({ label, onPress, disabled, loading, variant = 's
   const semiBoldFont = '600' as const;
   const off = disabled || loading;
   const textColor = variant === 'solid' ? colors.onPrimary : colors.primaryButton;
+  // Press feedback: the label scales to 0.97 over 150 ms and back. Colour change stays as before.
+  const animate = useAnimationsOn();
+  const press = useSharedValue(1);
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: press.value }] }));
+  const setPress = (to: number) => {
+    if (!animate || off) return;
+    cancelAnimation(press);
+    press.value = withTiming(to, { duration: DURATION.press });
+  };
 
   return (
     <Pressable
       onPress={onPress}
+      onPressIn={() => setPress(0.97)}
+      onPressOut={() => setPress(1)}
       disabled={off}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
@@ -42,11 +56,13 @@ export default function Button({ label, onPress, disabled, loading, variant = 's
         style,
       ]}
     >
-      {loading ? (
-        <ActivityIndicator color={textColor} />
-      ) : (
-        <Text style={[styles.text, { fontWeight: semiBoldFont, color: off && variant !== 'solid' ? colors.disabled : textColor }]}>{label}</Text>
-      )}
+      <Animated.View style={[styles.inner, pressStyle]}>
+        {loading ? (
+          <ActivityIndicator color={textColor} />
+        ) : (
+          <Text style={[styles.text, { fontWeight: semiBoldFont, color: off && variant !== 'solid' ? colors.disabled : textColor }]}>{label}</Text>
+        )}
+      </Animated.View>
     </Pressable>
   );
 }
@@ -59,5 +75,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   outline: { backgroundColor: colors.background, borderWidth: 1.5, borderColor: colors.primaryButton },
   ghost: { backgroundColor: 'transparent' },
   pressedFaint: { opacity: 0.7 },
+  inner: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' },
   text: { fontSize: typeScale.body },
 });

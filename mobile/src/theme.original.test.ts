@@ -65,4 +65,5 @@ test('theme transition timings match the spec (350 ms switch, 200 ms selection, 
   assert.equal(MOTION.slow, 350);
   assert.equal(DURATION.themeRing, 200);
   assert.equal(DURATION.chip, 200);
+  assert.equal(DURATION.press, 150);
 });
