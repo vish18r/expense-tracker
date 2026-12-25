@@ -1,6 +1,7 @@
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const INDIAN_MOBILE_REGEX = /^[6-9][0-9]{9}$/;
-export const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
+/** Sign-up password: at least 4 characters, any characters (letters, digits, symbols, any case). */
+export const PASSWORD_REGEX = /^.{4,}$/;
 
 export function validateEmail(email: string): string | null {
   return EMAIL_REGEX.test(email.trim()) ? null : 'Enter a valid email address.';
@@ -15,7 +16,7 @@ export function validateMobile(mobile: string): string | null {
 export function validatePassword(password: string): string | null {
   return PASSWORD_REGEX.test(password)
     ? null
-    : 'Password must be at least 8 characters with one letter and one number.';
+    : 'Password must be at least 4 characters.';
 }
 
 export function validateConfirmPassword(password: string, confirm: string): string | null {

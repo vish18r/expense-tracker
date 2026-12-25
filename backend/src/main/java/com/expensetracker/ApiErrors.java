@@ -49,6 +49,8 @@ public class ApiErrors implements ResponseBodyAdvice<Object> {
         if (status==400 && value instanceof Map<?,?> amounts && amounts.get("remainingPaise") instanceof Number remaining)
             data.put("remainingPaise",remaining);
         if (value instanceof MessageResponse message) data.put("message",message.message());
+        // Handlers that already wrote a specific message (e.g. the first invalid field) keep it.
+        if (value instanceof Map<?,?> own && own.get("message") instanceof String text && !text.isBlank()) data.put("message",text);
         if (value instanceof Map<?,?> map && map.get("errors") instanceof Map<?,?> fields) {
             data.put("fieldErrors",fields);
             data.put("errors",fields);

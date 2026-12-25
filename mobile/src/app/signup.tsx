@@ -28,7 +28,6 @@ const RESEND_SECONDS = 60;
 function SignupScreen() {
   const styles = useStyles(makeStyles);
   const [firstName, setFirstName] = useState('');
-  const [shopName,setShopName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
@@ -77,7 +76,6 @@ function SignupScreen() {
   const validate = (): boolean => {
     const next = {
       firstName: validateRequired(firstName, 'First name'),
-      shopName: validateRequired(shopName,'Shop name'),
       lastName: validateRequired(lastName, 'Last name'),
       email: validateEmail(email),
       mobile: validateMobile(mobile),
@@ -168,7 +166,8 @@ function SignupScreen() {
 
     setSubmitting(true);
     try {
-      const outcome = await register(firstName.trim(), lastName.trim(), email.trim(), mobile.trim(), password, shopName.trim());
+      // Email OTP is optional: only a verified email is confirmed by the server; otherwise the account is created without it.
+      const outcome = await register(firstName.trim(), lastName.trim(), email.trim(), mobile.trim(), password, undefined, !emailVerified);
       if (outcome.verified) {
         router.replace('/home');
       } else {
@@ -188,7 +187,8 @@ function SignupScreen() {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
     >
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <View style={{ width: '100%', height: 150 }}>
+      <View style={{ width: '100%', paddingTop: 64, paddingHorizontal: 20 }}>
+        <Text style={styles.tagline}>Spend smart, save more, life better</Text>
       </View>
       <FadeSlideIn style={styles.body}>
         <Text style={[styles.title, { fontWeight: titleFont }]}>Create Account</Text>
@@ -236,7 +236,6 @@ function SignupScreen() {
         }
       />
 
-      <TextField label="Shop name" placeholder="Shop name" value={shopName} onChangeText={setShopName} error={errors.shopName} />
       <PhoneField value={mobile} onChangeText={setMobile} error={errors.mobile} />
 
       <View style={styles.row}>
@@ -255,22 +254,23 @@ function SignupScreen() {
         </View>
       </View>
 
-      <View style={{ height: 20 }} />
-
-      <Button
-        label="Create Account"
-        onPress={handleSubmit}
-        loading={submitting}
-        variant="outline"
-      />
 
       <View style={styles.footer}>
-        <Text style={[styles.footerText, { fontWeight: regularFont }]}>
+        <Text numberOfLines={1} style={[styles.footerText, { fontWeight: regularFont }]}>
           Already have an account?{' '}
           <Text style={styles.loginLink} onPress={() => router.replace('/login')}>
             Log in
           </Text>
         </Text>
+      </View>
+
+      <View style={{ marginTop: 20 }}>
+        <Button
+          label="Create Account"
+          onPress={handleSubmit}
+          loading={submitting}
+          variant="outline"
+        />
       </View>
       </FadeSlideIn>
 
@@ -332,14 +332,15 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 32 },
   body: { paddingHorizontal: 20, paddingTop: 8 },
-  title: { fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center', marginBottom: 32, marginTop: 24 },
+  title: { fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center', marginBottom: 4, marginTop: 0 },
+  tagline: { fontSize: typeScale.heading, color: colors.primary, textAlign: 'center', fontWeight: '600' },
   row: { flexDirection: 'row', gap: 12 },
   halfField: { flex: 1 },
   verifyLink: { color: colors.primary, fontSize: typeScale.caption, textDecorationLine: 'underline', fontWeight: fonts.semiBold },
   verifiedLabel: { color: colors.income, fontSize: typeScale.caption, fontWeight: fonts.semiBold },
   link: { color: colors.primary, textDecorationLine: 'underline' },
   errorText: { fontSize: typeScale.caption, color: colors.expense, marginTop: -8, marginBottom: 12 },
-  footer: { marginTop: 24, alignItems: 'center' },
+  footer: { marginTop: 24, alignItems: 'center', alignSelf: 'stretch' },
   footerText: { fontSize: typeScale.body, color: colors.textSecondary },
   loginLink: { color: colors.primary, textDecorationLine: 'underline' },
   modalBackdrop: {

@@ -109,7 +109,16 @@ public class PasswordAuthService {
 
     @Transactional
     public RegisterResult register(String firstName,String lastName,String email,String mobile,String password,String shopName) {
-        if (userRepository.findByPhoneNumber(mobile.trim()).isPresent()) return RegisterResult.alreadyExists();
+        return register(firstName,lastName,email,mobile,password,shopName,false);
+    }
+
+    /**
+     * @param skipEmailVerification true when the app did not verify the email with an OTP: the account is
+     *                              created already verified and no code is emailed
+     */
+    @Transactional
+    public RegisterResult register(String firstName,String lastName,String email,String mobile,String password,String shopName,boolean skipEmailVerification) {
+        if (userRepository.findByPhoneNumber(mobile.trim()).isPresent()) return RegisterResult.phoneAlreadyExists();
         String normalizedEmail = email.trim().toLowerCase();
 
         if (userRepository.findByEmailIgnoreCase(normalizedEmail).isPresent()) {
@@ -138,7 +147,7 @@ public class PasswordAuthService {
                 .filter(code -> !otpService.isExpired(code))
                 .isPresent();
 
-        if (alreadyConfirmed) {
+        if (alreadyConfirmed || skipEmailVerification) {
             user.setVerified(true);
             userRepository.save(user);
             return RegisterResult.createdVerified(jwtService.generateToken(user.getEmail(),user.getSessionVersion()));

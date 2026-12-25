@@ -14,14 +14,13 @@ public record RegisterRequest(
         @NotBlank @Pattern(regexp = "[6-9][0-9]{9}", message = "mobile must be a 10-digit Indian number starting with 6-9")
         String mobile,
         @NotBlank
-        @Pattern(
-                regexp = "(?=.*[A-Za-z])(?=.*\\d).{8,}",
-                message = "password must be at least 8 characters with one letter and one number"
-        )
+        @Pattern(regexp = ".{4,}", message = "password must be at least 4 characters")
         String password,
-        @jakarta.validation.constraints.Size(max=120) String shopName
+        @jakarta.validation.constraints.Size(max=120) String shopName,
+        /** True when the app did not verify the email with an OTP; the account is then created without one. */
+        Boolean skipEmailVerification
 ) {
     public RegisterRequest(String firstName,String lastName,String email,String mobile,String password) {
-        this(firstName,lastName,email,mobile,password,null);
+        this(firstName,lastName,email,mobile,password,null,null);
     }
 }

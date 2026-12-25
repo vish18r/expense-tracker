@@ -141,7 +141,11 @@ async function requestJson<T>(serverAddress:string,token:string|null,path:string
       err.status = response.status;
       throw err;
     }
-    const err = new ApiError(body.message ?? `Request failed (${response.status}).`);
+    // Validation failures: show the first invalid field's own message (e.g. "password must be ...") over the generic one.
+    const fieldMessage = body.errors && typeof body.errors === 'object'
+      ? Object.values(body.errors).find((v): v is string => typeof v === 'string' && v.length > 0)
+      : undefined;
+    const err = new ApiError(fieldMessage ?? body.message ?? `Request failed (${response.status}).`);
     err.status = response.status;
     throw err;
   }
@@ -205,10 +209,11 @@ export async function register(
   email: string,
   mobile: string,
   password: string, shopName?: string,
+  skipEmailVerification = false,
 ): Promise<RegisterOutcome> {
   const body = await apiFetch<{ message?: string; token?: string }>('/api/auth/register', {
     method: 'POST',
-    body: JSON.stringify({ firstName, lastName, email, mobile, password, shopName }),
+    body: JSON.stringify({ firstName, lastName, email, mobile, password, shopName, skipEmailVerification }),
   });
   if (body.token) {
     await setToken(body.token);

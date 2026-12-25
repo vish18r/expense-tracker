@@ -71,12 +71,18 @@ public class PasswordAuthController {
         logger.info("--Inside register method--");
 
         RegisterResult result = passwordAuthService.register(
-                request.firstName(), request.lastName(), request.email(), request.mobile(), request.password(), request.shopName()
+                request.firstName(), request.lastName(), request.email(), request.mobile(), request.password(), request.shopName(),
+                Boolean.TRUE.equals(request.skipEmailVerification())
         );
 
         if (result.isAlreadyExists()) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(new MessageResponse(messageUtil.get("auth.account.exists")));
+        }
+
+        if (result.isPhoneTaken()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new MessageResponse(messageUtil.get("auth.phone.exists")));
         }
 
         if (result.isRateLimited()) {

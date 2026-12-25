@@ -30,8 +30,10 @@ public class GlobalExceptionHandler {
                 error -> fieldErrors.put(error.getField(), error.getDefaultMessage())
         );
 
+        // The first failing field's own message, so the app can show exactly what to fix.
+        String firstMessage = fieldErrors.values().stream().findFirst().orElse("Validation failed");
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("message", "Validation failed");
+        body.put("message", firstMessage);
         body.put("errors", fieldErrors);
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
