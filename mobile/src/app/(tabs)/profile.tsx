@@ -5,6 +5,7 @@ import {ListRow} from '../../ui/kit';
 import { withScreen, useGrid, ScreenHeader, HeaderTitle } from '../../ui/Screen';
 import Overlay from '../../ui/Overlay';
 import {confirmLogout,exitAccount} from '../../components/confirmLogout';
+import {checkForAppUpdateNow} from '../../appUpdate';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import {roleLabel} from '../../menuItems';
 import {useWhoAmI} from '../../useRole';
@@ -323,6 +324,7 @@ function ProfileScreen() {
             onPress={() => Alert.alert('Help and support', `Having a problem? Open Settings to check your server address and sync status, or contact the person who set up ${APP_NAME} for you.`)}
           />
           <Row query={query} icon="lock-closed-outline" label="Privacy and account data" onPress={()=>router.push('/settings?section=account')}/>
+          <Row query={query} icon="cloud-download-outline" label="Check for update" onPress={() => void checkForAppUpdateNow()} />
           <Row query={query}  icon="information-circle-outline" label="About" detail={`v${version}`} onPress={() => router.push('/settings')} />
         </Stagger>
 

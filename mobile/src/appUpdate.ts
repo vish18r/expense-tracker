@@ -1,17 +1,61 @@
 import { Alert } from 'react-native';
 import * as Updates from 'expo-updates';
+import * as Notifications from 'expo-notifications';
+import Storage from 'expo-sqlite/kv-store';
 
+const NOTIFIED_KEY = 'app_update_notified_id';
+
+/** Shows one push notification per published update, so users are not pinged on every launch. */
+async function notifyOnce(updateId: string): Promise<void> {
+  try {
+    if (Storage.getItemSync(NOTIFIED_KEY) === updateId) return;
+    const permission = await Notifications.getPermissionsAsync();
+    if (permission.status !== 'granted') return;
+    Storage.setItemSync(NOTIFIED_KEY, updateId);
+    await Notifications.scheduleNotificationAsync({
+      content: { title: 'MoneyLife update ready', body: 'Open the app to restart and get the latest version.' },
+      trigger: null,
+    });
+  } catch {
+    // Notifications are best effort; the in-app pop-up still appears.
+  }
+}
+
+/** Asks the update server; if a newer version exists, downloads it, notifies, and offers a restart. */
+async function checkAndOffer(manual: boolean): Promise<void> {
+  const check = await Updates.checkForUpdateAsync();
+  if (!check.isAvailable) {
+    if (manual) Alert.alert('Up to date', 'You already have the latest version of MoneyLife.');
+    return;
+  }
+  await Updates.fetchUpdateAsync();
+  const updateId = String((check.manifest as { id?: string } | undefined)?.id ?? 'latest');
+  await notifyOnce(updateId);
+  Alert.alert('Update available', 'A new version of MoneyLife is ready. Update now to get the latest features and fixes.', [
+    { text: 'Later', style: 'cancel' },
+    { text: 'Update now', onPress: () => void Updates.reloadAsync() },
+  ]);
+}
+
+/** Runs on app start. Silent when there is no update, offline, or the update server is unreachable. */
 export async function promptForAppUpdate() {
   if (__DEV__ || !Updates.isEnabled) return;
   try {
-    const check = await Updates.checkForUpdateAsync();
-    if (!check.isAvailable) return;
-    await Updates.fetchUpdateAsync();
-    Alert.alert('Update ready', 'A new version of the app is ready. Restart now to use it.', [
-      { text: 'Later', style: 'cancel' },
-      { text: 'Restart', onPress: () => void Updates.reloadAsync() },
-    ]);
+    await checkAndOffer(false);
   } catch {
     // Offline or update server unreachable: the app keeps running on the installed version.
+  }
+}
+
+/** Triggered by the user from Profile. Reports every outcome so the user knows what happened. */
+export async function checkForAppUpdateNow(): Promise<void> {
+  if (__DEV__ || !Updates.isEnabled) {
+    Alert.alert('Updates unavailable', 'Updates can only be checked in the installed app, not in development builds.');
+    return;
+  }
+  try {
+    await checkAndOffer(true);
+  } catch {
+    Alert.alert('Could not check', 'Connect to the internet and try again.');
   }
 }
