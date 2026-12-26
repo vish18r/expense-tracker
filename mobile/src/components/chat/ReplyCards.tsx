@@ -72,7 +72,7 @@ export default function ReplyCards({ cards }: { cards: ChatCard[] }) {
   );
 }
 
-// Inner cards sit on the Munshi bubble, so they use the surface token with a hairline border.
+// Inner cards sit on the Ayra bubble, so they use the surface token with a hairline border.
 const makeStyles = (colors: Palette) => StyleSheet.create({
   card: { marginTop: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 16, padding: 12, gap: 12 },
   catRow: { gap: 4 },

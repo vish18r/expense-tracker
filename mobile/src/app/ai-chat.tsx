@@ -29,6 +29,8 @@ import Bubble from '../components/chat/Bubble';
 import ThinkingDots from '../components/chat/ThinkingDots';
 import { fetchHistory, newMessageId, sendChat, type ChatMessage } from '../api/ai';
 import { AuthError } from '../api/client';
+import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
+import { isSpeechAvailable, loadVoiceReplies, saveVoiceReplies, speakText, stopSpeaking } from '../voice';
 
 const SUGGESTIONS = ['Create a budget', 'How can I save more?', 'Analyze spending'];
 const OFFLINE_TEXT = "I couldn't reach the server. Check your connection and try again.";
@@ -63,6 +65,51 @@ function AiChatScreen() {
   const [animateId, setAnimateId] = useState<string | null>(null);
   const listRef = useRef<FlatList<ChatMessage>>(null);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+
+  // Voice: speak to the assistant with the mic, and hear her replies read aloud.
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [listening, setListening] = useState(false);
+  const sendRef = useRef<(text: string) => void>(() => {});
+  useEffect(() => {
+    let live = true;
+    void loadVoiceReplies().then((on) => { if (live) setVoiceOn(on); });
+    return () => { live = false; stopSpeaking(); };
+  }, []);
+  useSpeechRecognitionEvent('result', (event) => {
+    const transcript = event.results[0]?.transcript;
+    if (!transcript) return;
+    setInput(transcript);
+    if (event.isFinal) {
+      setListening(false);
+      sendRef.current(transcript);
+    }
+  });
+  useSpeechRecognitionEvent('end', () => setListening(false));
+  useSpeechRecognitionEvent('error', () => setListening(false));
+  const toggleListening = async () => {
+    if (listening) {
+      ExpoSpeechRecognitionModule.stop();
+      setListening(false);
+      return;
+    }
+    stopSpeaking();
+    const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission needed', `Allow microphone access to talk to ${AI_NAME}.`);
+      return;
+    }
+    setListening(true);
+    ExpoSpeechRecognitionModule.start({ lang: 'en-IN', interimResults: true });
+  };
+  const toggleVoice = () => {
+    const next = !voiceOn;
+    setVoiceOn(next);
+    void saveVoiceReplies(next);
+    if (!next) stopSpeaking();
+    else if (!isSpeechAvailable()) {
+      Alert.alert('Voice replies', `${AI_NAME}'s voice needs the latest app update. You can still talk to her with the mic.`);
+    }
+  };
 
   // The latest assistant reply decides the bottom chips. A clarify reply shows its chips inline instead.
   const lastReply = [...messages].reverse().find((m) => m.role === 'assistant' && !m.error);
@@ -113,6 +160,7 @@ function AiChatScreen() {
     async (raw: string) => {
       const text = raw.trim();
       if (!text || thinking) return;
+      stopSpeaking();
       haptic.light();
       // Tapping the send button takes focus away from the text box; take it back so the keyboard stays open.
       inputRef.current?.focus();
@@ -148,6 +196,7 @@ function AiChatScreen() {
         const reply = await sendChat(text);
         const id = newMessageId();
         setAnimateId(id);
+        if (voiceOn && reply.text) speakText(reply.text);
         setMessages((m) => [
           ...m,
           {
@@ -167,8 +216,9 @@ function AiChatScreen() {
         scrollEnd();
       }
     },
-    [thinking, scrollEnd,role],
+    [thinking, scrollEnd, role, voiceOn],
   );
+  sendRef.current = send;
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding">
@@ -179,11 +229,11 @@ function AiChatScreen() {
         <HeaderTitle>{AI_NAME}</HeaderTitle>
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel="Chat menu"
-          onPress={() => Alert.alert('Chat', 'Your conversation is saved on the server so you can pick it up later.')}
+          accessibilityLabel={voiceOn ? `Turn off ${AI_NAME}'s voice` : `Turn on ${AI_NAME}'s voice`}
+          onPress={toggleVoice}
           style={styles.iconBtn}
         >
-          <Ionicons name="ellipsis-horizontal" size={22} color={colors.textPrimary} />
+          <Ionicons name={voiceOn ? 'volume-high' : 'volume-mute'} size={22} color={voiceOn ? colors.primary : colors.textSecondary} />
         </PressableScale>
       </ScreenHeader>
 
@@ -216,11 +266,11 @@ function AiChatScreen() {
       <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel="Attach"
-          onPress={() => Alert.alert('Coming soon', 'Attachments are not available yet.')}
-          style={styles.plusBtn}
+          accessibilityLabel={listening ? 'Stop listening' : `Talk to ${AI_NAME}`}
+          onPress={() => void toggleListening()}
+          style={[styles.plusBtn, listening && { backgroundColor: colors.primary, borderColor: colors.primary }]}
         >
-          <Ionicons name="add" size={22} color={colors.textSecondary} />
+          <Ionicons name={listening ? 'stop' : 'mic'} size={22} color={listening ? colors.onPrimary : colors.primary} />
         </PressableScale>
         <TextInput
           ref={inputRef}

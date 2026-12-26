@@ -22,7 +22,7 @@ DONE refers to the code change in that row. Native visual inspection, system not
 | Transaction details | `transaction-details` | Safe horizontal insets, bottom clearance, standard header | DONE |
 | Categories | `categories` | Safe horizontal insets, bottom clearance, keyboard avoidance, inset-aware dialog | DONE |
 | Notifications | `notifications` | Read and dismiss queue, per-thread grouping, badge and target navigation | DONE |
-| Munshi | `ai-chat` | Read on focus, message positioning, fallback insight text | DONE |
+| Ayra | `ai-chat` | Read on focus, message positioning, fallback insight text | DONE |
 | Daily collection | `daily-collection` | Safe horizontal insets, standard header, keyboard avoidance, inset-aware dialog | DONE |
 | Collections | `daily-collection-all` | Safe horizontal insets, bottom clearance, standard header | DONE |
 | Daily income | `daily-income` | Safe horizontal insets, standard header, keyboard avoidance | DONE |
@@ -73,7 +73,7 @@ DONE refers to the code change in that row. Native visual inspection, system not
 
 ## Phone checklist
 
-1. Tap a Munshi group, then a normal alert and a system notification. Check the destination, read styling, bell count and notification tray. Return to the inbox.
+1. Tap a Ayra group, then a normal alert and a system notification. Check the destination, read styling, bell count and notification tray. Return to the inbox.
 2. Mark all read. Swipe to dismiss. Repeat offline, reconnect, reopen and verify server state on a second installation after synchronization.
 3. For each role, log out from each available menu or profile. Confirm the dialog and press Android Back at login. Check that the previous account stays inaccessible and the theme remains.
 4. In a development build, open Settings → About and tap the version seven times. Select each mock example at 360 and 412 with both themes and large text.

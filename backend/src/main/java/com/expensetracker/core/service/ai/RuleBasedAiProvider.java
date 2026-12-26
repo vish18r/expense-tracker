@@ -39,7 +39,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class RuleBasedAiProvider implements AiProvider {
     /** The assistant's name shown to users. */
-    static final String AI_NAME = "Munshi";
+    static final String AI_NAME = "Ayra";
 
 
     public static final String Q_SPENT = "How much did I spend this month?";
@@ -128,7 +128,7 @@ public class RuleBasedAiProvider implements AiProvider {
         AiQuestionParser.Parsed parsed = parser.parse(message, inputs, today, prior);
 
         return switch (parsed.replyType()) {
-            case SMALL_TALK -> smallTalk(userId, parsed.intent());
+            case SMALL_TALK -> smallTalk(userId, parsed.intent(), message);
             case HELP -> AiReply.of(ReplyType.HELP, parsed.intent() == AiIntent.HELP ? HELP_TEXT : UNKNOWN_TEXT,
                     STARTERS, parsed.intent());
             case CLARIFY -> clarify(parsed);
@@ -138,11 +138,10 @@ public class RuleBasedAiProvider implements AiProvider {
 
     // ---- small talk, clarify -----------------------------------------------------------------------------
 
-    private AiReply smallTalk(UUID userId, AiIntent intent) {
+    private AiReply smallTalk(UUID userId, AiIntent intent, String message) {
         String name = profileName(userId);
-        String greetName = name == null ? "there" : name;
         String text = switch (intent) {
-            case GREETING -> "Hi " + greetName + "! I'm " + AI_NAME + ", your money assistant. Ask me about your spending, "
+            case GREETING -> greeting(message, name) + " I'm " + AI_NAME + ", your money assistant. Ask me about your spending, "
                     + "income, budgets or savings.";
             case INTRODUCTION -> name == null
                     ? "Nice to meet you! I'm " + AI_NAME + ", your money assistant. Ask me about your spending, income, "
@@ -156,6 +155,18 @@ public class RuleBasedAiProvider implements AiProvider {
         };
         List<String> chips = intent == AiIntent.GOODBYE ? List.of() : STARTERS;
         return AiReply.of(ReplyType.SMALL_TALK, text, chips, intent);
+    }
+
+    /** Answers in the user's own words: "good morning" gets "Good morning, Vishal!", "hi" gets "Hi Vishal!". */
+    static String greeting(String message, String name) {
+        String m = message == null ? "" : message.toLowerCase(Locale.ROOT);
+        boolean named = name != null && !name.isBlank();
+        if (m.contains("good morning") || m.matches(".*\\bgm\\b.*")) return named ? "Good morning, " + name + "!" : "Good morning!";
+        if (m.contains("good afternoon")) return named ? "Good afternoon, " + name + "!" : "Good afternoon!";
+        if (m.contains("good evening")) return named ? "Good evening, " + name + "!" : "Good evening!";
+        if (m.contains("namaste")) return named ? "Namaste, " + name + "!" : "Namaste!";
+        String opener = m.contains("hello") ? "Hello" : m.contains("hey") ? "Hey" : "Hi";
+        return opener + " " + (named ? name : "there") + "!";
     }
 
     /** The name from the user's profile (same source as GET /api/me/profile), never the name typed in chat. */

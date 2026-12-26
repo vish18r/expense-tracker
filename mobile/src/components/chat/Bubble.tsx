@@ -20,7 +20,7 @@ function TypedText({ text, animate, style }: { text: string; animate: boolean; s
     style={style} accessibilityLabel={text}>{text}</AnimatedAppText>;
 }
 
-/** Suggestion chips under a Munshi reply. Each chip fades in 120 ms after the previous one. */
+/** Suggestion chips under an Ayra reply. Each chip fades in 120 ms after the previous one. */
 function Chips({ items, onPress }: { items: string[]; onPress: (text: string) => void }) {
   const styles = useStyles(makeStyles);
   const on = useAnimationsOn();
@@ -93,9 +93,9 @@ export default memo(Bubble);
 const makeStyles = (colors: Palette) => StyleSheet.create({
   // User messages: primary fill, the tail sits bottom-right.
   userRow: { alignItems: 'flex-end', marginVertical: 8 },
-  userBubble: { maxWidth: '80%', backgroundColor: colors.primary, borderRadius: 20, borderBottomRightRadius: 4, paddingHorizontal: 16, paddingVertical: 12 },
-  userText: { fontWeight: fonts.regular, color: colors.onPrimary, fontSize: typeScale.body, lineHeight: 22 },
-  // Munshi messages: card surface with a border, the tail sits top-left, avatar on the left.
+  userBubble: { maxWidth: '80%', backgroundColor: colors.blackTheme ? colors.surface : colors.primary, ...(colors.blackTheme && {borderWidth:1,borderColor:colors.border}), borderRadius: 20, borderBottomRightRadius: 4, paddingHorizontal: 16, paddingVertical: 12 },
+  userText: { fontWeight: fonts.regular, color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontSize: typeScale.body, lineHeight: 22 },
+  // Ayra messages: card surface with a border, the tail sits top-left, avatar on the left.
   aiRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginVertical: 8, paddingRight: 32 },
   avatar: { marginTop: 2 },
   aiCol: { flexShrink: 1 },

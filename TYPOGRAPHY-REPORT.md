@@ -24,7 +24,7 @@ All 47 route files were checked. DONE means the route uses the new text layer di
 | Transaction details | `transaction-details` | 9 | 0 | 0 | DONE |
 | Categories | `categories` | 6 | 2 | 0 | DONE |
 | Notifications | `notifications` | 7 | 0 | 0 | DONE |
-| Munshi | `ai-chat` | 3 | 1 | 0 | DONE |
+| Ayra | `ai-chat` | 3 | 1 | 0 | DONE |
 | Daily collection | `daily-collection` | 43 | 0 | 0 | DONE |
 | Collections | `daily-collection-all` | 7 | 0 | 0 | DONE |
 | Daily income | `daily-income` | 22 | 0 | 0 | DONE |
@@ -118,7 +118,7 @@ The gallery checks use React Native Web render output with mocked native modules
 ## Phone checklist
 
 1. On a fresh native build, cold start and check the splash, login, signup, OTP, headings and placeholders. Look for a font flash.
-2. Check Home, Insights, Add, Transactions, Munshi, Daily collection, Daily income, Khata book, Baki tracker, User management, Profile and Settings. Check the menu, tabs, forms, charts, badges, sheets and dialogs.
+2. Check Home, Insights, Add, Transactions, Ayra, Daily collection, Daily income, Khata book, Baki tracker, User management, Profile and Settings. Check the menu, tabs, forms, charts, badges, sheets and dialogs.
 3. In a development build tap the version in Settings → About seven times. Compare the 360 and 412 previews. Check ₹1,25,000.50 and नमस्ते भारत for missing characters or broken marks.
 4. Repeat in dark mode and with the largest system text size. Check long names, amount alignment and wrapping, especially with the keyboard open.
 5. Trigger an OTP and a reminder using a test account. Check the received HTML in a mail reader and verify the plain-text alternative.

@@ -27,7 +27,7 @@ function Dot({ delay }: { delay: number }) {
   return <Animated.View style={[styles.dot, a]} />;
 }
 
-/** Typing indicator: the Munshi mark, a caption and three pulsing dots, shown inside a card-style pill. */
+/** Typing indicator: the Ayra mark, a caption and three pulsing dots, shown inside a card-style pill. */
 export default function ThinkingDots() {
   const styles = useStyles(makeStyles);
   return (
