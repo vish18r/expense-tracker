@@ -1,7 +1,9 @@
 import * as SecureStore from 'expo-secure-store';
+import {replyOptions,type DeviceVoice} from './assistantVoice';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
 type SpeechModule = {
+  getAvailableVoicesAsync:()=>Promise<DeviceVoice[]>;
   speak: (text: string, options?: Record<string, unknown>) => void;
   stop: () => Promise<void> | void;
 };
@@ -44,21 +46,33 @@ export function cleanForSpeech(text: string): string {
   return end > 120 ? cut.slice(0, end + 1) : cut;
 }
 
-export function speakText(text: string): void {
+let generation=0;
+let voices:DeviceVoice[]=[];
+export function speakText(text: string, language = 'en-IN'): void {
   const module = speech();
-  const clean = cleanForSpeech(text);
+  const clean = cleanForSpeech(text).replace(/ rupees/g,language==='hi-IN'?' रुपये':language==='kn-IN'?' ರೂಪಾಯಿ':' rupees');
   if (!module || !clean) return;
-  try {
-    void module.stop();
-    module.speak(clean, { language: 'en-IN', rate: 0.95, pitch: 1.05 });
-  } catch {
-    // Speaking is optional; never break the chat over it.
-  }
+  const turn=++generation;
+  void (async()=>{
+    await module.stop();
+    if(!voices.length && /^(hi|kn)-IN$/.test(language)){
+      try {voices=await module.getAvailableVoicesAsync();} catch { /* use device default */ }
+    }
+    if(turn!==generation)return;
+    const options=replyOptions(language,voices);
+    module.speak(clean,{...options,onError:()=>{
+      if(turn===generation && 'voice' in options){
+        voices=[];
+        try {module.speak(clean,replyOptions(language,[]));} catch { /* optional */ }
+      }
+    }});
+  })().catch(()=>{ /* Speech failures must not interrupt chat. */ });
 }
 
 export function stopSpeaking(): void {
+  ++generation;
   try {
-    void speech()?.stop();
+    void Promise.resolve(speech()?.stop()).catch(()=>{});
   } catch {
     // ignore
   }

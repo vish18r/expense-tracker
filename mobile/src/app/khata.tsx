@@ -36,12 +36,12 @@ export function Book({target}:{target?:string}){
  const sequence=useRef(0);
  const role=useRole(),manager=role==='ADMIN'||role==='SUPER_ADMIN';
  const dashboard=usePathname()==='/shop-dashboard';
- const {user}=useLocalSearchParams<{user?:string}>();
+ const {user,party}=useLocalSearchParams<{user?:string;party?:string}>();
  const [saving,setSaving]=useState(false);
  const [limit,setLimit]=useState(50);
  const [rows,setRows]=useState<Row[]>([]),[busy,working]=useState(false);
- const [filters,setFilters]=useState({from:'',to:'',party:'',item:'',min:'',max:'',user:target||user||''});
- const [advanced,toggle]=useState(false),[deleted,include]=useState(false),[offline,setOffline]=useState(false);
+ const [filters,setFilters]=useState({from:'',to:'',party:party||'',item:'',min:'',max:'',user:target||user||''});
+ const [advanced,toggle]=useState(!!party),[deleted,include]=useState(false),[offline,setOffline]=useState(false);
  const [action,choose]=useState(''),[editing,select]=useState<Row>(),[form,edit]=useState(blank);
  const [history,setHistory]=useState<Row[]>([]),[saved,mark]=useState(false);
  const [names,setNames]=useState<Record<string,string>>({});

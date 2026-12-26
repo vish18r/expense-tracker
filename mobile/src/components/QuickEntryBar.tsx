@@ -1,13 +1,15 @@
+import {useMicWindow} from '../useMicWindow';
 import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { isLoggedIn, quickParseOnServer } from '../api/client';
 import { parseQuickEntry } from '../quickEntry';
+import { itemNote } from '../assistantPlan';
 import { useStyles, useTheme } from '../themeMode';
 import { fonts, type Palette } from '../theme';
 
@@ -16,29 +18,25 @@ export default function QuickEntryBar() {
   const styles = useStyles(makeStyles);
   const [text, setText] = useState('');
   const [listening, setListening] = useState(false);
+  const mic=useMicWindow(setListening,()=>{});
+  const dictated=useRef(false);
   const [submitting, setSubmitting] = useState(false);
 
   useSpeechRecognitionEvent('result', (event) => {
+    if(!mic.active.current)return;
     const transcript = event.results[0]?.transcript;
-    if (transcript) setText(transcript);
+    if (transcript?.trim()) {mic.result(event.isFinal);dictated.current=true;setText(transcript);}
   });
-  useSpeechRecognitionEvent('end', () => setListening(false));
-  useSpeechRecognitionEvent('error', () => setListening(false));
-
   const startListening = async () => {
     const permission = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
     if (!permission.granted) {
       Alert.alert('Permission needed', 'Allow microphone access to add expenses by voice.');
       return;
     }
-    setListening(true);
-    ExpoSpeechRecognitionModule.start({ lang: 'en-IN', interimResults: false });
+    mic.start(()=>ExpoSpeechRecognitionModule.start({ lang: 'en-IN', interimResults: false }));
   };
 
-  const stopListening = () => {
-    ExpoSpeechRecognitionModule.stop();
-    setListening(false);
-  };
+  const stopListening = mic.stop;
 
   const handleAdd = async () => {
     if (!text.trim()) return;
@@ -71,7 +69,7 @@ export default function QuickEntryBar() {
         pathname: '/add',
         params: {
           prefillAmount: String(parsed.amount),
-          prefillNote: parsed.note,
+          prefillNote: dictated.current?itemNote(text):parsed.note,
           prefillCategory: parsed.category,
           prefillPayment: parsed.payment,
           prefillDate: parsed.date,
@@ -87,7 +85,7 @@ export default function QuickEntryBar() {
     <View style={styles.bar}>
       <TextInput
         value={text}
-        onChangeText={setText}
+        onChangeText={value=>{dictated.current=false;setText(value);}}
         placeholder="Quick add, e.g. lunch 250 cash"
         placeholderTextColor={colors.textSecondary}
         style={styles.input}

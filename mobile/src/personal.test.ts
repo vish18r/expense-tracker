@@ -20,7 +20,7 @@ test('personal amount entry and encoded filters',()=>{
 });
 test('personal navigation and notification permissions',()=>{
  for(const role of ['USER','ADMIN','SUPER_ADMIN']){
-  assert.deepEqual(visibleMenuItems(role).slice(1,4).map(x=>x.key),['dashboard','personal-transactions','categories']);
+  assert.equal(visibleMenuItems(role).at(-1)?.key,'personal-transactions');
  }
  for(const role of ['STAFF','GENERAL_USER'])assert.equal(canOpenRoute(role,'/personal-transactions'),false);
  assert.equal(routeFor({type:'PERSONAL',id:'demo'}),'/personal-transactions');

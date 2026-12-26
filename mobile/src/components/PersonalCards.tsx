@@ -11,7 +11,7 @@ import {label,readable,type Summary,type Friend,type Transfer,type Monthly,type 
 export const row={flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8} as const;
 export function Action({title,press,danger=false}:{title:string;press:()=>void;danger?:boolean}){
  const c=useTheme();
- return <Pressable accessibilityRole="button" onPress={press} style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:6,opacity:pressed?0.6:1})}>
+ return <Pressable accessibilityRole="button" onPress={press} style={({pressed})=>({minHeight:44,justifyContent:'center',paddingHorizontal:6,maxWidth:'100%',opacity:pressed?0.6:1})}>
   <Text style={{color:danger?c.expense:c.primary,fontWeight:'700'}}>{title}</Text>
  </Pressable>;
 }
@@ -20,48 +20,49 @@ export function Quick({choose}:{choose:(kind:Kind)=>void}){
  return <View style={row}>{(['MONEY_GIVEN','MONEY_RECEIVED'] as const).map((kind,i)=>
   <Pressable key={kind} accessibilityRole="button" onPress={()=>choose(kind)}
    style={({pressed})=>[row,{flex:1,minWidth:132,alignSelf:'stretch',gap:4,flexWrap:'nowrap',minHeight:50,justifyContent:'center',padding:8,borderRadius:16,
-    opacity:pressed?0.65:1,backgroundColor:i?c.primaryPale:c.expensePale}]}>
+    opacity:pressed?0.65:1,backgroundColor:c.card,borderWidth:1,borderColor:c.cardBorder}]}>
    <Ionicons name={i?'arrow-down-outline':'arrow-up-outline'} size={19} color={i?c.income:c.expense}/>
-   <Text style={{flexShrink:1,textAlign:'center',fontWeight:'700',color:i?c.income:c.expense}}>{i?'Receive Money':'Give Money'}</Text>
+   <Text style={{flexShrink:1,textAlign:'center',fontWeight:'700',color:c.textPrimary}}>{i?'Receive Money':'Give Money'}</Text>
   </Pressable>)}</View>;
 }
-export function LoanSummary({data,open}:{data:Summary;open?:()=>void}){
+export function LoanSummary({data,open,history}:{data:Summary;open?:()=>void;history?:()=>void}){
  const c=useTheme();
  return <View style={{gap:12}}>
-  <View style={{borderRadius:24,backgroundColor:c.ink,...(c.blackTheme && {borderWidth:1,borderColor:c.cardBorder}),padding:20,gap:12}}>
+  <Card style={{gap:12}}>
    <View style={row}>
-    <Text style={{color:c.onInkMuted,flex:1}}>Outstanding Balance</Text>
-    <Ionicons name="wallet-outline" size={22} color={c.onInk}/>
+    <Ionicons name="wallet-outline" size={22} color={c.primary}/>
+    <Text style={{color:c.textSecondary,flex:1}}>Outstanding balance</Text>
    </View>
-   <Amount text={formatMoney(data.outstandingBalance)} style={{color:c.onInk,fontSize:scale.display}}/>
-   <View style={[row,{borderTopColor:c.onDarkFaint,borderTopWidth:1,paddingTop:12}]}>
-    {[data.totalMoneyGiven,data.totalMoneyReceived].map((n,i)=><View key={i} style={{flex:1,minWidth:120,gap:4}}>
-     <Text style={{fontSize:scale.caption,color:c.onInkMuted}}>{i?'Total Money Received':'Total Money Given'}</Text>
-     <Amount text={formatMoney(n)} style={{color:i?c.incomeFill:c.expenseFill,fontSize:scale.heading}}/>
+   <Amount text={formatMoney(data.outstandingBalance)} style={{fontSize:scale.display}}/>
+   <View style={[row,{alignItems:'stretch',borderTopColor:c.border,borderTopWidth:1,paddingTop:12}]}>
+    {[data.totalMoneyGiven,data.totalMoneyReceived].map((n,i)=><View key={i} style={{flexGrow:1,flexBasis:120,gap:4,justifyContent:'space-between'}}>
+     <Text style={{fontSize:scale.caption,color:c.textSecondary,textAlign:'right'}}>{i?'Total received':'Total given'}</Text>
+     <Amount text={formatMoney(n)} kind={i?'income':'expense'} style={{fontSize:scale.heading}}/>
     </View>)}
    </View>
-   <View style={[row,{justifyContent:'space-between'}]}>
-    <Text style={{color:c.onInk}}>{data.totalTransactions} personal transactions</Text>
-    {open&&<Pressable accessibilityRole="button" onPress={open} style={styles.tap}><Text style={{color:c.incomeFill}}>View friends →</Text></Pressable>}
+   <View style={[row,{justifyContent:'space-between',borderTopWidth:1,borderTopColor:c.border,paddingTop:4}]}>
+    <Text style={{color:c.textSecondary,fontSize:scale.caption}}>{data.totalTransactions} {data.totalTransactions===1?'transaction':'transactions'}</Text>
+    {open&&<Action title="View friends ?" press={open}/>}
+    {history&&<Action title="All transactions ?" press={history}/>}
    </View>
-  </View>
+  </Card>
   {!open&&<View style={row}>{['Total Friends','Pending Friends','Settled Friends','Overdue Friends'].map((title,i)=>
-   <View key={title} style={{flexGrow:1,flexBasis:'45%',borderRadius:16,padding:14,backgroundColor:c.card,borderColor:c.cardBorder,borderWidth:1}}>
+   <Card key={title} style={{flexGrow:1,flexBasis:'45%',minWidth:112,justifyContent:'space-between',gap:4,padding:14}}>
     <Text style={{fontSize:scale.caption,color:c.textSecondary}}>{title}</Text>
-    <Text style={{fontSize:scale.title,fontWeight:'700',color:i===0?c.textPrimary:i===2?c.income:c.expense}}>
+    <Text style={{fontSize:scale.title,fontWeight:'700',color:i===2?c.income:i===3&&data.overdueFriends?c.expense:c.textPrimary}}>
      {[data.totalFriends,data.pendingFriends,data.settledFriends,data.overdueFriends][i]}
     </Text>
-   </View>)}</View>}
+   </Card>)}</View>}
  </View>;
 }
 export function FriendCard({friend:f,open,choose,edit,archive,erase}:{friend:Friend;open?:()=>void;
  choose:(k:Kind)=>void;edit:()=>void;archive:()=>void;erase?:()=>void}){
  const c=useTheme();
- const tint=f.outstandingBalance?c.expense:c.income;
+ const tint=f.isOverdue?c.expense:f.outstandingBalance?c.textPrimary:c.income;
  return <Card style={{gap:8}}>
   <Pressable disabled={!open} onPress={open} accessibilityRole={open?'button':undefined} style={{gap:10}}>
    <View style={row}>
-    <View style={{backgroundColor:c.primaryPale,borderRadius:28,minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}}>
+    <View style={{backgroundColor:c.surface,borderWidth:1,borderColor:c.cardBorder,borderRadius:28,minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}}>
      <Text style={{fontWeight:'700',color:c.primary}}>{f.name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase()}</Text>
     </View>
     <View style={{flex:1,minWidth:100}}>

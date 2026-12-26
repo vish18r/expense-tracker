@@ -8,7 +8,11 @@ export function phone(){
   const sqlite = new DatabaseSync(':memory:');
   const db = {
     execAsync: (sql:string) => sqlite.exec(sql),
-    runAsync: (sql:string,...args:SQLInputValue[]) => sqlite.prepare(sql).run(...args),
+    runAsync: (sql:string,...args:SQLInputValue[]) => {
+      const result=sqlite.prepare(sql).run(...args);
+      // Match expo-sqlite's spelling of the generated primary key.
+      return {...result,lastInsertRowId:Number(result.lastInsertRowid)};
+    },
     getFirstAsync: (sql:string,...args:SQLInputValue[]) => sqlite.prepare(sql).get(...args),
     getAllAsync: (sql:string,...args:SQLInputValue[]) => sqlite.prepare(sql).all(...args),
     withExclusiveTransactionAsync: (work:(tx:unknown)=>Promise<void>)=>work(db),

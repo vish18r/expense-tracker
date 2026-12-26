@@ -4,7 +4,7 @@ import {router,useFocusEffect,useLocalSearchParams,Redirect} from 'expo-router';
 import {Ionicons} from '@expo/vector-icons';
 import {AppText as Text} from '../ui/AppText';
 import {ScreenHeader,HeaderTitle,withScreen} from '../ui/Screen';
-import {SectionTitle,EmptyState} from '../ui/kit';
+import {Card,SectionTitle,EmptyState} from '../ui/kit';
 import Skeleton from '../ui/Skeleton';
 import Chip from '../ui/Chip';
 import Button from '../components/Button';
@@ -44,11 +44,16 @@ function SavingsCard({revision}:{revision:number}){
  },[revision]));
  return <Pressable accessibilityRole="button" accessibilityLabel="View savings goals"
   onPress={()=>router.push('/savings-goals')}
-  style={{padding:16,borderRadius:16,gap:6,backgroundColor:c.surface}}>
-  <SectionTitle>Savings goals</SectionTitle>
+  style={({pressed})=>({opacity:pressed?0.7:1})}>
+  <Card style={{gap:6}}>
+  <View style={row}>
+   <SectionTitle style={{flex:1,marginTop:0,marginBottom:0}}>Savings goals</SectionTitle>
+   <Ionicons name="chevron-forward" size={20} color={c.primary}/>
+  </View>
   {goals===undefined?<Skeleton height={24}/>:goals===null?
    <Text style={{color:c.primary}}>Savings unavailable. Tap to view goals.</Text>:
-   <Text style={{color:c.primary,fontWeight:'700'}}>{formatMoney(goals.totalSaved)} saved of {formatMoney(goals.totalTarget)}</Text>}
+   <Text style={{color:c.textPrimary,fontWeight:'700'}}>{formatMoney(goals.totalSaved)} saved of {formatMoney(goals.totalTarget)}</Text>}
+  </Card>
  </Pressable>;
 }
 function Book(){
@@ -135,21 +140,23 @@ function Book(){
  }
  function icon(name:keyof typeof Ionicons.glyphMap,title:string,press:()=>void){
   return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={press}
-    style={{minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center'}}><Ionicons name={name} size={23} color={c.primary}/></Pressable>;
+    style={{borderRadius:22,backgroundColor:c.card,borderWidth:1,borderColor:c.cardBorder,minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center'}}><Ionicons name={name} size={23} color={c.primary}/></Pressable>;
  }
  const back=()=>router.canGoBack()?router.back():router.replace(path);
  const monthly=React.useMemo(()=>new Map(months.map(m=>[m.month,m])),[months]);
  const filtered=!!q||Object.entries(filters).some(([k,v])=>v&&k!=='sort');
+ const historyPage=()=>router.push({pathname:path,params:{history:'all'}});
  const header=<View style={{gap:12}}>
-  {!tx&&<SavingsCard revision={revision}/>}
   {!tx&&summary&&<>
-   <LoanSummary data={summary}/>
+   <LoanSummary data={summary} history={historyPage}/>
    {summary.outstandingBalance===0&&<Text style={{color:c.income}}>{summary.totalFriends?'All friends settled':'No outstanding balances'}</Text>}
    <Quick choose={kind=>edit({kind})}/>
   </>}
+  {!tx&&!summary&&<Action title="All transactions ?" press={historyPage}/>}
+  {!tx&&<SavingsCard revision={revision}/>}
   {friend&&card(friend,true)}
   <View style={[row,{justifyContent:'space-between'}]}>
-   <SectionTitle>{tx?'Transaction history':'My Friends'}</SectionTitle>
+   <SectionTitle style={{marginTop:0,marginBottom:0,flexShrink:1}}>{tx?'Transaction history':'My Friends'}</SectionTitle>
    {!tx?<Action title="+ Add Friend" press={()=>edit({})}/>:<Action title="Export CSV" press={()=>void exportPersonal(params).catch(e=>showPersonalNotice('Export failed',failure(e)))}/>}
   </View>
   {showSearch&&<Field key={String(focusSearch)} autoFocus={focusSearch} onBlur={()=>focus(false)} title="Friend name or mobile number" value={search} onChangeText={find}/>}
@@ -182,7 +189,7 @@ function Book(){
    {tx?icon('arrow-back','Back',back):<HamburgerButton/>}
    <HeaderTitle>{friendId?'Friend Details':tx?'All Transactions':'Personal Transactions'}</HeaderTitle>
    {!friendId&&icon('search-outline','Search',()=>{list.current?.scrollToOffset({offset:0});show(true);focus(true)})}
-   {!tx&&icon('time-outline','All transactions',()=>router.push({pathname:path,params:{history:'all'}}))}
+   {!!friendId&&<View style={{width:44}}/>}
   </ScreenHeader>
   <FlatList ref={list} data={rows} keyExtractor={item=>item.id} ListHeaderComponent={header}
    contentContainerStyle={{padding:20,gap:16,paddingBottom:40}} keyboardShouldPersistTaps="handled"

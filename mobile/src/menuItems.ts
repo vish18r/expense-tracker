@@ -14,17 +14,17 @@ export type MenuItem = {
 export const MENU_ITEMS: MenuItem[] = [
   { key: 'home', label: 'Home', icon: 'home-outline', href: '/home' },
   { key: 'dashboard', label: 'Dashboard', icon: 'stats-chart-outline', href: '/dashboard' },
-  { key: 'personal-transactions', label: 'Personal Transactions', icon: 'wallet-outline', href: '/personal-transactions' },
+  { key: 'all-users', label:'All Users', icon:'people-circle-outline', href:'/admin-users' },
   { key: 'categories', label: 'Categories', icon: 'pricetags-outline', href: '/categories' },
   { key: 'import-sms', label: 'Messages', icon: 'chatbubble-ellipses-outline', href: '/import-sms' },
+  { key: 'users', label:'User management',icon:'people-outline',href:'/users' },
   { key: 'profile', label: 'Profile', icon: 'person-outline', href: '/profile' },
   { key: 'settings', label: 'Settings', icon: 'settings-outline', href: '/settings' },
-  { key: 'all-users', label:'All Users', icon:'people-circle-outline', href:'/admin-users' },
-  { key: 'users', label:'User management',icon:'people-outline',href:'/users' },
   { key: 'khata', label:'Khata book',icon:'book-outline',href:'/khata' },
   { key:'baki-tracker', label:'Baki tracker',icon:'pie-chart-outline',href:'/baki-tracker' },
   { key: 'daily-collection', label: 'Daily collection', icon: 'storefront-outline', href: '/daily-collection', separatorAbove: true },
   { key: 'daily-income', label: 'Daily income', icon: 'wallet-outline', href: '/daily-income' },
+  { key: 'personal-transactions', label: 'Personal Transactions', icon: 'swap-horizontal-outline', href: '/personal-transactions' },
 ];
 
 export const drawerActions:MenuItem[] = [

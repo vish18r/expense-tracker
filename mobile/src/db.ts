@@ -137,7 +137,7 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
  * `if (version < N)` block in migrate() below whenever the schema changes -- never drop or
  * recreate existing tables, only ALTER TABLE / CREATE TABLE IF NOT EXISTS.
  */
-const SCHEMA_VERSION = 16;
+const SCHEMA_VERSION = 19;
 
 /**
  * Applies any migration steps the database hasn't seen yet, tracked via PRAGMA user_version.
@@ -423,8 +423,10 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
     await db.execAsync('PRAGMA user_version = 18');
   }
   if (version < 19) {
-    await db.execAsync(`ALTER TABLE daily_income ADD COLUMN expense INTEGER NOT NULL DEFAULT 0;
-      PRAGMA user_version = 19;`);
+    await db.withTransactionAsync(async () => {
+      await db.execAsync('ALTER TABLE daily_income ADD COLUMN expense INTEGER NOT NULL DEFAULT 0');
+      await db.execAsync('PRAGMA user_version = 19');
+    });
   }
 }
 

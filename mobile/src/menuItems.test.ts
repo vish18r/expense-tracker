@@ -4,10 +4,12 @@ import { badgeText, canOpenRoute, isActiveItem, normalizePath, visibleMenuItems 
 
 const labels=(role:unknown)=>visibleMenuItems(role).map(i=>i.label);
 
-test('Daily income is last, after Daily collection',()=>{
-  const order=['Home','Dashboard','Personal Transactions','Categories','Messages','Profile','Settings','Daily collection','Daily income'];
-  for(const role of ['USER',undefined])assert.deepEqual(labels(role),order);
-  for(const role of ['ADMIN','SUPER_ADMIN'])assert.deepEqual(labels(role),[...order.slice(0,7),...(role==='SUPER_ADMIN'?['All Users']:[]),'User management','Khata book','Baki tracker',...order.slice(7)]);
+test('drawer keeps the requested order for each role',()=>{
+  const order=['Home','Dashboard','All Users','Categories','Messages','User management','Profile','Settings','Khata book','Baki tracker','Daily collection','Daily income','Personal Transactions'];
+  assert.deepEqual(labels('SUPER_ADMIN'),order);
+  assert.deepEqual(labels('ADMIN'),order.filter(label=>label!=='All Users'));
+  for(const role of ['USER',undefined])assert.deepEqual(labels(role),
+    ['Home','Dashboard','Categories','Messages','Profile','Settings','Daily collection','Daily income','Personal Transactions']);
   assert.deepEqual(labels('GENERAL_USER'),[]);
   for(const path of ['/dashboard','/profile','/shop-dashboard','/shop-profile','/users','/admin','/home','/daily-income','/search'])assert.equal(canOpenRoute('GENERAL_USER',path),false);
   assert.deepEqual(labels('STAFF'),['Home','Profile','Daily collection','Daily income']);
@@ -53,9 +55,9 @@ test('a missing role cannot open either admin view',()=>{
 test('staff drawer remains restricted regardless of case',()=>{
   assert.deepEqual(labels('staff'),labels('STAFF'));
 });
-test('income icon differs from the collection storefront',()=>{
+test('collection, income and personal transactions have distinct icons',()=>{
   const items=visibleMenuItems('USER');
-  assert.notEqual(items.at(-1)?.icon,items.at(-2)?.icon);
+  assert.equal(new Set(items.slice(-3).map(item=>item.icon)).size,3);
 });
 
 test('All Users directory and direct navigation require a super admin',()=>{

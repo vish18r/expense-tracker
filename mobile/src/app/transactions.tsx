@@ -73,7 +73,7 @@ function TransactionsScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ category?: string; type?: string; from?: string; to?: string; label?: string; exclude?: string }>();
+  const params = useLocalSearchParams<{ payment?:string; query?:string; category?: string; type?: string; from?: string; to?: string; label?: string; exclude?: string }>();
   const category = typeof params.category === 'string' && params.category ? params.category : undefined;
   // Opened from a dashboard bar: show that category (or the 'Other' bucket) for the same date range as the bar.
   const rangeFrom = typeof params.from === 'string' && params.from ? params.from : null;
@@ -99,9 +99,11 @@ function TransactionsScreen() {
         monthSummary(month),
       ]);
       if(id!==generation.current)return;
-      setAll(rows);
+      const matched=rows.filter(row=>(!params.payment||row.payment===params.payment)&&
+        (!params.query||(row.category+' '+row.note).toLowerCase().includes(params.query.toLowerCase())));
+      setAll(matched);
       // Scoped (a category or type was tapped): the boxes count only the rows this screen is filtered to.
-      const scopedRows = applyFilter(rows, 'all', category, typeParam, excluded);
+      const scopedRows = applyFilter(matched, 'all', category, typeParam, excluded);
       const flow = scoped
         ? { income: scopedRows.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0), expense: scopedRows.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0) }
         : sum;
@@ -112,7 +114,7 @@ function TransactionsScreen() {
     await showLocal();
     await pendingSync;
     if(id===generation.current)await showLocal();
-  }, [month, scoped, rangeFrom, rangeTo]);
+  }, [month, scoped, rangeFrom, rangeTo, params.payment, params.query, category, typeParam, excluded.join('|')]);
 
   useFocusEffect(
     useCallback(() => {

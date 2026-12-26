@@ -5,6 +5,8 @@ import Overlay from '../ui/Overlay';
 import Chip from '../ui/Chip';
 import { useEffect, ReactNode, useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import {takeDirectory,type DirectoryDraft} from '../assistantDirectory';
+import {getToken} from '../api/client';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import AdminScreen, { ErrorNote } from '../components/admin/AdminScreen';
@@ -133,7 +135,18 @@ function Directory(){
   const [result,setResult]=useState<Page<AdminUser>>();
   const [loading,setLoading]=useState(true),[error,fail]=useState('');
   const [dialog,setDialog]=useState<Dialog>(null);
-  const close=()=>setDialog(null);
+  const [staffDraft,prefill]=useState<DirectoryDraft>();
+  useFocusEffect(useCallback(()=>{
+    let active=true;
+    void getToken().then(token=>{
+      if(!active)return;
+      const next=takeDirectory(token);
+      if(next?.add){prefill(next);setDialog({kind:'add'});}
+      else if(next)search(next.name);
+    }).catch(()=>{});
+    return ()=>{active=false;};
+  },[]));
+  const close=()=>{prefill(undefined);setDialog(null);};
   const reload=()=>{close();refresh(v=>v+1)};
   const filtered=!!q||Object.values(filters).some(Boolean);
   useEffect(()=>{
@@ -226,17 +239,17 @@ function Directory(){
       </>}
     </FormModal>}
     {dialog?.kind==='edit'&&<EditDialog user={dialog.user} onClose={close} onDone={reload}/>}
-    {dialog?.kind==='add'&&<AddStaffDialog onClose={close} onDone={reload}/>}
+    {dialog?.kind==='add'&&<AddStaffDialog draft={staffDraft} onClose={close} onDone={reload}/>}
     {dialog?.kind==='reset'&&<ResetDialog user={dialog.user} onClose={reload}/>}
     {dialog?.kind==='delete'&&<DeleteDialog user={dialog.user} onClose={close} onDone={reload}/>}
   </>;
 }
 
-function AddStaffDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+function AddStaffDialog({ draft,onClose, onDone }: { draft?:DirectoryDraft; onClose: () => void; onDone: () => void }) {
   const styles = useStyles(makeStyles);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
+  const [name, setName] = useState(draft?.name??'');
+  const [phone, setPhone] = useState(draft?.phone??'');
+  const [email, setEmail] = useState(draft?.email??'');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
