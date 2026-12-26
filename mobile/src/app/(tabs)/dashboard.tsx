@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isLoggedIn } from '../../api/client';
 import { insightReader, categoryComparison, dailyBreakdown, fetchInsights, localInsights, type DayBreakdown, type InsightsData, type InsightType } from '../../api/insights';
 import GroupedBarChart, { type GroupedRow } from '../../components/insights/GroupedBarChart';
+import NetInfo from '@react-native-community/netinfo';
 import { syncNow } from '../../sync';
 import { getSyncSnapshot } from '../../syncStatus';
 import { pullToRefresh } from '../../pullRefresh';
@@ -89,6 +90,7 @@ function InsightsScreenInner() {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [failed,setFailed] = useState(false);
+  const [online,setOnline] = useState(true);
   const requestId = useRef(0);
 
   const load = useCallback(async (t: InsightType, r: InsightRange, sync = true) => {
@@ -103,6 +105,9 @@ function InsightsScreenInner() {
     const cmp = await categoryComparison(t, r, read).catch(() => [] as GroupedRow[]);
     if (id === requestId.current) setCompare(cmp);
     if (id !== requestId.current) return;
+    // Offline means no network. A pending sync is not offline, so it no longer shows the banner.
+    const net = await NetInfo.fetch().catch(() => null);
+    if (id === requestId.current) setOnline(net?.isConnected !== false);
     const fresh = await fetchFresh(t, r, sync);
     if (id === requestId.current && !fresh && !local) setFailed(true);
     if (id === requestId.current && fresh) setData(fresh);
@@ -127,7 +132,7 @@ function InsightsScreenInner() {
   };
 
   const accent = colors.primary;
-  const isOffline = data?.source === 'local';
+  const isOffline = !online;
   const pending = getSyncSnapshot().pendingCount;
 
   return (

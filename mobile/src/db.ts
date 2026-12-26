@@ -137,7 +137,7 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
  * `if (version < N)` block in migrate() below whenever the schema changes -- never drop or
  * recreate existing tables, only ALTER TABLE / CREATE TABLE IF NOT EXISTS.
  */
-const SCHEMA_VERSION = 19;
+const SCHEMA_VERSION = 20;
 
 /**
  * Applies any migration steps the database hasn't seen yet, tracked via PRAGMA user_version.
@@ -426,6 +426,16 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
     await db.withTransactionAsync(async () => {
       await db.execAsync('ALTER TABLE daily_income ADD COLUMN expense INTEGER NOT NULL DEFAULT 0');
       await db.execAsync('PRAGMA user_version = 19');
+    });
+  }
+
+  if (version < 20) {
+    // Version 20: forget the incremental-sync checkpoint once, so the next sync re-reads every
+    // transaction. Rows saved as 'Other' before their category was known now get the server's
+    // category (see upsertTransactionFromServer). Local rows are never deleted.
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`DELETE FROM sync_meta WHERE key = 'last_synced_at'`);
+      await db.execAsync('PRAGMA user_version = 20');
     });
   }
 }
@@ -1036,7 +1046,18 @@ export async function upsertTransactionFromServer(t: {
     t.uuid,
   );
   if (existing) {
-    if (t.updatedAt <= existing.updated_at) return;
+    if (t.updatedAt <= existing.updated_at) {
+      // Same version as on-device, but the local copy can be stuck on 'Other' from an earlier pull
+      // that did not know the category yet. Repair it, but never overwrite an unsynced local edit.
+      if (t.category && t.category !== 'Other') {
+        await db.runAsync(
+          `UPDATE transactions SET category = ? WHERE id = ? AND category = 'Other' AND dirty = 0`,
+          t.category,
+          existing.id,
+        );
+      }
+      return;
+    }
     await db.runAsync(
       `UPDATE transactions
        SET type = ?, amount = ?, category = COALESCE(?, category), note = ?, payment = ?, date = ?, deleted = ?, updated_at = ?, dirty = 0, receiptUri = ?
