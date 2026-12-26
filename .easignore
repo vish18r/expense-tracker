@@ -1,0 +1,37 @@
+# EAS archive ignore (repo root). Replaces .gitignore for uploads.
+_update/
+expense-tracker-v1.1.zip
+expo_qr.png
+Claude outputs/
+backend/target/
+backend/data/
+backend/*.log
+backend/.env
+backend/src/main/resources/application-local.properties
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/builds/
+mobile/web-build/
+mobile/npm-debug.*
+mobile/*.jks
+mobile/*.p8
+mobile/*.p12
+mobile/*.key
+mobile/*.mobileprovision
+mobile/*.orig.*
+*.log
+.DS_Store
+.idea/
+.env
+.env.*
+!.env.example
+
+# Local Android build output (embeds this PC's Windows paths, breaks the cloud build)
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/.gradle/
+mobile/android/.cxx/
+mobile/android/app/.cxx/
+mobile/android/local.properties
+mobile/android/app/debug.keystore
