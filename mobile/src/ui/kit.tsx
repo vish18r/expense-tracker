@@ -62,7 +62,7 @@ const makeKitStyles = (c: Palette) => StyleSheet.create({
   rowIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   rowTitle: { fontWeight: fonts.medium, fontSize: typeScale.body, color: c.textPrimary },
   rowSubtitle: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: c.textSecondary, marginTop: 2 },
-  sheet: { flexGrow:0, backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingBottom: 32, paddingTop: 8, gap: 12 },
+  sheet: { flexGrow:0, ...(c.blackTheme && {borderWidth:1,borderColor:c.cardBorder}), backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingBottom: 32, paddingTop: 8, gap: 12 },
   handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: 4 },
   sheetTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: c.textPrimary },
   emptyBody: { fontWeight: fonts.regular, fontSize: typeScale.body, color: c.textSecondary, textAlign: 'center', marginTop: 6 },

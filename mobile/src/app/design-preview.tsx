@@ -6,6 +6,7 @@ import { withScreen } from '../ui/Screen';
 // It reads colours from explicit palette objects, so it looks the same whichever palette is active.
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import {useTheme} from '../themeMode';
 import { designPalettes, fonts, type Palette } from '../theme';
 
 type Panel = { title: string; palette: Palette };
@@ -24,9 +25,11 @@ function DesignPreview() {
 }
 
 export function PaletteSamples() {
+  const active = useTheme();
+  const panels = active.blackTheme ? [{title:'Selected theme',palette:active}] : PANELS;
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 24, backgroundColor: designPalettes.emerald.dark.surface }}>
-      {PANELS.map((p) => (
+    <ScrollView contentContainerStyle={{ padding: 20, gap: 24, backgroundColor: active.blackTheme ? active.background : designPalettes.emerald.dark.surface }}>
+      {panels.map((p) => (
         <Sample key={p.title} title={p.title} palette={p.palette} />
       ))}
     </ScrollView>

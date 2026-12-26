@@ -37,9 +37,13 @@ public class DailyIncomeController {
     public void remove(Authentication auth,@PathVariable UUID clientId,@RequestBody(required=false) AdminDailyController.Reason reason){
         income.remove(current.resolve(auth),clientId,reason==null?"Manual deletion":reason.reason());
     }
-    @PostMapping("/push")
+    @PostMapping({"/push","/ledger/push"})
     public Object push(Authentication auth,@Valid @RequestBody Batch<Item> batch){
         return income.save(current.resolve(auth),batch.items());
+    }
+    @GetMapping("/ledger/pull")
+    public Object ledger(Authentication auth,@RequestParam(required=false) UUID cursor){
+        return income.pull(current.resolve(auth),cursor,true);
     }
     @GetMapping("/pull")
     public Object pull(Authentication auth,@RequestParam(required=false) UUID cursor){

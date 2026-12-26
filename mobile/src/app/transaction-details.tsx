@@ -1,3 +1,4 @@
+import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
@@ -212,7 +213,7 @@ function TransactionDetailsScreen() {
             onPress={() => router.push({ pathname: '/add', params: { id: String(transaction.id) } })}
             style={styles.editBtn}
           >
-            <Ionicons name="pencil" size={18} color={colors.onPrimary} />
+            <Ionicons name="pencil" size={18} color={colors.blackTheme ? colors.primary : colors.onPrimary} />
             <Text style={styles.editText}>Edit transaction</Text>
           </PressableScale>
         </View>
@@ -255,8 +256,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   tipText: { flex: 1, fontWeight: fonts.regular, color: colors.textPrimary, fontSize: typeScale.body, lineHeight: 22 },
   actionsRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   deleteBtn: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.expensePale, alignItems: 'center', justifyContent: 'center' },
-  editBtn: { flex: 1, minHeight: 52, flexDirection: 'row', gap: 8, backgroundColor: colors.primary, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  editText: { fontWeight: fonts.semiBold, color: colors.onPrimary, fontSize: typeScale.body },
+  editBtn: { flex: 1, minHeight: 52, flexDirection: 'row', gap: 8, ...actionSurface(colors), borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  editText: { fontWeight: fonts.semiBold, color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontSize: typeScale.body },
 });
 
 export default withScreen(TransactionDetailsScreen, { bottom:true });

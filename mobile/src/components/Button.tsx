@@ -1,3 +1,4 @@
+import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
 import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
@@ -26,7 +27,7 @@ export default function Button({ label, onPress, disabled, loading, variant = 's
   const styles = useStyles(makeStyles);
   const semiBoldFont = '600' as const;
   const off = disabled || loading;
-  const textColor = variant === 'solid' ? colors.onPrimary : colors.primaryButton;
+  const textColor = variant === 'solid' ? (colors.blackTheme ? colors.textPrimary : colors.onPrimary) : colors.primaryButton;
   // Press feedback: the label scales to 0.97 over 150 ms and back. Colour change stays as before.
   const animate = useAnimationsOn();
   const press = useSharedValue(1);
@@ -60,7 +61,7 @@ export default function Button({ label, onPress, disabled, loading, variant = 's
         {loading ? (
           <ActivityIndicator color={textColor} />
         ) : (
-          <Text numberOfLines={1} style={[styles.text, { fontWeight: semiBoldFont, color: off && variant !== 'solid' ? colors.disabled : textColor }]}>{label}</Text>
+          <Text numberOfLines={1} style={[styles.text, { fontWeight: semiBoldFont, color: off && variant !== 'solid' ? colors.disabledText : textColor }]}>{label}</Text>
         )}
       </Animated.View>
     </Pressable>
@@ -69,9 +70,9 @@ export default function Button({ label, onPress, disabled, loading, variant = 's
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   base: { minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', width: '100%' },
-  solid: { backgroundColor: colors.primaryButton },
+  solid: actionSurface(colors),
   solidOff: { backgroundColor: colors.disabled },
-  solidPressed: { backgroundColor: colors.primaryDark },
+  solidPressed: { backgroundColor: colors.blackTheme ? colors.surface : colors.primaryDark },
   outline: { backgroundColor: colors.background, borderWidth: 1.5, borderColor: colors.primaryButton },
   ghost: { backgroundColor: 'transparent' },
   pressedFaint: { opacity: 0.7 },

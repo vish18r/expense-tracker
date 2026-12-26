@@ -1,7 +1,8 @@
 import {scale as typeScale} from '../typography';
+import AppSwitch from '../ui/AppSwitch';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import {useEffect,useState} from 'react';
-import { Alert, Pressable, ScrollView, View, Switch } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import {router} from 'expo-router';
 import {File,Paths} from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -64,7 +65,7 @@ export function Report({income=false}:{income?:boolean}){
   const text={color:c.textPrimary,fontWeight:fonts.regular};
   const sub={color:c.textSecondary,fontSize: typeScale.caption,fontWeight:fonts.regular};
   const card={borderRadius:20,backgroundColor:c.card,borderWidth:1,borderColor:c.cardBorder,padding:16,gap:12};
-  const hero={...card,backgroundColor:c.ink,borderColor:c.ink,padding:24,gap:8};
+  const hero={...card,backgroundColor:c.ink,borderColor:c.blackTheme ? c.cardBorder : c.ink,padding:24,gap:8};
   const line={flexDirection:'row' as const,alignItems:'center' as const,justifyContent:'space-between' as const,gap:8};
   const chips={flexDirection:'row' as const,flexWrap:'wrap' as const,gap:6};
   const fail=()=>Alert.alert('Could not complete the action','Check your connection and refresh the report.');
@@ -176,7 +177,7 @@ export function Report({income=false}:{income?:boolean}){
       </View>
       <View style={card}><Text style={title}>Shop settings</Text>
         <View style={line}><Text style={{...text,flex:1}}>Let staff see today's shop total</Text>
-          <Switch disabled={busy} value={summary.shareTotal} onValueChange={v=>void action('/share-total',v)}/></View>
+          <AppSwitch disabled={busy} value={summary.shareTotal} onValueChange={v=>void action('/share-total',v)}/></View>
       </View>
       </>}
       <Text style={title}>Entries · including voids</Text>

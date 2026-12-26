@@ -7,9 +7,9 @@ export type IncomeSource={clientId:string;name:string;icon:string;color:string;s
 export type IncomeEntry={
   clientId:string;sourceId:string;amountPaise:number;customerName:string;note:string;
   occurredAt:number;createdAt:number;updatedAt:number;addedBy:string;authorName:string;
-  deletedAt:number|null;voidReason:string|null;
+  expense?:boolean;deletedAt:number|null;voidReason:string|null;
 };
-export type Input=Pick<IncomeEntry,'clientId'|'sourceId'|'amountPaise'|'customerName'|'note'|'occurredAt'>;
+export type Input=Pick<IncomeEntry,'clientId'|'sourceId'|'amountPaise'|'customerName'|'note'|'occurredAt'|'expense'>;
 type Kind='entries'|'sources';
 type DB=Awaited<ReturnType<typeof incomeDatabase>>;
 type Change=IncomeSource|IncomeEntry;
@@ -23,13 +23,13 @@ function wire(row:Change){
 async function merge(db:DB,viewer:string,row:Change){
   if(isEntry(row)){
     return db.runAsync(`INSERT INTO daily_income(viewer,client_id,source_id,amount_paise,note,customer_name,
-      occurred_at,added_by,author_name,created_at,updated_at,deleted_at,void_reason) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
-      ON CONFLICT(viewer,client_id) DO UPDATE SET source_id=excluded.source_id,amount_paise=excluded.amount_paise,
+      occurred_at,added_by,author_name,created_at,updated_at,deleted_at,void_reason,expense) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(viewer,client_id) DO UPDATE SET expense=excluded.expense,source_id=excluded.source_id,amount_paise=excluded.amount_paise,
       note=excluded.note,customer_name=excluded.customer_name,occurred_at=excluded.occurred_at,added_by=excluded.added_by,
       author_name=excluded.author_name,updated_at=excluded.updated_at,deleted_at=excluded.deleted_at,void_reason=excluded.void_reason
       WHERE excluded.updated_at>=daily_income.updated_at`,
       viewer,row.clientId,row.sourceId,row.amountPaise,row.note??'',row.customerName??'',row.occurredAt,row.addedBy,
-      row.authorName??'',row.createdAt,row.updatedAt,row.deletedAt,row.voidReason);
+      row.authorName??'',row.createdAt,row.updatedAt,row.deletedAt,row.voidReason,row.expense?1:0);
   }
   return db.runAsync(`INSERT INTO income_sources(viewer,client_id,name,icon,color,sort,updated_at,deleted_at)
     VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(viewer,client_id) DO UPDATE SET name=excluded.name,icon=excluded.icon,
@@ -68,7 +68,7 @@ export async function writeIncome(input:Input,role:Role|undefined,author:string,
   const today=istDateKey(Date.now());
   if(role==='STAFF'&&(istDateKey(input.occurredAt)!==today||(previous&&istDateKey(previous.occurredAt)!==today)))
     throw new Error('Staff can only change today’s entries');
-  await persist(viewer,[{...input,createdAt:previous?.createdAt??now,updatedAt:now,
+  await persist(viewer,[{...input,expense:previous?.expense??input.expense??false,createdAt:previous?.createdAt??now,updatedAt:now,
     addedBy:previous?.addedBy??viewer,authorName:previous?.authorName??author,
     deletedAt:remove?now:null,voidReason:remove?'Manual deletion':null}]);
 }
@@ -85,7 +85,7 @@ export async function incomeSources(){
     FROM income_sources WHERE viewer=? ORDER BY sort,name`,await collectionViewer());
 }
 
-export async function incomeRows(role:Role|undefined,start=0,end=Number.MAX_SAFE_INTEGER){
+export async function incomeRows(role:Role|undefined,start=0,end=Number.MAX_SAFE_INTEGER,includeExpenses=false){
   if(!role)return [];
   const db=await incomeDatabase();
   const viewer=await collectionViewer();
@@ -93,11 +93,12 @@ export async function incomeRows(role:Role|undefined,start=0,end=Number.MAX_SAFE
     const today=dayRange(istDateKey(Date.now()));
     start=Math.max(start,today.start);end=Math.min(end,today.end);
   }
-  return db.getAllAsync<IncomeEntry>(`SELECT client_id clientId,source_id sourceId,amount_paise amountPaise,
+  const rows=await db.getAllAsync<Omit<IncomeEntry,"expense"> & {expense:number}>(`SELECT expense,client_id clientId,source_id sourceId,amount_paise amountPaise,
     customer_name customerName,note,occurred_at occurredAt,added_by addedBy,author_name authorName,
     created_at createdAt,updated_at updatedAt,deleted_at deletedAt,void_reason voidReason
-    FROM daily_income WHERE viewer=? AND deleted_at IS NULL AND occurred_at>=? AND occurred_at<?
+    FROM daily_income WHERE viewer=? ${includeExpenses?"":"AND expense=0"} AND deleted_at IS NULL AND occurred_at>=? AND occurred_at<?
     ${role==='SUPER_ADMIN'?'':'AND added_by=viewer'} ORDER BY occurred_at DESC,created_at DESC`,viewer,start,end);
+  return rows.map(row=>({...row,expense:!!row.expense}));
 }
 
 export async function pendingIncome(viewer:string,kind:Kind){

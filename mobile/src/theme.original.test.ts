@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COLOR_THEMES, darkPalette, isColorThemeId, lightPalette, paletteFor } from './theme';
+import { COLOR_THEMES, MAIN_THEME_COUNT, darkPalette, isColorThemeId, lightPalette, paletteFor } from './theme';
 import { DURATION, MOTION } from './motion';
 
 // Reference tokens for the default emerald theme (restored original colours).
@@ -37,11 +37,11 @@ test('registry has exactly 30 themes, Original first, with unique ids', () => {
   assert.equal(new Set(COLOR_THEMES.map((t) => t.id)).size, 30);
 });
 
-test('each non-original theme has six valid hex colours', () => {
-  for (const t of COLOR_THEMES.slice(1)) {
-    assert.ok(t.colors && t.colors.length === 6, `${t.id} has 6 colours`);
-    for (const c of t.colors!) assert.match(c, /^#[0-9A-Fa-f]{6}$/, `${t.id} ${c}`);
-  }
+test('main picker has Original plus 19 accents, extended IDs remain available', () => {
+  assert.equal(MAIN_THEME_COUNT, 20);
+  assert.equal(COLOR_THEMES.slice(0, MAIN_THEME_COUNT).length, 20);
+  assert.equal(COLOR_THEMES[0].accent, null);
+  for (const t of COLOR_THEMES.slice(1)) assert.match(t.accent!, /^#[0-9A-Fa-f]{6}$/);
 });
 
 test('isColorThemeId accepts registered ids and rejects others', () => {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {collectionColors} from './theme';
 import {phone} from './sqliteFixture';
-import {incomeStats,incomeQuestion,incomeHit,matchIncome} from './incomeStats';
+import {ledgerStats,incomeStats,incomeQuestion,incomeHit,matchIncome} from './incomeStats';
 import {istDateKey,dayRange} from './collectionStats';
 import {mergeHits} from './search';
 
@@ -130,4 +130,29 @@ test('global sections stay separate and AI requires explicit shop intent',async(
   assert.ok(incomeQuestion("today's shop income"));
   assert.ok(incomeQuestion('shop cash income this week')?.cash);
   p.sqlite.close();
+});
+
+test('daily ledger isolates expenses through offline save, restore, edit and deletion',async()=>{
+  const first=phone(),second=phone();
+  const time=Date.parse('2026-12-21T18:29:00Z');
+  await first.income.writeIncome({...sale(time),amountPaise:1000000},'USER','Sample');
+  await first.income.writeIncome({...sale(time),expense:true,amountPaise:2000000},'USER','Sample');
+  await first.income.writeIncome({...sale(time+120000),amountPaise:25},'USER','Sample');
+  const range=dayRange('2026-12-21');
+  const daily=await first.income.incomeRows('USER',range.start,range.end,true);
+  assert.equal(ledgerStats(daily).net,-1000000);
+  assert.equal(incomeStats(daily).total,1000000);
+  assert.equal((await first.income.incomeRows('USER',range.start,range.end)).length,1);
+  const pending=await first.income.pendingIncome(first.owner,'entries');
+  const restored=pending.map(r=>({...JSON.parse(r.payload),addedBy:second.owner}));
+  await second.income.mergeIncomePage(second.owner,restored);
+  const read=()=>second.income.incomeRows('USER',0,undefined,true);
+  const all=await read();
+  assert.equal(ledgerStats(all).net,-999975);
+  const expense=all.find(r=>r.expense)!;
+  await second.income.writeIncome({...expense,amountPaise:1000000},'USER','Sample',expense);
+  assert.equal(ledgerStats(await read()).net,25);
+  await second.income.writeIncome(expense,'USER','Sample',expense,true);
+  assert.equal(ledgerStats(await read()).net,1000025);
+  first.sqlite.close();second.sqlite.close();
 });

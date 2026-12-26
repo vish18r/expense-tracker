@@ -1,9 +1,10 @@
 import {scale as typeScale} from '../typography';
+import AppSwitch from '../ui/AppSwitch';
 import { AppText as Text } from '../ui/AppText';
 import { withScreen, ScreenHeader } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
-import { Alert, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
+import { Alert, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -132,7 +133,7 @@ function CaptureHealthScreen() {
         <View style={styles.card}>
           <View style={styles.switchRow}>
             <Text style={styles.cardTitle}>Show apps that send notifications</Text>
-            <Switch
+            <AppSwitch
               value={seenOn}
               onValueChange={toggleSeen}
               accessibilityLabel="Show apps that send notifications"

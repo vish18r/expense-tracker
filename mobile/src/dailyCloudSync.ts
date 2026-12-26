@@ -285,7 +285,7 @@ export function syncIncome():Promise<boolean>{
       while(incomeRequested){
         incomeRequested=false;
         for(const kind of ['sources','entries'] as const){
-          const prefix=kind==='sources'?path+'/sources':path;
+          const prefix=kind==='sources'?path+'/sources':path+'/ledger';
           for(;;){
             const rows=await pendingIncome(viewer,kind);
             if(!rows.length)break;

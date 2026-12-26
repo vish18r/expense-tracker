@@ -1,3 +1,4 @@
+import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { useState } from 'react';
@@ -99,7 +100,7 @@ export default function QuickEntryBar() {
         disabled={!text.trim() || submitting}
         style={[styles.addButton, (!text.trim() || submitting) && styles.addButtonDisabled]}
       >
-        {submitting ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <Text style={styles.addButtonText}>Add</Text>}
+        {submitting ? <ActivityIndicator size="small" color={colors.blackTheme ? colors.primary : colors.onPrimary} /> : <Text style={styles.addButtonText}>Add</Text>}
       </Pressable>
     </View>
   );
@@ -121,12 +122,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   input: { flex: 1, paddingVertical: 10, fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary },
   iconButton: { padding: 8 },
   addButton: {
-    backgroundColor: colors.primary,
+    ...actionSurface(colors),
     borderRadius: 12,
     minHeight: 40,
     justifyContent: 'center',
     paddingHorizontal: 16,
   },
   addButtonDisabled: { backgroundColor: colors.disabled },
-  addButtonText: { color: colors.onPrimary, fontWeight: fonts.semiBold, fontSize: typeScale.body },
+  addButtonText: { color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontWeight: fonts.semiBold, fontSize: typeScale.body },
 });

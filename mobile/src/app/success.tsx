@@ -1,3 +1,4 @@
+import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
 import {useAnimationsOn} from '../ui/useMotionOn';
@@ -149,8 +150,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   track: { height: 8, borderRadius: 4, backgroundColor: colors.primaryPale, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
   actions: { gap: 8 },
-  primaryBtn: { minHeight: 52, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { fontWeight: fonts.semiBold, color: colors.onPrimary, fontSize: typeScale.body },
+  primaryBtn: { minHeight: 52, borderRadius: 16, ...actionSurface(colors), alignItems: 'center', justifyContent: 'center' },
+  primaryText: { fontWeight: fonts.semiBold, color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontSize: typeScale.body },
   linkBtn: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   linkText: { fontWeight: fonts.semiBold, color: colors.primary, fontSize: typeScale.body },
 });

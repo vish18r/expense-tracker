@@ -28,7 +28,7 @@ export function Quick({choose}:{choose:(kind:Kind)=>void}){
 export function LoanSummary({data,open}:{data:Summary;open?:()=>void}){
  const c=useTheme();
  return <View style={{gap:12}}>
-  <View style={{borderRadius:24,backgroundColor:c.ink,padding:20,gap:12}}>
+  <View style={{borderRadius:24,backgroundColor:c.ink,...(c.blackTheme && {borderWidth:1,borderColor:c.cardBorder}),padding:20,gap:12}}>
    <View style={row}>
     <Text style={{color:c.onInkMuted,flex:1}}>Outstanding Balance</Text>
     <Ionicons name="wallet-outline" size={22} color={c.onInk}/>

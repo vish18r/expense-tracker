@@ -143,6 +143,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     height: CIRCLE,
     borderRadius: CIRCLE / 2,
     backgroundColor: colors.primaryPale,
+    ...(colors.blackTheme && {borderWidth:1,borderColor:colors.selected}),
   },
   addBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
   fab: {

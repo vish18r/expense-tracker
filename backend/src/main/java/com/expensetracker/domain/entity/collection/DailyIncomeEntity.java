@@ -15,6 +15,7 @@ import lombok.Setter;
 public class DailyIncomeEntity extends IncomeBase {
     @Column(nullable=false,length=64) private String sourceId;
     @Column(nullable=false) private long amountPaise;
+    @Column(nullable=false,columnDefinition="boolean default false") private boolean expense;
     @Column(length=500) private String note;
     @Column(length=200) private String customerName;
     @Column(nullable=false) private Instant occurredAt;

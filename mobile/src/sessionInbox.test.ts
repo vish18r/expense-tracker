@@ -92,7 +92,7 @@ test('rendered mock layout snapshots with shared headers and list rows',()=>{
  '@expo/vector-icons':{Ionicons:()=>null},'./Overlay':{},'../components/Button':{},'./galleryCases':{cases},'./layout':{layoutMetrics,grid:{step:8,gutter:20}},
  'react-native-reanimated':{__esModule:true,default:{View:web.View},FadeIn:{},ReduceMotion:{},createAnimatedComponent:(c:any)=>c},
  './useMotionOn':{useAnimationsOn:()=>false},'../motion':{MOTION:{fast:180,base:250}},'./screenMotion':{useEntrance:()=>undefined,ScreenMotion:React.createContext(null)},'./sheetDrag':{SheetHandle:()=>null,useSheetDrag:()=>({gesture:undefined,style:{}})}};
- const appText=load('ui/AppText.tsx',{'react-native':web,'../typography':typography,
+ const appText=load('ui/AppText.tsx',{'../themeMode':deps['../themeMode'],'react-native':web,'../typography':typography,
    'react-native-reanimated':{createAnimatedComponent:(c:any)=>c},'../theme/FontContext':{useFontsLoaded:()=>true}});
  for(const prefix of ['../','../../']){
    deps[prefix+'typography']=typography;
@@ -102,7 +102,7 @@ test('rendered mock layout snapshots with shared headers and list rows',()=>{
  deps['./kit']=load('ui/kit.tsx',deps);
  const shared=new Proxy({...deps,'expo-router':{},'../../themeMode':deps['../themeMode'],'../../theme':theme,
   '../../ui/Screen':deps['./Screen'],'../../ui/kit':deps['./kit'],'../ui/Screen':deps['./Screen'],
-  '../brand':{AI_NAME:'Munshi',APP_NAME:'MoneyLife'},'../../brand':{AI_NAME:'Munshi',APP_NAME:'MoneyLife'},'../../ui/PressableScale':web.Pressable,'../ui/PressableScale':web.Pressable,
+  '../brand':{AI_NAME:'Ayra',APP_NAME:'MoneyLife'},'../../brand':{AI_NAME:'Ayra',APP_NAME:'MoneyLife'},'../../ui/PressableScale':web.Pressable,'../ui/PressableScale':web.Pressable,
   '../ui/Stagger':web.View,'react-native-gesture-handler/ReanimatedSwipeable':web.View,
   'expo-file-system/legacy':{documentDirectory:''}},
   {get:(obj:any,key:string)=>obj[key]??(key.startsWith('react')?req(key):{})});
@@ -114,7 +114,8 @@ test('rendered mock layout snapshots with shared headers and list rows',()=>{
    ([,style])=>['font-family','font-size','line-height'].map(k=>style.match(new RegExp(k+':([^;]+)'))?.[1]).join('/'));
  const {regular,bold}=typography.embeddedFaces('android');
  const {Fixture}=load('ui/Gallery.tsx',deps);
- for(palette of [theme.darkPalette,theme.lightPalette])for(const width of [360,412])for(const scale of [1,1.5,2]){
+ const palettes=[theme.darkPalette,theme.lightPalette,...theme.COLOR_THEMES.slice(1).map(t=>theme.paletteFor(t.id,false))];
+ for(palette of palettes)for(const width of [360,412])for(const scale of [1,1.5,2]){
   const wrap=(component:any)=>render(React.createElement(deps['./Screen'].PreviewSize.Provider,{value:{width,scale}},
     React.createElement(web.View,{style:{width}},component)));
   const profile=wrap(React.createElement(Row,{label:'Account',icon:'person',detail:'Sample shop'}));
@@ -125,12 +126,13 @@ test('rendered mock layout snapshots with shared headers and list rows',()=>{
   ]);
   for(const isRead of [true,false]){
    const html=wrap(React.createElement(Card,{index:0,n:{type:'AI_INSIGHT',ids:['a','b'],isRead,body:'Weekly summary',createdAt:''}}));
-   assert.ok(html.includes('Munshi · 2')&&html.includes('Weekly summary'));
+   assert.ok(html.includes('Ayra · 2')&&html.includes('Weekly summary'));
    assert.deepEqual(snapshot(html),[(isRead?regular:bold)+'/17px/23px',regular+'/14px/19px',regular+'/14px/19px']);
    assert.equal(html.includes('aria-label="Unread"'),!isRead);
   }
   for(const item of cases){
    const html=render(React.createElement(Fixture,{item,width,scale}));
+   if(palette.blackTheme) assert.match(html,/background-color:(?:rgba?\(0, ?0, ?0(?:, ?1(?:\.0+)?)?\)|#000000)/i);
    assert.ok(html.includes(typography.embeddedFaces('android').regular),item[0]);
    assert.ok(html.includes('width:'+width+'px'),item[0]);
    assert.ok(html.includes('font-size:'+20*scale+'px'),item[0]);

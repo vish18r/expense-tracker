@@ -1,3 +1,4 @@
+import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
@@ -132,7 +133,7 @@ function Card({n,index}:{n:AppNotification;index:number}) {
       <ReanimatedSwipeable onSwipeableOpen={()=>changeNotices('dismiss',[n])} overshootRight={false} renderRightActions={()=>(
         <PressableScale accessibilityRole="button" accessibilityLabel="Dismiss notification"
           style={{backgroundColor:colors.expense,padding:16,justifyContent:'center',borderRadius:16,marginBottom:8}}
-          onPress={()=>changeNotices('dismiss',[n])}><Text style={{color:colors.white}}>Dismiss</Text></PressableScale>
+          onPress={()=>changeNotices('dismiss',[n])}><Text style={{color:colors.onExpense}}>Dismiss</Text></PressableScale>
       )}>
       <PressableScale
         accessibilityRole="button"
@@ -177,8 +178,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
   cardBody: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 4, lineHeight: 18 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  showBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryButton, justifyContent: 'center' },
-  showText: { fontWeight: fonts.semiBold, color: colors.onPrimary, fontSize: typeScale.caption },
+  showBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, ...actionSurface(colors), justifyContent: 'center' },
+  showText: { fontWeight: fonts.semiBold, color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontSize: typeScale.caption },
   laterBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, justifyContent: 'center' },
   laterText: { fontWeight: fonts.medium, color: colors.textPrimary, fontSize: typeScale.caption },
 });

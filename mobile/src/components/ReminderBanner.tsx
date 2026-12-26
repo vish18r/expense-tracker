@@ -1,3 +1,4 @@
+import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
 import FadeSlideIn from './FadeSlideIn';
@@ -60,8 +61,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   title: { color: colors.textPrimary, fontSize: typeScale.body, fontWeight: fonts.semiBold, marginTop: 2 },
   body: { color: colors.textSecondary, fontSize: typeScale.caption, fontWeight: fonts.regular, lineHeight: 19, marginTop: 4 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingLeft: 52 },
-  primaryButton: { backgroundColor: colors.primaryButton, borderRadius: 16, minHeight: 40, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
-  primaryButtonText: { color: colors.onPrimary, fontWeight: fonts.semiBold, fontSize: typeScale.caption },
+  primaryButton: { ...actionSurface(colors), borderRadius: 16, minHeight: 40, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  primaryButtonText: { color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontWeight: fonts.semiBold, fontSize: typeScale.caption },
   laterBtn: { minHeight: 40, justifyContent: 'center' },
   laterText: { color: colors.textSecondary, fontSize: typeScale.caption, fontWeight: fonts.semiBold },
 });

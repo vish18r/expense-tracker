@@ -39,7 +39,7 @@ export default function Gallery(){
   <View style={{flexDirection:'row',flexWrap:'wrap',paddingHorizontal:20,gap:8}}>
    {[360,412].map(w=>button(String(w),()=>size(w),w===width))}
    {button('Text '+scale+'×',()=>font(scale===1?1.5:scale===1.5?2:1),scale>1)}
-   {button('Dark',()=>theme(!dark),dark)}
+   {!c.blackTheme && button('Dark',()=>theme(!dark),dark)}
    {button('Previous',()=>select((index+cases.length-1)%cases.length))}
    {button('Next',()=>select((index+1)%cases.length))}
   </View>

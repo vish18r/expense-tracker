@@ -73,5 +73,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 11, right: 12, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.expense, borderWidth: 1.5, borderColor: colors.primary },
   badge: { position: 'absolute', top: 4, right: 4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.expense, borderWidth: 1.5, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: colors.white, fontSize: typeScale.small, fontWeight: '800' },
+  badgeText: { color: colors.onExpense, fontSize: typeScale.small, fontWeight: '800' },
 });

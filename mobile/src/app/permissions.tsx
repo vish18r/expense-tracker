@@ -1,3 +1,4 @@
+import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
@@ -94,7 +95,7 @@ function PermissionsScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
-      <StatusBar style="dark" />
+      <StatusBar style={colors.blackTheme ? "light" : "dark"} />
       <Animated.ScrollView entering={motionOn ? FadeInUp.duration(MOTION.base) : undefined} contentContainerStyle={styles.content}>
         <CoinMark size={56} />
         <Text style={styles.title} accessibilityRole="header">Allow permissions</Text>
@@ -132,8 +133,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, alignSelf: 'stretch' },
   cardTitle: { color: colors.textPrimary, fontWeight: fonts.medium, fontSize: typeScale.body },
   cardWhy: { color: colors.textSecondary, fontSize: typeScale.caption, marginTop: 2, lineHeight: 18 },
-  allowBtn: { minHeight: 40, minWidth: 72, borderRadius: 999, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  allowText: { color: colors.onButton, fontWeight: fonts.semiBold, fontSize: typeScale.caption },
+  allowBtn: { minHeight: 40, minWidth: 72, borderRadius: 999, ...actionSurface(colors), alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  allowText: { color: colors.blackTheme ? colors.textPrimary : colors.onButton, fontWeight: fonts.semiBold, fontSize: typeScale.caption },
   iconBadge: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });
 

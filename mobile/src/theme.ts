@@ -107,6 +107,12 @@ function buildPalette(accent: Accent, n: Neutrals, dark: boolean) {
     primaryDark: accent.pressed,
     primaryPale: accent.tint,
     isDark: dark,
+    blackTheme: false,
+    onExpense: SHARED.white,
+    disabledText: n.disabled,
+    icon: accent.primary,
+    selected: accent.primary,
+    error: n.expense,
   };
   return {
     ...t,
@@ -132,6 +138,13 @@ function buildPalette(accent: Accent, n: Neutrals, dark: boolean) {
 }
 
 export type Palette = ReturnType<typeof makePalette>;
+
+/** Preserve original fills. Accent themes use a neutral surface with an outlined edge. */
+export function actionSurface(colors: Palette) {
+  return colors.blackTheme
+    ? {backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.primary}
+    : {backgroundColor: colors.primaryButton};
+}
 
 /** Active palettes (the variant set by PALETTE_VARIANT). Screens never import these directly; they use useTheme(). */
 export const lightPalette = makePalette(PALETTE_VARIANT, false);
@@ -171,39 +184,41 @@ export const navigationTheme = navigationThemeFor(lightPalette);
 export const collectionColors = ['#13865B', '#7743BD', '#3675D3', '#098994', '#BD641B', '#5265B8', '#BE4384', '#697688', '#008CC7'];
 
 /** Colour themes. 'original' is the app's existing palette; the others change colours only. */
-// Each row specifies dark canvas, dark card, hero, light accent, dark accent and light canvas.
+// Keep persisted IDs stable, including the extended theme set.
 export const COLOR_THEMES = [
-  { id: 'original', name: 'Original Theme (Default)', colors: null },
-  { id: 'deep-ocean', name: 'Deep Ocean', colors: ['#142938', '#213D50', '#124563', '#006589', '#66D4F5', '#ECF6FB'] },
-  { id: 'midnight-lavender', name: 'Midnight Lavender', colors: ['#24213B', '#363252', '#443776', '#6550AF', '#C6B1FF', '#F4F1FB'] },
-  { id: 'midnight-slate', name: 'Midnight Slate', colors: ['#1B283D', '#2B3B53', '#29466B', '#405F99', '#9CC4FF', '#EFF4FB'] },
-  { id: 'nordic-steel', name: 'Nordic Steel', colors: ['#1C2B33', '#2B404A', '#315464', '#356079', '#93D3E8', '#EDF5F7'] },
-  { id: 'smoky-lavender', name: 'Smoky Lavender', colors: ['#2B2537', '#3E354C', '#534065', '#70528B', '#D7B8F4', '#F6F2F8'] },
-  { id: 'warm-mocha', name: 'Warm Mocha', colors: ['#302421', '#453630', '#613A2C', '#86482D', '#F4B78E', '#FAF3EC'] },
-  { id: 'forest-olive', name: 'Forest & Olive', colors: ['#202C24', '#314133', '#385138', '#486529', '#B9DB85', '#F2F6EB'] },
-  { id: 'burgundy-rose', name: 'Burgundy Rose', colors: ['#32202D', '#47303F', '#722943', '#9D3055', '#FFA6BF', '#FCF0F4'] },
-  { id: 'royal-blue', name: 'Royal Blue', colors: ['#182847', '#273B60', '#193E8A', '#214EBF', '#92BCFF', '#EEF3FF'] },
-  { id: 'forest-mist', name: 'Forest Mist', colors: ['#182D2B', '#27413D', '#175849', '#146858', '#7FDEC0', '#ECF7F2'] },
-  { id: 'ocean-breeze', name: 'Ocean Breeze', colors: ['#162C38', '#244252', '#125268', '#006679', '#6ADBE6', '#EAF8FB'] },
-  { id: 'royal-purple', name: 'Royal Purple', colors: ['#261F40', '#392F57', '#492488', '#6834B8', '#C3A3FF', '#F4EFFF'] },
-  { id: 'midnight-pastel-purple', name: 'Midnight Black & Pastel Purple', colors: ['#22233A', '#343651', '#404077', '#594DB0', '#BFB9FF', '#F3F3FF'] },
-  { id: 'lavender-white', name: 'Lavender White', colors: ['#28253C', '#3B3654', '#504078', '#7351AB', '#D2B6FF', '#F8F5FF'] },
-  { id: 'titanium-silver', name: 'Titanium Silver', colors: ['#232B36', '#343F4E', '#354356', '#465973', '#BDCEE8', '#F1F4F8'] },
-  { id: 'champagne-gold', name: 'Champagne Gold', colors: ['#302820', '#45392D', '#64461E', '#805615', '#F3CA80', '#FBF6EA'] },
-  { id: 'arctic-white', name: 'Arctic White', colors: ['#1D2B3D', '#2C4056', '#274E73', '#34648D', '#A7D9FF', '#F3F8FC'] },
-  { id: 'carbon-lime', name: 'Carbon & Lime', colors: ['#232C28', '#344039', '#394F29', '#47641C', '#B8E776', '#F5F9EB'] },
-  { id: 'dusty-rose', name: 'Dusty Rose', colors: ['#31242D', '#46353F', '#6B3C51', '#914561', '#F8B2CB', '#FBF3F5'] },
-  { id: 'sage-garden', name: 'Sage Garden', colors: ['#1E2A22', '#2C3B30', '#3E5A46', '#33704A', '#A7D8A8', '#F1F7F0'] },
-  { id: 'coral-sunset', name: 'Coral Sunset', colors: ['#2E1F1F', '#422B2B', '#7A3B36', '#A9452F', '#FFB39F', '#FDF3EF'] },
-  { id: 'sky-blue', name: 'Sky Blue', colors: ['#15263A', '#213850', '#1F5A86', '#1F6AA5', '#8EC9FF', '#EEF6FD'] },
-  { id: 'plum-velvet', name: 'Plum Velvet', colors: ['#33213A', '#462F4D', '#5E2F6B', '#8A3F9A', '#E2A8F2', '#F8F1FA'] },
-  { id: 'honey-amber', name: 'Honey Amber', colors: ['#2A2213', '#3D321D', '#6B4F12', '#94600A', '#FFD27A', '#FBF6EA'] },
-  { id: 'teal-lagoon', name: 'Teal Lagoon', colors: ['#0F2E2E', '#1A4242', '#0E5C5C', '#0B6E6A', '#7FE3DA', '#EBF8F7'] },
-  { id: 'slate-mint', name: 'Slate Mint', colors: ['#1F2A30', '#2D3C44', '#2F5560', '#346C71', '#9BE3D3', '#EFF6F5'] },
-  { id: 'crimson-night', name: 'Crimson Night', colors: ['#351A21', '#49252E', '#6E1F33', '#B0263F', '#FF9AAE', '#FCEFF1'] },
-  { id: 'indigo-dusk', name: 'Indigo Dusk', colors: ['#22224A', '#34346A', '#33357A', '#4B4FB8', '#B3B6FF', '#F1F1FD'] },
-  { id: 'olive-grove', name: 'Olive Grove', colors: ['#25271A', '#363A26', '#4E5A2A', '#56691F', '#D6E58A', '#F5F7EA'] },
+  { id: 'original', name: 'Original Theme (Default)', accent: null },
+  { id: 'deep-ocean', name: 'Deep Ocean', accent: '#60A5FA' },
+  { id: 'midnight-lavender', name: 'Midnight Lavender', accent: '#B7A1F6' },
+  { id: 'midnight-slate', name: 'Midnight Slate', accent: '#818CF8' },
+  { id: 'nordic-steel', name: 'Nordic Steel', accent: '#99B9CC' },
+  { id: 'smoky-lavender', name: 'Smoky Lavender', accent: '#D1B3DC' },
+  { id: 'warm-mocha', name: 'Warm Mocha', accent: '#FDBA74' },
+  { id: 'forest-olive', name: 'Forest & Olive', accent: '#A9C78E' },
+  { id: 'burgundy-rose', name: 'Burgundy Rose', accent: '#E699AF' },
+  { id: 'royal-blue', name: 'Royal Blue', accent: '#88A9FF' },
+  { id: 'forest-mist', name: 'Forest Mist', accent: '#34D399' },
+  { id: 'ocean-breeze', name: 'Ocean Breeze', accent: '#73D4DE' },
+  { id: 'royal-purple', name: 'Royal Purple', accent: '#A78BFA' },
+  { id: 'midnight-pastel-purple', name: 'Midnight Black & Pastel Purple', accent: '#B8ACFA' },
+  { id: 'lavender-white', name: 'Lavender White', accent: '#C4B5FD' },
+  { id: 'titanium-silver', name: 'Titanium Silver', accent: '#D1D5DB' },
+  { id: 'champagne-gold', name: 'Champagne Gold', accent: '#D4AF37' },
+  { id: 'arctic-white', name: 'Arctic White', accent: '#C5DEFA' },
+  { id: 'carbon-lime', name: 'Carbon & Lime', accent: '#C4D98D' },
+  { id: 'dusty-rose', name: 'Dusty Rose', accent: '#F9A8D4' },
+  { id: 'sage-garden', name: 'Sage Garden', accent: '#A1C9A6' },
+  { id: 'coral-sunset', name: 'Coral Sunset', accent: '#F5A18B' },
+  { id: 'sky-blue', name: 'Sky Blue', accent: '#8BD3FB' },
+  { id: 'plum-velvet', name: 'Plum Velvet', accent: '#D99DE3' },
+  { id: 'honey-amber', name: 'Honey Amber', accent: '#E5C76B' },
+  { id: 'teal-lagoon', name: 'Teal Lagoon', accent: '#65CFC2' },
+  { id: 'slate-mint', name: 'Slate Mint', accent: '#9CDCCF' },
+  { id: 'crimson-night', name: 'Crimson Night', accent: '#F090A3' },
+  { id: 'indigo-dusk', name: 'Indigo Dusk', accent: '#A4AEFF' },
+  { id: 'olive-grove', name: 'Olive Grove', accent: '#BEC590' },
 ] as const;
+
+export const MAIN_THEME_COUNT = 20;
 
 export type ColorThemeId = (typeof COLOR_THEMES)[number]['id'];
 
@@ -218,28 +233,48 @@ function mixHex(a: string, b: string, t: number) {
   return `#${ch(0)}${ch(1)}${ch(2)}`.toUpperCase();
 }
 
-// Reserve high saturation for the hero and actions. Fields, borders and tints
-// inherit the hue in small amounts so they stay distinct from the canvas.
-export function paletteFor(themeId: ColorThemeId | string, dark: boolean) {
-  const theme = COLOR_THEMES.find(t => t.id === themeId);
-  if (!theme?.colors) return makePalette(PALETTE_VARIANT, dark);
-  const [night, panel, hero, dayAccent, nightAccent, day] = theme.colors;
-  const base = dark ? DARK_NEUTRALS : LIGHT_NEUTRALS;
-  const primary = dark ? nightAccent : dayAccent;
-  const background = dark ? night : day;
-  const card = dark ? panel : SHARED.white;
-  const surface = mixHex(background, card, 0.48);
-  const border = mixHex(card, primary, dark ? 0.24 : 0.21);
-  const accent: Accent = {
-    primary,
-    pressed: mixHex(primary, dark ? SHARED.white : base.textPrimary, 0.26),
-    tint: mixHex(dark ? night : card, primary, dark ? 0.13 : 0.09),
-    strong: mixHex(dark ? night : card, primary, dark ? 0.23 : 0.17),
-    soft: mixHex(primary, SHARED.white, 0.33),
+const BLACK_SURFACES = {
+  ...DARK_NEUTRALS,
+  background: SHARED.black,
+  card: '#121212',
+  surface: '#1C1C1C',
+  inputBackground: '#1C1C1C',
+  ink: '#121212',
+  onInk: SHARED.white,
+  onInkMuted: '#B0B0B0',
+  textPrimary: SHARED.white,
+  textSecondary: '#B0B0B0',
+  onButton: SHARED.black,
+  disabled: '#484848',
+};
+
+function blackPalette(primary: string): Palette {
+  const border = mixHex(BLACK_SURFACES.card, primary, 0.34);
+  const accent = {
+    primary, pressed: mixHex(primary, SHARED.white, 0.22),
+    tint: BLACK_SURFACES.surface, strong: border, soft: primary,
   };
-  return buildPalette(accent, {
-    ...base, background, card, surface, border, cardBorder: border,
-    ink: dark ? mixHex(hero, panel, 0.22) : hero,
-    inputBackground: mixHex(background, primary, dark ? 0.06 : 0.04),
-  }, dark);
+  return {
+    ...buildPalette(accent, {...BLACK_SURFACES, border, cardBorder: border}, true),
+    blackTheme: true,
+    onExpense: SHARED.black,
+    disabledText: BLACK_SURFACES.textSecondary,
+    incomePale: BLACK_SURFACES.surface,
+    expensePale: BLACK_SURFACES.surface,
+    border: mixHex(BLACK_SURFACES.surface, primary, 0.66),
+    onDarkFaint: BLACK_SURFACES.surface,
+    accent: primary,
+    onAccent: SHARED.black,
+    onPrimaryMuted: SHARED.black,
+  };
+}
+
+// Stable objects keep memoised styles and the Appearance grid inexpensive.
+const blackThemes = new Map<string, Palette>();
+for (const theme of COLOR_THEMES) {
+  if (theme.accent) blackThemes.set(theme.id, blackPalette(theme.accent));
+}
+
+export function paletteFor(themeId: ColorThemeId | string, dark: boolean): Palette {
+  return blackThemes.get(themeId) ?? (dark ? darkPalette : lightPalette);
 }

@@ -1,3 +1,4 @@
+import {useTheme} from '../../themeMode';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { Tabs } from 'expo-router';
@@ -9,14 +10,15 @@ import { startSyncTriggers } from '../../syncTriggers';
 
 import {useAnimationsOn} from '../../ui/useMotionOn';
 export default function TabsLayout() {
+  const colors=useTheme();
   const motion=useAnimationsOn();
   useEffect(() => startSyncTriggers(), []);
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor:colors.blackTheme ? colors.background : undefined }}>
       <Tabs
         tabBar={(props) => <TabBar {...props} />}
-        screenOptions={{ headerShown: false, animation: motion?'fade':'none', transitionSpec: undefined }}
+        screenOptions={{ sceneStyle: colors.blackTheme ? {backgroundColor:colors.background} : undefined, headerShown: false, animation: motion?'fade':'none', transitionSpec: undefined }}
       >
         <Tabs.Screen name="home" />
         <Tabs.Screen name="dashboard" />

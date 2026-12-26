@@ -358,7 +358,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 },
   sheetTitle: { flex: 1, fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   closeBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  submitDanger: { backgroundColor: colors.expense },
+  submitDanger: colors.blackTheme ? {backgroundColor:colors.card, borderColor:colors.expense} : {backgroundColor: colors.expense},
   hint: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   error: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.expense },
   warn: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textPrimary, backgroundColor: colors.expensePale, padding: 12, borderRadius: 16 },

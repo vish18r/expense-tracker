@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {KeyboardAvoidingView,Platform,Pressable,ScrollView,Switch,View,type TextInputProps} from 'react-native';
+import AppSwitch from '../ui/AppSwitch';
+import {KeyboardAvoidingView,Platform,Pressable,ScrollView,View,type TextInputProps} from 'react-native';
 import {showPersonalNotice} from '../personalNotice';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import {randomUUID} from 'expo-crypto';
@@ -32,7 +33,7 @@ export function DateField({title,value,set,optional=false}:{title:string;value:s
    </Pressable>
    {optional&&value!==''&&<Action title="Clear" press={()=>set('')}/>}
   </View>
-  {open&&<DateTimePicker value={value?new Date(value+'T12:00:00'):new Date()} mode="date" display={Platform.OS==='ios'?'inline':'default'}
+  {open&&<DateTimePicker {...(c.blackTheme && {themeVariant:'dark' as const,accentColor:c.primary,textColor:c.textPrimary})} value={value?new Date(value+'T12:00:00'):new Date()} mode="date" display={Platform.OS==='ios'?'inline':'default'}
     onChange={(event,date)=>{show(false);if(date&&event.type!=='dismissed')set(toISODate(date))}}/>}
  </View>;
 }
@@ -137,7 +138,7 @@ export default function PersonalForm({editor,close,refresh}:Props){
       <Field title="Email address" keyboardType="email-address" autoCapitalize="none" maxLength={254} value={email} onChangeText={setEmail}/>
       <Field title="Notes" multiline maxLength={1000} value={memo} onChangeText={setMemo}/>
       <View style={row}><Text style={{flex:1,color:c.textPrimary}}>Remind me in the app when repayment is due</Text>
-       <Switch accessibilityLabel="Repayment reminders" value={reminders} onValueChange={enable}/></View>
+       <AppSwitch accessibilityLabel="Repayment reminders" value={reminders} onValueChange={enable}/></View>
       <Text style={{color:c.textSecondary}}>Only you receive reminders. Your friend will not be contacted.</Text>
      </>:!friend?<>
 

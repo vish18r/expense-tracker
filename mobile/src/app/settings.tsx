@@ -1,4 +1,5 @@
 import {scale as typeScale} from '../typography';
+import AppSwitch from '../ui/AppSwitch';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import PressableScale from '../ui/PressableScale';
 import { withScreen } from '../ui/Screen';
@@ -9,7 +10,7 @@ import {matcher} from '../search';
 import { useCallback, useRef, useState } from 'react';
 import RoleGuard from '../components/RoleGuard';
 import Button from '../components/Button';
-import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, View, Pressable } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, Pressable } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -33,9 +34,9 @@ import {
   saveReminderSettings,
   scheduleDailyReminder,
 } from '../reminders';
-import { useStyles, useThemeMode, type ThemeChoice } from '../themeMode';
+import { useTheme, useStyles, useThemeMode, type ThemeChoice } from '../themeMode';
 import { setReduceAnimations, useReduceAnimationsPref } from '../motionPrefs';
-import { COLOR_THEMES, paletteFor, type Palette } from '../theme';
+import { COLOR_THEMES, MAIN_THEME_COUNT, paletteFor, type Palette } from '../theme';
 import SelectionRing from '../ui/SelectionRing';
 import { countPendingChanges, getLastSyncedAt, localCollectionTotals, localPersonalTotals } from '../db';
 import { verifyCloudBackup } from '../dailyCloudSync';
@@ -99,9 +100,12 @@ function SettingsScreenInner() {
   const query = '';
   const matches=matcher(query);
   const styles = useStyles(makeStyles);
+  const activePalette = useTheme();
   const { choice, setChoice, colorTheme, setColorTheme, resolvedDark } = useThemeMode();
   const who = useWhoAmI();
   const reduceAnimations = useReduceAnimationsPref();
+  const [moreThemes, setMoreThemes] = useState(() =>
+    COLOR_THEMES.findIndex(theme => theme.id === colorTheme) >= MAIN_THEME_COUNT);
   const [serverAddress, setServerAddressInput] = useState('');
   const [lastSynced, setLastSynced] = useState<string | null>(null);
   const [unsyncedCount, setUnsyncedCount] = useState(0);
@@ -292,9 +296,10 @@ function SettingsScreenInner() {
           );
         })}
       </View>
+      {colorTheme !== 'original' && <Text style={styles.reduceHint}>Color themes use black in every mode. Choose Original to use Light, Dark or System.</Text>}
       <Text style={styles.label}>Color theme</Text>
       <View style={styles.colorGrid}>
-        {COLOR_THEMES.map((theme) => {
+        {COLOR_THEMES.slice(0, moreThemes ? undefined : MAIN_THEME_COUNT).map((theme) => {
           const selected = colorTheme === theme.id;
           const p = paletteFor(theme.id, resolvedDark);
           const swatches = [p.ink, p.primary, p.primaryStrongTint, p.background, p.card, p.textPrimary];
@@ -305,14 +310,14 @@ function SettingsScreenInner() {
               accessibilityLabel={theme.name}
               accessibilityState={{ selected }}
               onPress={() => setColorTheme(theme.id)}
-              style={[styles.colorCard, selected && styles.colorCardSelected]}
+              style={[styles.colorCard, p.blackTheme && {backgroundColor:p.background, borderColor:selected ? p.primary : p.cardBorder}, selected && !p.blackTheme && styles.colorCardSelected]}
             >
               <View style={[styles.miniPreview, { backgroundColor: p.background }]}>
-                <View style={[styles.miniCard, { backgroundColor: p.ink }]}>
+                <View style={[styles.miniCard, { backgroundColor: p.ink }, p.blackTheme && {borderColor:p.cardBorder, borderWidth:1}]}>
                   <View style={[styles.miniLine, { backgroundColor: p.onInkMuted, width: '40%' }]} />
                   <View style={[styles.miniBar, { backgroundColor: p.onInk, width: '65%' }]} />
                 </View>
-                <View style={[styles.miniCard, { backgroundColor: p.card, borderColor: p.border, borderWidth: 1 }]}>
+                <View style={[styles.miniCard, { backgroundColor: p.card, borderColor: p.cardBorder, borderWidth: 1 }]}>
                   <View style={[styles.miniBar, { backgroundColor: p.primary, width: '45%' }]} />
                   <View style={[styles.miniLine, { backgroundColor: p.textSecondary, width: '75%' }]} />
                 </View>
@@ -323,21 +328,24 @@ function SettingsScreenInner() {
                 ))}
               </View>
               <View style={styles.colorNameRow}>
-                <Text style={styles.colorName} numberOfLines={2}>{theme.name}</Text>
-                {selected ? <Text style={styles.colorCheck}>✓</Text> : null}
+                <Text style={[styles.colorName, p.blackTheme && {color:p.textPrimary}]} numberOfLines={2}>{theme.name}</Text>
+                {selected ? <Text style={[styles.colorCheck, p.blackTheme && {color:p.primary}]}>✓</Text> : null}
               </View>
               <SelectionRing on={selected} radius={12} />
             </PressableScale>
           );
         })}
       </View>
+      {COLOR_THEMES.length > MAIN_THEME_COUNT && (
+        <Button label={moreThemes ? 'Show fewer themes' : 'More themes'} variant="ghost" onPress={() => setMoreThemes(v => !v)}/>
+      )}
       <Button label="Reset to default" variant="outline" onPress={() => setColorTheme('original')} style={styles.ctaSpacing} />
       <View style={styles.reduceRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.reduceTitle}>Reduce animations</Text>
           <Text style={styles.reduceHint}>Turns off most motion in the app. The phone's own reduce-motion setting also applies.</Text>
         </View>
-        <Switch
+        <AppSwitch
           value={reduceAnimations}
           onValueChange={(on) => setReduceAnimations(on)}
           accessibilityLabel="Reduce animations"
@@ -380,7 +388,7 @@ function SettingsScreenInner() {
       <Card style={styles.group}>
       <View style={styles.reminderRow}>
         <Text style={styles.label}>Daily reminder</Text>
-        <Switch value={reminderEnabled} onValueChange={toggleReminder} />
+        <AppSwitch value={reminderEnabled} onValueChange={toggleReminder} />
       </View>
       {reminderEnabled ? (
         <Button
@@ -392,6 +400,7 @@ function SettingsScreenInner() {
       ) : null}
       {showTimePicker ? (
         <DateTimePicker
+          {...(activePalette.blackTheme && {themeVariant:'dark' as const, accentColor:activePalette.primary, textColor:activePalette.textPrimary})}
           value={new Date(2000, 0, 1, reminderHour, reminderMinute)}
           mode="time"
           is24Hour={false}

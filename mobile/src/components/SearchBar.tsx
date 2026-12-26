@@ -66,7 +66,7 @@ export default function SearchBar({onChange,empty=false,initial='',label='Search
   }
   function clear(){set('');onChange('');}
   return <View style={{marginVertical:8}}>
-    <View style={styles.field}>
+    <View style={[styles.field, c.blackTheme && {borderColor:focus ? c.primary : c.border}]}>
       <Ionicons name="search" color={c.textSecondary} size={20}/>
       <TextInput ref={input} style={styles.input} placeholder={label}
         accessibilityLabel={label} placeholderTextColor={c.textSecondary} value={value} maxLength={100} onChangeText={set}

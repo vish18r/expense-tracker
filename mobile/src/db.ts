@@ -422,6 +422,10 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
     );
     await db.execAsync('PRAGMA user_version = 18');
   }
+  if (version < 19) {
+    await db.execAsync(`ALTER TABLE daily_income ADD COLUMN expense INTEGER NOT NULL DEFAULT 0;
+      PRAGMA user_version = 19;`);
+  }
 }
 
 export const incomeDatabase = getDb;

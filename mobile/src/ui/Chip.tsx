@@ -35,8 +35,8 @@ export default function Chip({ label, selected, onPress, icon, style }: Props) {
 
   const surface = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(progress.value, [0, 1], [palette.background, palette.primaryPale]),
-    borderColor: interpolateColor(progress.value, [0, 1], [palette.border, palette.primaryPale]),
-  }), [palette.background, palette.border, palette.primaryPale]);
+    borderColor: interpolateColor(progress.value, [0, 1], [palette.border, palette.blackTheme ? palette.primary : palette.primaryPale]),
+  }), [palette.background, palette.border, palette.primaryPale, palette.blackTheme, palette.primary]);
 
   return (
     <Pressable

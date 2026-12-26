@@ -9,10 +9,11 @@ type Props = { size?: number; style?: StyleProp<ImageStyle> };
 
 /** The coin mark only. */
 export function CoinMark({ size = 36, style }: Props) {
+  const colors = useTheme();
   return (
     <Image
       source={require('../../assets/coin-mark.png')}
-      style={[{ width: size, height: size }, style]}
+      style={[{ width: size, height: size }, style, colors.blackTheme && {backgroundColor: colors.background, tintColor: colors.primary}]}
       resizeMode="contain"
       accessibilityLabel={`${APP_NAME} logo`}
     />

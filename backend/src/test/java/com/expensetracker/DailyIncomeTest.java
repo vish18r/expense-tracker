@@ -39,7 +39,19 @@ class DailyIncomeTest {
         return UserEntity.builder().role(role).id(UUID.randomUUID()).build();
     }
     private Item item(UUID id,String source,Instant when,int version){
-        return new Item(id,source,12500,"Example","Sample",when,when,when.plusSeconds(version),null,null);
+        return new Item(id,source,12500,"Example","Sample",when,when,when.plusSeconds(version),null,null,false);
+    }
+
+    @Test void expenseSyncDoesNotInflateLegacyIncome(){
+        var id=UUID.randomUUID();
+        var expense=new Item(id,"CASH",5000,"Materials",null,start,start,start,null,null,true);
+        service.save(owner,List.of(expense,item(UUID.randomUUID(),"CASH",start,0)));
+        assertEquals(12500,service.summary(owner,Map.of()).total());
+        assertEquals(1,service.pull(owner,null).items().size());
+        assertEquals(1,service.pull(owner,null,true).items().stream().filter(View::expense).count());
+        assertTrue(service.pull(user(UserRole.SUPER_ADMIN),null,true).items().isEmpty());
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+            ()->service.save(owner,List.of(item(id,"CASH",start,1))));
     }
 
     @Test void sameMinuteAndBoundary(){

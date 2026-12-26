@@ -54,7 +54,7 @@ test('navigation follows the selected screen background across all modes', () =>
     for (const dark of [false, true]) {
       const palette = paletteFor(theme.id, dark);
       const navigation = navigationThemeFor(palette);
-      assert.equal(navigation.dark, dark);
+      assert.equal(navigation.dark, theme.id === 'original' ? dark : true);
       assert.equal(navigation.colors.background, palette.background);
       assert.equal(navigation.colors.card, palette.background);
     }

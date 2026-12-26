@@ -1,3 +1,4 @@
+import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
@@ -298,8 +299,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   status: { fontWeight: fonts.semiBold, fontSize: typeScale.caption },
   message: { alignItems: 'center', gap: 12, padding: 24 },
   messageText: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center' },
-  retry: { backgroundColor: colors.primary, borderRadius: 16, paddingHorizontal: 20, paddingVertical: 12 },
-  retryText: { fontWeight: fonts.semiBold, color: colors.onPrimary, fontSize: typeScale.body },
+  retry: { ...actionSurface(colors), borderRadius: 16, paddingHorizontal: 20, paddingVertical: 12 },
+  retryText: { fontWeight: fonts.semiBold, color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontSize: typeScale.body },
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 16 },
   formBody: { flexGrow: 0, flexShrink: 1 },
   sheet: { maxHeight: '100%', flexShrink: 1, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24 },

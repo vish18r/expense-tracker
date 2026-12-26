@@ -36,7 +36,7 @@ export function Field({label,value,set,numeric,locked}:{
  label:string;value:string;set:(v:string)=>void;numeric?:boolean;locked?:boolean}){
  const c=useTheme();
  return <TextInput accessibilityLabel={label} editable={!locked} placeholder={label} placeholderTextColor={c.textSecondary}
-  autoCapitalize="none" keyboardType={numeric?'decimal-pad':'default'} style={{fontSize: typeScale.body,color:c.textPrimary,borderRadius:14,padding:12,borderWidth:1,borderColor:c.cardBorder}}
+  autoCapitalize="none" keyboardType={numeric?'decimal-pad':'default'} style={{fontSize: typeScale.body,color:c.textPrimary,borderRadius:14,padding:12,...(c.blackTheme && {backgroundColor:c.inputBackground}),borderWidth:1,borderColor:c.cardBorder}}
   value={value} onChangeText={set}/>
 }
 export function Link({text,press}:{text:string;press:()=>void}){
@@ -55,7 +55,7 @@ export function Sheet({children,close,menu=false}:Children & {close:()=>void;men
  return <Overlay transparent animationType="slide"  onRequestClose={close}>
   <KeyboardAvoidingView behavior="padding" style={{flex:1,justifyContent:'flex-end',backgroundColor:c.overlay}}>
    <Pressable accessibilityLabel="Dismiss" style={{flex:1}} onPress={close}/>
-   <Animated.View style={[{maxHeight:'90%',backgroundColor:c.background,borderTopLeftRadius:24,borderTopRightRadius:24},slide]}>
+   <Animated.View style={[{maxHeight:'90%',backgroundColor:c.background,...(c.blackTheme && {backgroundColor:c.card,borderWidth:1,borderColor:c.cardBorder}),borderTopLeftRadius:24,borderTopRightRadius:24},slide]}>
     <GestureDetector gesture={drag}>
      <Animated.View style={{height:32,alignItems:'center',justifyContent:'center'}}>
       <View style={{width:40,height:4,borderRadius:2,backgroundColor:c.border}}/>

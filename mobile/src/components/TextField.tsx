@@ -37,8 +37,8 @@ export default function TextField({ label, helperText, error, rightElement, left
   const hasError = !!error;
   const focusStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(focus.value, [0, 1], [colors.inputBackground, colors.card]),
-    borderColor: hasError ? colors.expense : interpolateColor(focus.value, [0, 1], [colors.cardBorder, colors.primary]),
-  }), [colors.inputBackground, colors.card, colors.cardBorder, colors.primary, colors.expense, hasError]);
+    borderColor: hasError ? colors.expense : interpolateColor(focus.value, [0, 1], [(colors.blackTheme ? colors.border : colors.cardBorder), colors.primary]),
+  }), [colors.inputBackground, colors.card, colors.blackTheme, colors.border, colors.cardBorder, colors.primary, colors.expense, hasError]);
   const regularFont = '400' as const;
 
   return (
@@ -89,7 +89,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   input: {
     backgroundColor: colors.inputBackground,
     borderWidth: 1,
-    borderColor: colors.cardBorder,
+    borderColor: (colors.blackTheme ? colors.border : colors.cardBorder),
     borderRadius: 16,
     minHeight: 52,
     paddingHorizontal: 16,

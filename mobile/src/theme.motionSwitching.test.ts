@@ -23,20 +23,28 @@ test('normal motion clamps durations to the 180–350 ms range', () => {
   assert.equal(motionDuration(900, false), MOTION.slow);
 });
 
-// Global theme switching: the same theme id must give different light and dark palettes,
-// so the appearance mode and the colour theme stay independent.
-test('every theme gives a light palette and a dark palette', () => {
+test('only Original follows light and dark mode, all accent themes stay black', () => {
   for (const t of COLOR_THEMES) {
     const light = paletteFor(t.id, false);
     const dark = paletteFor(t.id, true);
-    assert.notEqual(light.background, dark.background, `${t.id} light and dark backgrounds differ`);
-    assert.equal(light.isDark, false, `${t.id} light palette is not dark`);
-    assert.equal(dark.isDark, true, `${t.id} dark palette is dark`);
+    if (t.id === 'original') {
+      assert.equal(light, lightPalette);
+      assert.equal(dark, darkPalette);
+      assert.notEqual(light.background, dark.background);
+      continue;
+    }
+    assert.equal(light, dark);
+    assert.equal(light.isDark, true);
+    assert.equal(light.blackTheme, true);
+    assert.equal(light.primary, t.accent);
+    assert.deepEqual([light.background,light.card,light.surface,light.textPrimary,light.textSecondary],
+      ['#000000','#121212','#1C1C1C','#FFFFFF','#B0B0B0']);
+    assert.equal(light.income,darkPalette.income);
+    assert.equal(light.expense,darkPalette.expense);
   }
 });
 
 test('switching appearance mode keeps the same colour theme id', () => {
-  // A theme's light and dark palettes both come from its own six colours (its primary is the same family).
   const id = 'royal-purple';
   assert.equal(isColorThemeId(id), true);
   const light = paletteFor(id, false);

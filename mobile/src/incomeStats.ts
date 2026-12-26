@@ -4,12 +4,18 @@ import {matcher,type Hit} from './search';
 
 export type ChannelInfo={clientId:string;name:string;icon:string;color:string};
 export type Bucket={count:number;paise:number};
-export function incomeStats(rows:IncomeEntry[]){
+export function ledgerStats(rows:IncomeEntry[]){
+  const income=incomeStats(rows);
+  const expenses=incomeStats(rows,true);
+  return {income,expenses,net:income.total-expenses.total,count:income.count+expenses.count};
+}
+
+export function incomeStats(rows:IncomeEntry[],expense=false){
   const sources=new Map<string,Bucket>();
   const days=new Map<string,number>();
   let total=0,count=0;
   for(const row of rows){
-    if(row.deletedAt!=null)continue;
+    if(row.deletedAt!=null || !!row.expense!==expense)continue;
     count++;
     total+=row.amountPaise;
     const day=istDateKey(row.occurredAt);

@@ -41,7 +41,7 @@ public class DailyIncomeService {
     public record Item(@NotNull UUID clientId,@NotBlank @Size(max=64) String sourceId,
             @Positive @Max(10000000000L) long amountPaise,@Size(max=500) String note,
             @Size(max=200) String customerName,@NotNull Instant occurredAt,
-            Instant createdAt,@NotNull Instant updatedAt,Instant deletedAt,@Size(max=200) String voidReason) {}
+            Instant createdAt,@NotNull Instant updatedAt,Instant deletedAt,@Size(max=200) String voidReason,boolean expense) {}
     public record Source(@NotNull UUID clientId,@NotBlank @Size(max=60) String name,
             @NotBlank @Size(max=40) String icon,@NotNull @Pattern(regexp="#[a-fA-F0-9]{6}") String color,
             int sort,@NotNull Instant updatedAt,Instant deletedAt) {}
@@ -49,7 +49,7 @@ public class DailyIncomeService {
     public record Page<T>(List<T> items,String nextCursor) {}
     public record View(UUID id, UUID clientId,String sourceId,long amountPaise,String note,String customerName,
             Instant occurredAt,UUID addedBy,String authorName,Instant createdAt,Instant updatedAt,
-            Instant deletedAt,String voidReason,String channel,String color,boolean edited) {
+            Instant deletedAt,String voidReason,String channel,String color,boolean edited,boolean expense) {
         public Entry report(){
             return new Entry(id,addedBy,authorName,sourceId,channel,color,customerName,note,occurredAt,amountPaise,edited,deletedAt!=null);
         }
@@ -85,6 +85,7 @@ public class DailyIncomeService {
             boolean fresh=row==null;
             if(!fresh){
                 authorize(user,row);
+                if(row.isExpense()!=item.expense())throw new ResponseStatusException(HttpStatus.CONFLICT);
                 if(!item.updatedAt().isAfter(row.getUpdatedAt())||row.getDeletedAt()!=null)continue;
             }
             checkDay(user,item.occurredAt());
@@ -97,6 +98,7 @@ public class DailyIncomeService {
                 row=new DailyIncomeEntity();
                 init(row,user,shop,item.clientId());
                 row.setAddedBy(user.getId());
+                row.setExpense(item.expense());
                 row.setCreatedAt(item.createdAt()==null?item.updatedAt():item.createdAt());
             }else if(item.deletedAt()==null)row.setEditedAt(item.updatedAt());
             if(fresh||item.deletedAt()==null){
@@ -162,7 +164,11 @@ public class DailyIncomeService {
         """;
     private static final String LABEL="coalesce(s.name,replace(d.source_id,'_',' '))";
     private Filter filter(UserEntity user,Map<String,String> p){
+        return filter(user,p,false);
+    }
+    private Filter filter(UserEntity user,Map<String,String> p,boolean ledger){
         Filter f=new Filter();
+        if(!ledger)f.where.append(" and d.expense=false");
         f.args.put("shop",reports.shopId(user));
         if(user.getRole()!=UserRole.SUPER_ADMIN)f.add("d.added_by=:actor","actor",user.getId());
         if(staff(user)){
@@ -178,15 +184,18 @@ public class DailyIncomeService {
     }
     private List<View> rows(Filter f){
         return sql.query("select d.id,d.client_id,d.source_id,d.amount_paise,d.note,d.customer_name,d.occurred_at,d.added_by,"+
-                NAME+",d.created_at,d.updated_at,d.deleted_at,d.void_reason,"+LABEL+",s.color,d.edited_at "+TABLE+f.where+f.order,
+                NAME+",d.created_at,d.updated_at,d.deleted_at,d.void_reason,"+LABEL+",s.color,d.edited_at,d.expense "+TABLE+f.where+f.order,
                 f.args,(r,n)->new View(r.getObject(1,UUID.class),r.getObject(2,UUID.class),r.getString(3),r.getLong(4),
                 r.getString(5),r.getString(6),r.getTimestamp(7).toInstant(),r.getObject(8,UUID.class),r.getString(9),
                 r.getTimestamp(10).toInstant(),r.getTimestamp(11).toInstant(),
                 r.getTimestamp(12)==null?null:r.getTimestamp(12).toInstant(),r.getString(13),r.getString(14),
-                r.getString(15),r.getObject(16)!=null));
+                r.getString(15),r.getObject(16)!=null,r.getBoolean(17)));
     }
     public Page<View> pull(UserEntity user,UUID cursor){
-        Filter f=filter(user,Map.of());
+        return pull(user,cursor,false);
+    }
+    public Page<View> pull(UserEntity user,UUID cursor,boolean ledger){
+        Filter f=filter(user,Map.of(),ledger);
         if(cursor!=null)f.add("d.client_id>:cursor","cursor",cursor);
         f.order=" order by d.client_id limit 500";
         return page(rows(f),View::clientId);

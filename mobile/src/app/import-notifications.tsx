@@ -1,3 +1,4 @@
+import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
@@ -153,8 +154,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   rowTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
   rowMeta: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 2 },
   rowAmount: { fontWeight: fonts.semiBold, fontSize: typeScale.body, fontVariant: ['tabular-nums'] },
-  solidBtn: { minHeight: 44, minWidth: 72, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
-  solidBtnText: { fontWeight: fonts.semiBold, color: colors.onPrimary, fontSize: typeScale.caption },
+  solidBtn: { minHeight: 44, minWidth: 72, paddingHorizontal: 20, borderRadius: 999, ...actionSurface(colors), alignItems: 'center', justifyContent: 'center' },
+  solidBtnText: { fontWeight: fonts.semiBold, color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontSize: typeScale.caption },
   ghostBtn: { minHeight: 44, minWidth: 72, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   dismissText: { fontWeight: fonts.medium, color: colors.expense, fontSize: typeScale.caption },
   ctaSpacing: { marginTop: 16 },

@@ -162,7 +162,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   retryText: { color: colors.expense, fontWeight: fonts.semiBold },
   deleteBtn: { minHeight: 52, borderRadius: 16, backgroundColor: colors.expense, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   deleteBtnDisabled: { opacity: 0.4 },
-  deleteText: { color: colors.white, fontWeight: fonts.semiBold, fontSize: typeScale.body },
+  deleteText: { color: colors.onExpense, fontWeight: fonts.semiBold, fontSize: typeScale.body },
 });
 
 export default withScreen(DeleteAccountScreen, { bottom:true });

@@ -1,9 +1,10 @@
 import {scale as typeScale} from '../typography';
+import AppSwitch from '../ui/AppSwitch';
 import { AppText as Text } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { useEffect, useState } from 'react';
-import { FlatList, StyleSheet, Switch, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,7 +48,7 @@ function CaptureDebugScreen() {
         </Text>
         <View style={styles.switchRow}>
           <Text style={styles.switchLabel}>Show captured notifications</Text>
-          <Switch
+          <AppSwitch
             value={on}
             onValueChange={(v) => {
               setCaptureDebug(v);

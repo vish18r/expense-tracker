@@ -41,6 +41,7 @@ function UserList(){
  const [form,edit]=useState(blank),[open,toggle]=useState(false),[shop,setShop]=useState('');
  const [audit,setAudit]=useState<string[]>([]);
  const [query,setQuery]=useState('');
+ const [searchVersion,resetSearch]=useState(0);
  const [expanded,setExpanded]=useState<Record<string,User[]>>({});
  const generation=useRef(0);
  const load=useCallback(async()=>{
@@ -74,6 +75,17 @@ function UserList(){
     }
    }
    if(result.sent)Alert.alert('Email sent','The temporary password expires in 72 hours.');
+   if(path==='users'){
+    setQuery('');
+    resetSearch(v=>v+1);
+    setExpanded({});
+    if(admins||page!==0){
+     setRows([]);
+     showAdmins(false);
+     setPage(0);
+     return; // The changed tab or page triggers the scoped reload.
+    }
+   }
    await load();
   }catch(e){Alert.alert('Could not save',String(e))}finally{working(false)}
  }
@@ -102,9 +114,9 @@ function UserList(){
   </Card></FadeSlideIn>}
   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:8}}>
    <Label big>Users ({rows.length})</Label>
-   <Button label="+ Add" style={{width:'auto',marginBottom:0,paddingHorizontal:20}} onPress={()=>{edit({...blank,shopName:owner?.shop_name||shop});toggle(true)}}/>
+   <Button label="+ Add subuser" disabled={busy} style={{width:'auto',marginBottom:0,paddingHorizontal:16}} onPress={()=>{edit({...blank,shopName:owner?.shop_name||shop});toggle(true)}}/>
   </View>
-  <SearchBar onChange={setQuery} label="Search users"/>
+  <SearchBar key={searchVersion} onChange={setQuery} label="Search users"/>
   {root?<View style={{flexDirection:'row'}}>
    {['Admins','General users'].map((tab,i)=><Link key={tab} text={(admins===(i===0)?'✓ ':'')+tab}
     press={()=>{showAdmins(i===0);setOwner(undefined);setPage(0);setRows([])}}/>)}

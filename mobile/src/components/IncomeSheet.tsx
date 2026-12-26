@@ -31,11 +31,11 @@ export const sourceIcons=['₹','▣','●','✦','★','◆'];
 const stamp = (ms:number) => new Date(ms+19800000).toISOString().slice(0,16).replace('T',' ');
 
 type SheetRow={id:number;source?:string;amount:number;note?:string;payerName:string;occurredAt:number};
-type Props = {channels:Channel[]; editing:SheetRow|null; last?:SheetRow; day:string;
+type Props = {expense?:boolean;channels:Channel[]; editing:SheetRow|null; last?:SheetRow; day:string;
   onEntry?:(entry:Input)=>Promise<void>;todayOnly?:boolean;
   close:()=>void; saved:(day:string)=>void; owner:boolean};
 
-export function IncomeSheet({channels,editing,last,day,close,saved,owner,onEntry,todayOnly}:Props) {
+export function IncomeSheet({expense=false,channels,editing,last,day,close,saved,owner,onEntry,todayOnly}:Props) {
   const animOn = useAnimationsOn();
   const dragY = useSharedValue(0);
   const dismissSheet = () => close();
@@ -124,7 +124,7 @@ export function IncomeSheet({channels,editing,last,day,close,saved,owner,onEntry
         </GestureDetector>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,paddingBottom:24,gap:12}}>
           <View style={{...row,justifyContent:'space-between'}}>
-            <Text style={{color:c.textPrimary,fontWeight:fonts.semiBold,fontSize: typeScale.heading}}>{manage?'Manage sources':editing?'Edit income':'Add income'}</Text>
+            <Text style={{color:c.textPrimary,fontWeight:fonts.semiBold,fontSize: typeScale.heading}}>{manage?'Manage sources':expense?(editing?'Edit expense':'Add expense'):editing?'Edit income':'Add income'}</Text>
             {!!check&&<AnimatedAppText key={check} entering={FadeInUp} exiting={FadeOut} style={{color:c.income,fontWeight:fonts.semiBold}}>✓ Saved</AnimatedAppText>}
             {chip(manage?'Back':'Close',()=>manage?setManage(false):close())}
           </View>
@@ -135,10 +135,10 @@ export function IncomeSheet({channels,editing,last,day,close,saved,owner,onEntry
             <TextInput ref={input} style={{...field,fontWeight:fonts.bold,fontSize: typeScale.display,fontVariant:['tabular-nums']}} autoFocus placeholder="₹ Amount" placeholderTextColor={c.textSecondary} keyboardType="decimal-pad" value={amount} onChangeText={setAmount}/>
             <View style={row}>{[10,20,50,100,200,500].map(n=>chip('₹'+n,()=>{haptic.light();setAmount(String(n));}))}
               {last&&!editing&&chip('Repeat last',()=>{setAmount(String(last.amount));setName(last.payerName);setNote(last.note??'');setSource(last.source==='manual'?'CASH':last.source??'CASH');})}</View>
-            <View style={row}>{channels.filter(x=>x.clientId!=='PAYTM').map(x=>chip(x.icon+' '+x.name,()=>setSource(x.clientId),source===x.clientId,x.color,x.clientId))}
+            <View style={row}>{channels.filter(x=>x.clientId!=='PAYTM'&&(!expense||x.clientId!=='CREDIT_RECEIVED')).map(x=>chip(x.icon+' '+x.name,()=>setSource(x.clientId),source===x.clientId,x.color,x.clientId))}
               {owner&&chip('Manage sources',()=>setManage(true))}</View>
-            <TextInput style={field} placeholder={onEntry?"Customer (optional)":"Payer (optional)"} placeholderTextColor={c.textSecondary} maxLength={200} value={name} onChangeText={setName}/>
-            <TextInput style={field} placeholder="Note (optional)" placeholderTextColor={c.textSecondary} maxLength={500} value={note} onChangeText={setNote}/>
+            <TextInput style={field} placeholder={expense?"Supplier or shop (optional)":onEntry?"Customer (optional)":"Payer (optional)"} placeholderTextColor={c.textSecondary} maxLength={200} value={name} onChangeText={setName}/>
+            <TextInput style={field} placeholder={expense?"Item or material (optional)":"Note (optional)"} placeholderTextColor={c.textSecondary} maxLength={500} value={note} onChangeText={setNote}/>
             <Text style={{color:c.textSecondary}}>IST · YYYY-MM-DD HH:mm</Text>
             <TextInput style={field} placeholder={'Now · '+stamp(Date.now())} placeholderTextColor={c.textSecondary} value={time} onChangeText={setTime}/>
             {!editing&&<Button label="Save and add another" onPress={()=>void save(true)}/>}

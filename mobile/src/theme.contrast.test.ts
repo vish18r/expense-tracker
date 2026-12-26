@@ -65,3 +65,19 @@ test('the newer theme choice wins when restoring from the server', () => {
   assert.equal(remoteIsNewer('1970-01-01T00:00:00Z', 'garbage'), false);
 });
 
+
+for (const theme of COLOR_THEMES.slice(1)) {
+  test(theme.id + ' readable accents and amounts on neutral surfaces', () => {
+    const p = paletteFor(theme.id, false);
+    const pairs: typeof TEXT_PAIRS = [...TEXT_PAIRS, ['onButton','primaryPressed'], ['onExpense','expense'], ['disabledText','surface'], ['selected','card'], ['error','surface']];
+    for (const bg of ['card','surface','inputBackground','primaryTint'] as const) {
+      for (const fg of ['textPrimary','textSecondary','primary','income','expense','warning','success'] as const) pairs.push([fg,bg]);
+    }
+    for (const [fg,bg] of pairs) {
+      const r = ratio(p[fg] as string,p[bg] as string);
+      assert.ok(r >= 4.5, fg + ' on ' + bg + ' ' + r.toFixed(2));
+    }
+    assert.ok(ratio(p.cardBorder,p.card)>=1.3);
+    assert.ok(ratio(p.border,p.inputBackground)>=3);
+  });
+}

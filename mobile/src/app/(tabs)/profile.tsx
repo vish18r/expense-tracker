@@ -1,4 +1,5 @@
 import {scale as typeScale} from '../../typography';
+import AppSwitch from '../../ui/AppSwitch';
 import { AppText as Text, AppTextInput as TextInput } from '../../ui/AppText';
 import {ListRow} from '../../ui/kit';
 import { withScreen, useGrid, ScreenHeader, HeaderTitle } from '../../ui/Screen';
@@ -10,7 +11,7 @@ import {useWhoAmI} from '../../useRole';
 import {Highlight} from '../../components/SearchBar';
 import { useCallback, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { Alert, Image, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as LocalAuthentication from 'expo-local-authentication';
 import Constants from 'expo-constants';
@@ -299,7 +300,7 @@ function ProfileScreen() {
           <Row query={query}
             icon="shield-checkmark-outline"
             label="Security and app lock"
-            right={<Switch value={biometric} onValueChange={toggleBiometric} trackColor={{ true: colors.primary }} accessibilityLabel="App lock" />}
+            right={<AppSwitch value={biometric} onValueChange={toggleBiometric} trackColor={{ true: colors.primary }} accessibilityLabel="App lock" />}
           />
         </Stagger>
         <Text style={styles.sectionTitle}>Preferences</Text>
@@ -307,7 +308,7 @@ function ProfileScreen() {
           <Row query={query}
             icon="sparkles-outline"
             label="AI preferences"
-            right={<Switch value={aiOn} onValueChange={toggleAi} trackColor={{ true: colors.primary }} accessibilityLabel="AI suggestions" />}
+            right={<AppSwitch value={aiOn} onValueChange={toggleAi} trackColor={{ true: colors.primary }} accessibilityLabel="AI suggestions" />}
           />
           <Row query={query}  icon="pie-chart-outline" label="Budget planner" onPress={() => router.push('/budget-planner')} />
           <Row query={query}  icon="flag-outline" label="Savings goals" onPress={() => router.push('/savings-goals')} />
