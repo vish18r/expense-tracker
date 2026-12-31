@@ -19,6 +19,7 @@ import com.expensetracker.domain.entity.ledger.LedgerSource;
 import com.expensetracker.domain.entity.notification.NotificationEntity;
 import com.expensetracker.domain.entity.payee.PayeeNameEntity;
 import com.expensetracker.domain.entity.push.DeviceTokenEntity;
+import com.expensetracker.domain.entity.push.ExpoPushTokenEntity;
 import com.expensetracker.domain.entity.transaction.TransactionEntity;
 import com.expensetracker.domain.entity.user.UserEntity;
 import jakarta.persistence.EntityManager;
@@ -75,6 +76,7 @@ public class AccountDataSeeder {
                     .title("t").body("b").dedupKey("seed-" + UUID.randomUUID()).build());
             em.persist(AiMessageEntity.builder().userId(id).role(AiMessageEntity.Role.USER).content("hello").build());
             em.persist(DeviceTokenEntity.builder().userId(id).token("tok-" + UUID.randomUUID()).build());
+            em.persist(ExpoPushTokenEntity.builder().userId(id).token("ExponentPushToken[" + UUID.randomUUID() + "]").build());
             em.persist(OtpCodeEntity.builder().email(user.getEmail()).codeHash("hash")
                     .expiresAt(Instant.now().plusSeconds(300)).build());
 

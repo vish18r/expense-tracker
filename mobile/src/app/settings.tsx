@@ -8,7 +8,8 @@ import {useLocalSearchParams} from 'expo-router';
 import {settings,settingText} from '../search';
 import {Highlight} from '../components/SearchBar';
 import {matcher} from '../search';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { applyAppUpdate, getAppUpdateStatus } from '../appUpdate';
 import RoleGuard from '../components/RoleGuard';
 import Button from '../components/Button';
 import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, Pressable } from 'react-native';
@@ -90,6 +91,13 @@ function SettingsScreenInner() {
     }
   }, []);
   const {section,setting}=useLocalSearchParams<{section?:string;setting?:string}>();
+  // App update status shown in the About section. "Later" on the pop-up keeps the update available here.
+  const [updateState,setUpdateState]=useState<'checking'|'available'|'current'|'unavailable'>('checking');
+  const refreshUpdate=useCallback(async()=>{
+    setUpdateState('checking');
+    setUpdateState(await getAppUpdateStatus());
+  },[]);
+  useEffect(()=>{void refreshUpdate();},[refreshUpdate]);
   const scroll=useRef<React.ComponentRef<typeof ScrollView>>(null);
   const jumped=useRef('');
   function jump(key:string,y:number){
@@ -479,6 +487,17 @@ function SettingsScreenInner() {
       {matches(settingText("About"))&&<>
       <SectionTitle><Highlight query={query} text="About"/></SectionTitle>
       <Card style={styles.group}>
+      <View style={styles.updateRow}>
+        <View style={{flex:1,gap:space.xxs}}>
+          <Text style={styles.updateTitle}>{updateState==='available'?'Update available':'App updates'}</Text>
+          <Text style={styles.hint}>{updateState==='available'?'A new version of MoneyLife is ready to install.':updateState==='current'?'You have the latest version.':updateState==='checking'?'Checking for updates…':'Connect to the internet to check for updates.'}</Text>
+        </View>
+        {updateState==='available'
+          ? <Button label="Update now" onPress={() => void applyAppUpdate()} style={styles.updateBtn} />
+          : <Button label="Check for update" variant="outline" onPress={() => void refreshUpdate()} disabled={updateState==='checking'} style={styles.updateBtn} />}
+      </View>
+      </Card>
+      <Card style={styles.group}>
       <View style={styles.aboutRow}>
         <LogoHorizontal height={48} />
         <Pressable onPress={onVersionTap} accessibilityRole="button" accessibilityLabel="App version"><Text style={styles.aboutVersion}>Version {Constants.expoConfig?.version ?? '1.0.0'}</Text></Pressable>
@@ -535,6 +554,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   pressed: { opacity: 0.7 },
   deleteAccountBtn: { minHeight: 48, justifyContent: 'center', backgroundColor: colors.expensePale },
   aboutRow: { alignItems: 'center', paddingVertical: 12, marginBottom: space.md },
+  updateRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs, marginBottom: space.xs },
+  updateTitle: { fontSize: typeScale.heading, fontWeight: '700', color: colors.textPrimary },
+  updateBtn: { width: 'auto', minHeight: 44, paddingHorizontal: space.sm },
   aboutVersion: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: space.xxs },
   avatarRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.border },

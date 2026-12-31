@@ -59,3 +59,22 @@ export async function checkForAppUpdateNow(): Promise<void> {
     Alert.alert('Could not check', 'Connect to the internet and try again.');
   }
 }
+
+export type UpdateStatus = 'available' | 'current' | 'unavailable';
+
+/** Asks the update server without showing a pop-up. Used by the Settings screen to show "Update available". */
+export async function getAppUpdateStatus(): Promise<UpdateStatus> {
+  if (__DEV__ || !Updates.isEnabled) return 'unavailable';
+  try {
+    const check = await Updates.checkForUpdateAsync();
+    return check.isAvailable ? 'available' : 'current';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+/** Downloads the newest version and restarts the app on it. Called from Settings when the user taps "Update now". */
+export async function applyAppUpdate(): Promise<void> {
+  await Updates.fetchUpdateAsync();
+  await Updates.reloadAsync();
+}

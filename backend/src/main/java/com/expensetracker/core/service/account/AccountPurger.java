@@ -156,6 +156,7 @@ public class AccountPurger {
         update("DELETE FROM NotificationEntity n WHERE n.userId = :id", userId);
         update("DELETE FROM AiMessageEntity a WHERE a.userId = :id", userId);
         update("DELETE FROM DeviceTokenEntity d WHERE d.userId = :id", userId);
+        update("DELETE FROM ExpoPushTokenEntity e WHERE e.userId = :id", userId);
         if (!emails.isEmpty()) {
             em.createQuery("DELETE FROM OtpCodeEntity o WHERE lower(o.email) IN :emails")
                     .setParameter("emails", emails).executeUpdate();
