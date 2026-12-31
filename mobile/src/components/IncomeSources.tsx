@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import Overlay from '../ui/Overlay';
 import Animated from 'react-native-reanimated';
@@ -21,7 +22,7 @@ export function IncomeSources({items,role,close,refresh}:{items:IncomeSource[];r
   const [icon,setIcon]=useState(sourceIcons[0]);
   const [color,setColor]=useState(collectionColors[0]);
   const [busy,setBusy]=useState(false);
-  const line={flexDirection:'row' as const,gap:8,alignItems:'center' as const,flexWrap:'wrap' as const};
+  const line={flexDirection:'row' as const,gap:space.xs,alignItems:'center' as const,flexWrap:'wrap' as const};
   const label={color:c.textPrimary,fontSize: typeScale.body,fontWeight:fonts.medium};
   const heading={color:c.textPrimary,fontSize: typeScale.heading,fontWeight:fonts.semiBold};
   function edit(item?:IncomeSource){
@@ -57,7 +58,7 @@ export function IncomeSources({items,role,close,refresh}:{items:IncomeSource[];r
   return <Overlay transparent animationType="slide" onRequestClose={close}>
     <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':'height'} style={{flex:1,backgroundColor:c.overlay,justifyContent:'flex-end'}}>
       <Animated.ScrollView keyboardShouldPersistTaps="handled" style={[{maxHeight:'90%',backgroundColor:c.card,borderTopLeftRadius:24,borderTopRightRadius:24},sheetDrag]}
-        contentContainerStyle={{padding:20,gap:12,paddingBottom:24}}>
+        contentContainerStyle={{padding:20,gap:12,paddingBottom:space.md}}>
         <SheetHandle gesture={sheetPan} color={c.border} />
         <View style={{...line,justifyContent:'space-between'}}><Text style={heading}>Manage sources</Text>{action('Done',close)}</View>
         <TextInput accessibilityLabel="Source name" placeholder="Custom source name" placeholderTextColor={c.textSecondary} value={name}

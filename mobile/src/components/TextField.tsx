@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { useEffect, useState } from 'react';
 import { StyleSheet, TextInputProps, View } from 'react-native';
 import Animated, { cancelAnimation, interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -81,8 +82,8 @@ export default function TextField({ label, helperText, error, rightElement, left
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  container: { marginBottom: 16 },
-  labelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 8 },
+  container: { marginBottom: space.sm },
+  labelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: space.xs },
   label: { fontSize: typeScale.body, color: colors.textPrimary },
   helper: { fontSize: typeScale.caption, color: colors.textSecondary },
   inputRow: { position: 'relative', justifyContent: 'center' },
@@ -92,7 +93,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderColor: (colors.blackTheme ? colors.border : colors.cardBorder),
     borderRadius: 16,
     minHeight: 52,
-    paddingHorizontal: 16,
+    paddingHorizontal: space.sm,
     fontSize: typeScale.body,
     color: colors.textPrimary,
   },
@@ -102,5 +103,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   inputWithLeftElement: { paddingLeft: 44 },
   rightElement: { position: 'absolute', right: 14 },
   leftElement: { position: 'absolute', left: 16, zIndex: 1 },
-  error: { fontSize: typeScale.caption, color: colors.expense, marginTop: 4 },
+  error: { fontSize: typeScale.caption, color: colors.expense, marginTop: space.xxs },
 });

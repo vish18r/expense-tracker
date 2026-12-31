@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '../../ui/AppText';
+import { space } from '../../ui/designTokens';
 import { scale as typeScale } from '../../typography';
 import { formatMoney } from '../../format';
 import { useStyles, useTheme } from '../../themeMode';
@@ -39,11 +40,11 @@ export default function ProgressRow({ income, expense, previousIncome, previousE
 }
 
 const makeStyles = (c: Palette) => StyleSheet.create({
-  title: { fontSize: typeScale.heading, fontWeight: '700', color: c.textPrimary, marginTop: 8, marginBottom: 8 },
+  title: { fontSize: typeScale.heading, fontWeight: '700', color: c.textPrimary, marginTop: space.xs, marginBottom: space.xs },
   row: { flexDirection: 'row', gap: 12 },
-  card: { flex: 1, backgroundColor: c.cardBg, borderRadius: 20, borderWidth: 1, borderColor: c.cardBorder, padding: 16, gap: 6 },
+  card: { flex: 1, backgroundColor: c.cardBg, borderRadius: 20, borderWidth: 1, borderColor: c.cardBorder, padding: space.sm, gap: 6 },
   label: { fontSize: typeScale.caption, fontWeight: '600', color: c.textSecondary },
   value: { fontSize: typeScale.heading, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  chip: { alignSelf: 'flex-start', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3, marginTop: 4 },
+  chip: { alignSelf: 'flex-start', borderRadius: 12, paddingHorizontal: space.xs, paddingVertical: 3, marginTop: space.xxs },
   chipText: { fontSize: typeScale.caption, fontWeight: '600' },
 });

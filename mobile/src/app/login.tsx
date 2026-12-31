@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen } from '../ui/Screen';
 import Animated from 'react-native-reanimated';
 import { useShake } from '../ui/useMotion';
@@ -243,31 +244,31 @@ function LoginScreen() {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  content: { flexGrow: 1, alignItems: 'center', paddingBottom: 32 },
+  content: { flexGrow: 1, alignItems: 'center', paddingBottom: space.lg },
   header: { width: '100%', height: 0 },
-  column: { width: '100%', maxWidth: 420, paddingHorizontal: 20, paddingTop: 32 },
+  column: { width: '100%', maxWidth: 420, paddingHorizontal: 20, paddingTop: space.lg },
   signInRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   signInFlex: { flex: 1 },
   bioBtn: { width: 52, minHeight: 52, borderRadius: 16, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   bioBtnDim: { opacity: 0.55 },
-  hintBio: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 8 },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 24 },
+  hintBio: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: space.xs },
+  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: space.md },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
   dividerText: { fontSize: typeScale.caption, color: colors.textSecondary },
-  googleBtn: { marginTop: 16, minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  googleBtn: { marginTop: space.sm, minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs },
   googleText: { fontSize: typeScale.body, color: colors.textPrimary },
-  title: { fontSize: typeScale.title, color: colors.textPrimary, marginBottom: 4 },
-  subtitle: { fontSize: typeScale.body, color: colors.textSecondary, marginBottom: 32, lineHeight: 22 },
+  title: { fontSize: typeScale.title, color: colors.textPrimary, marginBottom: space.xxs },
+  subtitle: { fontSize: typeScale.body, color: colors.textSecondary, marginBottom: space.lg, lineHeight: 22 },
   fieldSpacer: { marginBottom: 0 },
   input: { minHeight: 52, borderRadius: 16, paddingHorizontal: 20, fontSize: typeScale.body },
-  forgotRow: { alignItems: 'flex-end', marginTop: -8, marginBottom: 24 },
+  forgotRow: { alignItems: 'flex-end', marginTop: -8, marginBottom: space.md },
   forgotText: { fontSize: typeScale.body, color: colors.primary },
   errorText: { fontSize: typeScale.caption, color: colors.expense, textAlign: 'center', marginTop: 12 },
-  footer: { marginTop: 32, alignItems: 'center' },
+  footer: { marginTop: space.lg, alignItems: 'center' },
   hint: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: -6 },
   footerText: { fontSize: typeScale.body, color: colors.textSecondary },
   signupLink: { color: colors.primary, textDecorationLine: 'underline' },
-  devServerBlock: { marginTop: 24 },
+  devServerBlock: { marginTop: space.md },
 });
 
 export default withScreen(LoginScreen);

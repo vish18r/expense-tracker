@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import {DURATION as timings} from '../motion';
 import {cancelAnimation} from 'react-native-reanimated';
 import {useAnimationsOn} from '../ui/useMotionOn';
@@ -171,7 +172,7 @@ function ScanReceiptScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cameraBackground },
-  center: { ...(StyleSheet.absoluteFill as object), alignItems: 'center', justifyContent: 'center', padding: 24 },
+  center: { ...(StyleSheet.absoluteFill as object), alignItems: 'center', justifyContent: 'center', padding: space.md },
   dim: { ...(StyleSheet.absoluteFill as object), backgroundColor: colors.overlay },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
   roundBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.onDarkFaint, alignItems: 'center', justifyContent: 'center' },
@@ -182,15 +183,15 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   tr: { top: 0, right: 0, borderLeftWidth: 0, borderBottomWidth: 0, borderTopRightRadius: 14 },
   bl: { bottom: 0, left: 0, borderRightWidth: 0, borderTopWidth: 0, borderBottomLeftRadius: 14 },
   br: { bottom: 0, right: 0, borderLeftWidth: 0, borderTopWidth: 0, borderBottomRightRadius: 14 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 16, paddingHorizontal: 20 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: space.sm, paddingHorizontal: 20 },
   hint: { color: colors.cameraText, fontWeight: fonts.regular, fontSize: typeScale.caption, opacity: 0.85 },
-  messageBox: { backgroundColor: colors.cameraPanel, borderRadius: 20, padding: 16, alignItems: 'center', gap: 4 },
+  messageBox: { backgroundColor: colors.cameraPanel, borderRadius: 20, padding: space.sm, alignItems: 'center', gap: space.xxs },
   messageText: { color: colors.cameraText, fontWeight: fonts.regular, fontSize: typeScale.body, textAlign: 'center' },
   captureOuter: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.cameraText, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: colors.onPrimaryMuted },
   captureInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.cameraText },
-  permTitle: { color: colors.cameraText, fontSize: typeScale.heading, fontWeight: fonts.bold, marginTop: 16 },
-  permBody: { color: colors.cameraMuted, fontSize: typeScale.body, fontWeight: fonts.regular, textAlign: 'center', marginTop: 8 },
-  permBtn: { minHeight: 52, paddingHorizontal: 32, borderRadius: 16, backgroundColor: colors.cameraText, alignItems: 'center', justifyContent: 'center', marginTop: 24 },
+  permTitle: { color: colors.cameraText, fontSize: typeScale.heading, fontWeight: fonts.bold, marginTop: space.sm },
+  permBody: { color: colors.cameraMuted, fontSize: typeScale.body, fontWeight: fonts.regular, textAlign: 'center', marginTop: space.xs },
+  permBtn: { minHeight: 52, paddingHorizontal: space.lg, borderRadius: 16, backgroundColor: colors.cameraText, alignItems: 'center', justifyContent: 'center', marginTop: space.md },
   permBtnText: { color: colors.cameraBackground, fontWeight: fonts.semiBold, fontSize: typeScale.body },
   linkBtn: { minHeight: 44, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   linkText: { color: colors.cameraText, fontWeight: fonts.semiBold, fontSize: typeScale.body },

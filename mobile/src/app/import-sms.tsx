@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen } from '../ui/Screen';
 import {indexMessages} from '../db';
 import {Highlight} from '../components/SearchBar';
@@ -176,18 +177,18 @@ function ImportSmsScreenInner() {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   // Intro card with the two scan actions.
-  intro: { margin: 16, padding: 16, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
+  intro: { margin: space.sm, padding: space.sm, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
   introText: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textSecondary, lineHeight: 22 },
-  list: { padding: 16, paddingBottom: 24 },
-  headerText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginBottom: 16, lineHeight: 20 },
+  list: { padding: space.sm, paddingBottom: space.md },
+  headerText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginBottom: space.sm, lineHeight: 20 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     backgroundColor: colors.card,
     borderRadius: 20,
-    padding: 16,
-    marginBottom: 8,
+    padding: space.sm,
+    marginBottom: space.xs,
     borderWidth: 1,
     borderColor: colors.cardBorder,
   },
@@ -197,7 +198,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   rowTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
   rowMeta: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 2 },
   rowAmount: { fontWeight: fonts.semiBold, fontSize: typeScale.body, fontVariant: ['tabular-nums'] },
-  ctaSpacing: { marginTop: 16 },
+  ctaSpacing: { marginTop: space.sm },
 });
 
 function ImportSmsScreen() {

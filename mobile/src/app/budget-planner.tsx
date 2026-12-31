@@ -1,5 +1,6 @@
 import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
+import { space } from '../ui/designTokens';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import Overlay from '../ui/Overlay';
@@ -270,47 +271,47 @@ function BudgetPlannerScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, paddingTop: 8 },
+  screen: { flex: 1, backgroundColor: colors.background, paddingTop: space.xs },
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   navTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
-  content: { padding: 20, paddingBottom: 24 },
+  content: { padding: 20, paddingBottom: space.md },
   hero: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 20 },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   heroLabel: { fontWeight: fonts.medium, color: colors.textSecondary, fontSize: typeScale.caption },
-  pill: { backgroundColor: colors.incomePale, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  pill: { backgroundColor: colors.incomePale, borderRadius: 999, paddingHorizontal: 12, paddingVertical: space.xxs },
   pillText: { fontWeight: fonts.semiBold, color: colors.income, fontSize: typeScale.caption },
-  heroAmount: { fontWeight: fonts.bold, color: colors.textPrimary, fontSize: typeScale.display, marginTop: 4, fontVariant: ['tabular-nums'] },
-  tiles: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  heroAmount: { fontWeight: fonts.bold, color: colors.textPrimary, fontSize: typeScale.display, marginTop: space.xxs, fontVariant: ['tabular-nums'] },
+  tiles: { flexDirection: 'row', gap: space.xs, marginTop: space.sm },
   tile: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 12 },
   tileLabel: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption },
   tileValue: { fontWeight: fonts.semiBold, color: colors.textPrimary, fontSize: typeScale.body, marginTop: 2, fontVariant: ['tabular-nums'] },
-  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, marginBottom: 8 },
+  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: space.md, marginBottom: space.xs },
   sectionTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   link: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.primary },
-  row: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, marginTop: 8 },
+  row: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: space.sm, marginTop: space.xs },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   iconBubble: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   rowName: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary },
   rowSub: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, fontVariant: ['tabular-nums'] },
-  track: { height: 8, borderRadius: 4, backgroundColor: colors.primaryPale, marginTop: 16, overflow: 'hidden' },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.primaryPale, marginTop: space.sm, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4 },
-  rowBottom: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  rowBottom: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.xs },
   status: { fontWeight: fonts.semiBold, fontSize: typeScale.caption },
-  message: { alignItems: 'center', gap: 12, padding: 24 },
+  message: { alignItems: 'center', gap: 12, padding: space.md },
   messageText: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center' },
   retry: { ...actionSurface(colors), borderRadius: 16, paddingHorizontal: 20, paddingVertical: 12 },
   retryText: { fontWeight: fonts.semiBold, color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontSize: typeScale.body },
-  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 16 },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: space.sm },
   formBody: { flexGrow: 0, flexShrink: 1 },
-  sheet: { maxHeight: '100%', flexShrink: 1, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24 },
+  sheet: { maxHeight: '100%', flexShrink: 1, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: space.md },
   sheetTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
-  fieldLabel: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 16, marginBottom: 8 },
+  fieldLabel: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: space.sm, marginBottom: space.xs },
   input: { backgroundColor: colors.inputBackground, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12, fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary },
   half: { flex: 1, width: undefined },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   formError: { fontWeight: fonts.medium, color: colors.expense, fontSize: typeScale.caption, marginTop: 12 },
-  sheetActions: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  sheetActions: { flexDirection: 'row', gap: space.xs, marginTop: space.sm },
 });
 
 export default withScreen(BudgetPlannerScreen, { top:true, bottom:true });

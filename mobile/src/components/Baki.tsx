@@ -1,5 +1,6 @@
 import { AppText as Text } from '../ui/AppText';
 import {useInbox,fetchNotifications,changeNotices} from '../api/notifications';
+import { space } from '../ui/designTokens';
 import {useEffect,useState,useRef} from 'react';
 import { Alert, View } from 'react-native';
 import {Circle,Svg} from 'react-native-svg';
@@ -20,7 +21,7 @@ export function Status({value}:{value:string}){
 }
 function BalanceCard({b}:{b:Balance}){
  const c=useTheme(),ratio=progress(b);
- return <Card><View style={{flexDirection:'row',alignItems:'center',gap:16}}>
+ return <Card><View style={{flexDirection:'row',alignItems:'center',gap:space.sm}}>
   <View style={{width:84,height:84,alignItems:'center',justifyContent:'center'}}>
    <Svg width={84} height={84} style={{position:'absolute'}}>
     <Circle cx={42} cy={42} r={35} stroke={c.primaryPale} strokeWidth={8} fill="none"/>
@@ -29,7 +30,7 @@ function BalanceCard({b}:{b:Balance}){
    </Svg>
    <Label big>{Math.floor(ratio*100)}%</Label>
   </View>
-  <View style={{flex:1,gap:4}}><Label>Still due</Label><Label big>{rupees(b.due)}</Label><Status value={b.status}/></View>
+  <View style={{flex:1,gap:space.xxs}}><Label>Still due</Label><Label big>{rupees(b.due)}</Label><Status value={b.status}/></View>
  </View>
  <Label>Total baki   {rupees(b.total)}</Label><Label>Paid   {rupees(b.paid)}</Label>
  {!!b.waived&&<Label>Received {rupees(b.received)} · Waived {rupees(b.waived)}</Label>}
@@ -110,7 +111,7 @@ export function BakiPanel({target,revision,changed}:{target?:string;revision:num
   <Card><Link text={expanded?'Payments  ▴':'Payments  ▾'} press={()=>expand(!expanded)}/>
    {expanded&&<>
     {!ledger.payments.length&&<Label>No payments yet</Label>}
-    {ledger.payments.map(p=><View key={p.id} style={{gap:4,paddingVertical:8}}>
+    {ledger.payments.map(p=><View key={p.id} style={{gap:space.xxs,paddingVertical:space.xs}}>
      <Label big><Text style={{textDecorationLine:p.reversed_reason?'line-through':'none'}}>{p.type} · {rupees(p.amount_paise)}</Text></Label>
      <Label>{p.method} · {when(p.paid_at)} · {p.recorder}</Label>
      {!!p.reason&&<Label>{p.reason}</Label>}

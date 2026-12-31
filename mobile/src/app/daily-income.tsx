@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import { Alert, FlatList, Pressable, ScrollView, View } from 'react-native';
@@ -110,7 +111,7 @@ function DailyIncome(){
   const title={fontSize: typeScale.heading,fontWeight:fonts.semiBold,color:c.textPrimary};
   const sub={color:c.textSecondary,fontSize: typeScale.caption,fontWeight:fonts.regular};
   const line={flexDirection:'row' as const,alignItems:'center' as const,gap:10};
-  const card={backgroundColor:c.card,padding:16,borderRadius:20,borderWidth:1,borderColor:c.cardBorder,gap:12};
+  const card={backgroundColor:c.card,padding:space.sm,borderRadius:20,borderWidth:1,borderColor:c.cardBorder,gap:12};
   const touch={minHeight:44,minWidth:44,justifyContent:'center' as const,alignItems:'center' as const};
   function saved(key:string){
     setDay(key);setFocus(undefined);setFilter('');setTick(Date.now());haptic.success();
@@ -142,7 +143,7 @@ function DailyIncome(){
       <Pressable accessibilityLabel="Next day" disabled={staff||day>=today} style={touch} onPress={()=>{setFocus(undefined);setDay(shiftDay(day,1));}}>
         {!staff&&<Ionicons name="chevron-forward" size={21} color={day>=today?c.textSecondary:c.textPrimary}/>}</Pressable>
     </View>
-    <View style={{...line,paddingHorizontal:16,paddingVertical:6,gap:6}}>
+    <View style={{...line,paddingHorizontal:space.sm,paddingVertical:6,gap:6}}>
       {(['Income','Expenses','Overall'] as const).map(label=>{
         const active=tab===label;
         return <Pressable key={label} accessibilityRole="tab" accessibilityState={{selected:active}}
@@ -152,9 +153,9 @@ function DailyIncome(){
         </Pressable>;
       })}
     </View>
-    {!loaded?<View style={{padding:16,gap:12}}><Skeleton height={180} radius={20}/><Skeleton height={70} radius={14}/></View>:
+    {!loaded?<View style={{padding:space.sm,gap:12}}><Skeleton height={180} radius={20}/><Skeleton height={70} radius={14}/></View>:
     <FlatList key={tab} data={visible} keyExtractor={r=>r.clientId} refreshing={refreshing} onRefresh={refresh}
-      contentContainerStyle={{padding:20,paddingBottom:insets.bottom+90,gap:16}} keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{padding:20,paddingBottom:insets.bottom+90,gap:space.sm}} keyboardShouldPersistTaps="handled"
       ListHeaderComponent={<View style={{gap:12}}>
         {overall&&(['Selected day',monthLabel] as const).slice(0,staff?1:2).map((label,index)=>{
           const value=index?monthly:totals;
@@ -169,12 +170,12 @@ function DailyIncome(){
           </View>;
         })}
         {!query&&!overall&&<>
-          <View style={{...card,backgroundColor:c.ink,borderColor:c.ink,padding:24,gap:4}}>
+          <View style={{...card,backgroundColor:c.ink,borderColor:c.ink,padding:space.md,gap:space.xxs}}>
             <Text style={{...sub,color:c.onInkMuted}}>Daily {expense?'expenses':'income'} · {stats.count} entries</Text>
             <AnimatedNumber value={stats.total} format={money} style={{fontWeight:fonts.bold,fontSize: typeScale.display,lineHeight:42,color:c.onInk,fontVariant:['tabular-nums']}}/>
-            <View style={{...line,justifyContent:'space-between',marginTop:16}}>
+            <View style={{...line,justifyContent:'space-between',marginTop:space.sm}}>
               {[['Average',stats.average,`${stats.count} entries`],[monthLabel,month.total,`${month.count} entries`],[expense?'Highest spend':'Best day',month.best?.[1]??0,month.best?formatDateIST(dayStartMs(month.best[0])):'No entries']].map(([label,n,detail])=>
-                <View key={label} style={{flex:1,gap:4}}><Text style={{...sub,color:c.onInkMuted}}>{label}</Text>
+                <View key={label} style={{flex:1,gap:space.xxs}}><Text style={{...sub,color:c.onInkMuted}}>{label}</Text>
                   <AnimatedNumber value={Number(n)} format={money} style={{fontWeight:fonts.semiBold,fontSize: typeScale.body,color:c.onInk,textAlign:'left',fontVariant:['tabular-nums']}}/>
                   <Text style={{...sub,color:c.onInkMuted}} numberOfLines={1}>{String(detail)}</Text>
                 </View>)}
@@ -209,7 +210,7 @@ function DailyIncome(){
         </View>}>
           <Pressable style={{...card,...line}} onPress={()=>confirm(r,false)} onLongPress={()=>confirm(r,true)}>
             <View style={{width:40,height:40,borderRadius:14,backgroundColor:c.primaryPale,alignItems:'center',justifyContent:'center'}}><Text style={{color:channel.color,fontSize: typeScale.heading}}>{channel.icon}</Text></View>
-            <View style={{flex:1,gap:4}}>
+            <View style={{flex:1,gap:space.xxs}}>
               <Text style={title}><Highlight query={query} text={r.customerName||r.note||channel.name}/></Text>
               {!!r.customerName&&!!r.note&&<Text style={sub}><Highlight text={r.note} query={query}/></Text>}
               <Text style={sub}><Highlight text={(overall?(r.expense?'Expense · ':'Income · '):'')+channel.name+' · '+(r.authorName||r.addedBy)} query={query}/></Text>

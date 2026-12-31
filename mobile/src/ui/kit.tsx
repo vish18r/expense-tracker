@@ -15,12 +15,19 @@ import Button from '../components/Button';
 import Animated from 'react-native-reanimated';
 import { useEntrance } from './screenMotion';
 import { SheetHandle, useSheetDrag } from './sheetDrag';
+import { space, glass } from './designTokens';
+import { glassShadow } from './glass';
+import { withAlpha } from '../theme';
+import AmbientBackground from './AmbientBackground';
 
 /** Surface card: 20 px radius, a soft border in light mode, a border with no shadow in dark mode. Staggers in when its screen opens. */
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const colors = useTheme();
   const styles = useStyles(makeKitStyles);
   const entering = useEntrance();
-  return <Animated.View style={[styles.card, style]} entering={entering}>{children}</Animated.View>;
+  // Layered glass: translucent surface fill, soft 1px border, soft shadow (light mode only). No blur.
+  const glassFill = { backgroundColor: withAlpha(colors.card, glass.fillAlpha), ...glassShadow(colors.isDark, colors.black) };
+  return <Animated.View style={[styles.card, glassFill, style]} entering={entering}>{children}</Animated.View>;
 }
 
 /** Section heading, 18 px (heading scale). */
@@ -47,37 +54,40 @@ export function EmptyState({ icon, title, body, actionLabel, onAction }: { icon:
       </View>
       <Text style={styles.emptyTitle}>{title}</Text>
       {body ? <Text style={styles.emptyBody}>{body}</Text> : null}
-      {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} style={{ marginTop: 16, alignSelf: 'stretch' }} /> : null}
+      {actionLabel && onAction ? <Button label={actionLabel} onPress={onAction} style={{ marginTop: space.sm, alignSelf: 'stretch' }} /> : null}
     </View>
   );
 }
 
 const makeKitStyles = (c: Palette) => StyleSheet.create({
-  card: { backgroundColor: c.card, borderRadius: 20, borderWidth: 1, borderColor: c.cardBorder, padding: 16 },
-  sectionTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: c.textPrimary, marginTop: 24, marginBottom: 8 },
-  empty: { alignItems: 'center', paddingVertical: 32, paddingHorizontal: 20 },
-  emptyBadge: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  card: { borderRadius: 20, borderWidth: 1, padding: space.sm, borderColor: c.cardBorder },
+  sectionTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: c.textPrimary, marginTop: space.md, marginBottom: space.xs },
+  empty: { alignItems: 'center', paddingVertical: space.lg, paddingHorizontal: space.sm },
+  emptyBadge: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
   emptyTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: c.textPrimary, textAlign: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 56, paddingVertical: space.xs },
   rowIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   rowTitle: { fontWeight: fonts.medium, fontSize: typeScale.body, color: c.textPrimary },
-  rowSubtitle: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: c.textSecondary, marginTop: 2 },
-  sheet: { flexGrow:0, ...(c.blackTheme && {borderWidth:1,borderColor:c.cardBorder}), backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingBottom: 32, paddingTop: 8, gap: 12 },
-  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: 4 },
+  rowSubtitle: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: c.textSecondary, marginTop: space.xxs },
+  sheet: { flexGrow:0, ...(c.blackTheme && {borderWidth:1,borderColor:c.cardBorder}), backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: space.sm, paddingBottom: space.lg, paddingTop: space.xs, gap: space.xs+4 },
+  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, marginBottom: space.xxs },
   sheetTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: c.textPrimary },
-  emptyBody: { fontWeight: fonts.regular, fontSize: typeScale.body, color: c.textSecondary, textAlign: 'center', marginTop: 6 },
+  emptyBody: { fontWeight: fonts.regular, fontSize: typeScale.body, color: c.textSecondary, textAlign: 'center', marginTop: space.xs },
 });
 
 /** Page wrapper: theme background, 20 px side padding (8 pt grid), safe-area bottom padding. */
 export function Screen({ children, scroll = true, style, refreshControl }: { children: ReactNode; scroll?: boolean; style?: StyleProp<ViewStyle>; refreshControl?: React.ReactElement }) {
   const colors = useTheme();
   const insets = useSafeAreaInsets();
-  const pad = { paddingHorizontal: 20, paddingBottom: insets.bottom + 24 };
-  if (!scroll) return <View style={[{ flex: 1, backgroundColor: colors.background, ...pad }, style]}>{children}</View>;
+  const pad = { paddingHorizontal: 20, paddingBottom: insets.bottom + space.md };
+  if (!scroll) return <View style={[{ flex: 1, backgroundColor: colors.background }, style]}><AmbientBackground /><View style={{ flex: 1, ...pad }}>{children}</View></View>;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={[pad, style]} refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
-      {children}
-    </ScrollView>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <AmbientBackground />
+      <ScrollView style={{ flex: 1, backgroundColor: 'transparent' }} contentContainerStyle={[pad, style]} refreshControl={refreshControl} showsVerticalScrollIndicator={false}>
+        {children}
+      </ScrollView>
+    </View>
   );
 }
 

@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import { useCallback, useState } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
@@ -102,19 +103,19 @@ function DailyCollectionAllScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: space.xs },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   title: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary, flexShrink: 1 },
-  content: { paddingHorizontal: 20, paddingBottom: 24 },
+  content: { paddingHorizontal: 20, paddingBottom: space.md },
   // Day group heading: date as a section title, the day's total beneath it.
-  dayHeader: { marginTop: 24, marginBottom: 8 },
+  dayHeader: { marginTop: space.md, marginBottom: space.xs },
   dayTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   dayTotal: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 20, paddingVertical: 12, marginBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 20, paddingVertical: 12, marginBottom: space.xs },
   time: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.textSecondary, width: 64 },
   payer: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary },
   amount: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.income, fontVariant: ['tabular-nums'] },
-  empty: { fontWeight: fonts.regular, color: colors.textSecondary, textAlign: 'center', paddingVertical: 24 },
+  empty: { fontWeight: fonts.regular, color: colors.textSecondary, textAlign: 'center', paddingVertical: space.md },
 });
 
 export default withScreen(DailyCollectionAllScreen, { bottom:true });

@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import {useAnimationsOn} from '../ui/useMotionOn';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, PanResponder, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -222,17 +223,17 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   root: { flex: 1, flexDirection: 'row' },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay },
   panel: { backgroundColor: colors.background, height: '100%', borderTopRightRadius: 24, borderBottomRightRadius: 24, borderRightWidth: 1, borderColor: colors.cardBorder },
-  header: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, gap: 8, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border },
+  header: { paddingHorizontal: 20, paddingTop: space.xs, paddingBottom: space.sm, gap: space.xs, alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border },
   brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
   brandName: { textAlign: 'center', color: colors.textPrimary, fontWeight: fonts.semiBold, fontSize: typeScale.heading },
-  userName: { color: colors.textPrimary, fontWeight: fonts.medium, fontSize: typeScale.body, marginTop: 8, textAlign: 'center', alignSelf: 'stretch' },
-  rolePill: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.primaryPale },
+  userName: { color: colors.textPrimary, fontWeight: fonts.medium, fontSize: typeScale.body, marginTop: space.xs, textAlign: 'center', alignSelf: 'stretch' },
+  rolePill: { alignSelf: 'center', paddingHorizontal: 12, paddingVertical: space.xxs, borderRadius: 999, backgroundColor: colors.primaryPale },
   roleText: { color: colors.primaryDark, fontWeight: fonts.semiBold, fontSize: typeScale.caption },
-  quickRow: { flexDirection: 'row', flexWrap:'wrap', paddingHorizontal: 20, paddingTop: 12, gap: 8 },
+  quickRow: { flexDirection: 'row', flexWrap:'wrap', paddingHorizontal: 20, paddingTop: 12, gap: space.xs },
   quickBtn: { flexDirection: 'row', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 16, alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
   quickText: { color: colors.primary, fontWeight: fonts.semiBold, fontSize: typeScale.body },
-  list: { paddingHorizontal: 12, paddingVertical: 12, gap: 4 },
-  separator: { height: 1, backgroundColor: colors.border, marginVertical: 8, marginHorizontal: 8 },
+  list: { paddingHorizontal: 12, paddingVertical: 12, gap: space.xxs },
+  separator: { height: 1, backgroundColor: colors.border, marginVertical: space.xs, marginHorizontal: space.xs },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 12, borderRadius: 16, overflow: 'hidden' },
   itemActive: { backgroundColor: colors.primaryPale },
   indicator: { position: 'absolute', left: 0, top: 14, bottom: 14, width: 4, borderRadius: 2, backgroundColor: colors.primary },
@@ -242,8 +243,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   itemTextActive: { color: colors.primaryDark, fontWeight: fonts.semiBold },
   badge: { minWidth: 24, minHeight: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: colors.onPrimary, fontWeight: fonts.bold, fontSize: typeScale.caption },
-  footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border, gap: 8 },
+  footer: { paddingHorizontal: space.sm, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.border, gap: space.xs },
   footerVersion: { color: colors.textSecondary, fontWeight: fonts.regular, fontSize: typeScale.caption, textAlign: 'center' },
-  logout: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.expense },
+  logout: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.expense },
   logoutText: { color: colors.expense, fontWeight: fonts.semiBold, fontSize: typeScale.body },
 });

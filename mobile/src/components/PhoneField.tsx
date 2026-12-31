@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { StyleSheet, View } from 'react-native';
 import { useStyles, useTheme } from '../themeMode';
 import type { Palette } from '../theme';
@@ -41,13 +42,13 @@ export default function PhoneField({ value, onChangeText, error }: Props) {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  container: { marginBottom: 16 },
-  label: { fontSize: typeScale.body, color: colors.textPrimary, marginBottom: 8 },
-  row: { flexDirection: 'row', gap: 8 },
+  container: { marginBottom: space.sm },
+  label: { fontSize: typeScale.body, color: colors.textPrimary, marginBottom: space.xs },
+  row: { flexDirection: 'row', gap: space.xs },
   countryCode: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: space.xxs,
     paddingHorizontal: 12,
     minHeight: 52,
     borderWidth: 1,
@@ -65,9 +66,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderColor: colors.cardBorder,
     borderRadius: 16,
     minHeight: 52,
-    paddingHorizontal: 16,
+    paddingHorizontal: space.sm,
     fontSize: typeScale.body,
     color: colors.textPrimary,
   },
-  error: { fontSize: typeScale.caption, color: colors.expense, marginTop: 4 },
+  error: { fontSize: typeScale.caption, color: colors.expense, marginTop: space.xxs },
 });

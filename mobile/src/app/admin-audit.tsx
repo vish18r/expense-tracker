@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { memo, useCallback, useState } from 'react';
@@ -76,7 +77,7 @@ function AdminAuditScreen() {
         refreshing={loading && items.length === 0}
         onRefresh={() => load(true)}
         ListEmptyComponent={
-          loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : <EmptyState icon="document-text-outline" title="No audit entries yet" body="Actions taken by staff and admins will appear here." />
+          loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: space.md }} /> : <EmptyState icon="document-text-outline" title="No audit entries yet" body="Actions taken by staff and admins will appear here." />
         }
         ListFooterComponent={
           hasNext ? (
@@ -89,14 +90,14 @@ function AdminAuditScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  list: { paddingHorizontal: 20, paddingTop: 8, gap: 12, paddingBottom: 24 },
-  row: { padding: 16, gap: 6 },
-  rowTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  list: { paddingHorizontal: 20, paddingTop: space.xs, gap: 12, paddingBottom: space.md },
+  row: { padding: space.sm, gap: 6 },
+  rowTop: { flexDirection: 'row', justifyContent: 'space-between', gap: space.xs },
   action: { flexShrink: 1, fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.primary },
   time: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   detail: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary },
   meta: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
-  more: { marginTop: 8 },
+  more: { marginTop: space.xs },
 });
 
 export default withScreen(AdminAuditScreen, { bottom:true });

@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text, AnimatedAppText } from '../../ui/AppText';
+import { space } from '../../ui/designTokens';
 import { memo, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -92,23 +93,23 @@ export default memo(Bubble);
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   // User messages: primary fill, the tail sits bottom-right.
-  userRow: { alignItems: 'flex-end', marginVertical: 8 },
-  userBubble: { maxWidth: '80%', backgroundColor: colors.blackTheme ? colors.surface : colors.primary, ...(colors.blackTheme && {borderWidth:1,borderColor:colors.border}), borderRadius: 20, borderBottomRightRadius: 4, paddingHorizontal: 16, paddingVertical: 12 },
+  userRow: { alignItems: 'flex-end', marginVertical: space.xs },
+  userBubble: { maxWidth: '80%', backgroundColor: colors.blackTheme ? colors.surface : colors.primary, ...(colors.blackTheme && {borderWidth:1,borderColor:colors.border}), borderRadius: 20, borderBottomRightRadius: 4, paddingHorizontal: space.sm, paddingVertical: 12 },
   userText: { fontWeight: fonts.regular, color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontSize: typeScale.body, lineHeight: 22 },
   // Ayra messages: card surface with a border, the tail sits top-left, avatar on the left.
-  aiRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginVertical: 8, paddingRight: 32 },
+  aiRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs, marginVertical: space.xs, paddingRight: space.lg },
   avatar: { marginTop: 2 },
   aiCol: { flexShrink: 1 },
-  aiBubble: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 20, borderTopLeftRadius: 4, paddingHorizontal: 16, paddingVertical: 12 },
+  aiBubble: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 20, borderTopLeftRadius: 4, paddingHorizontal: space.sm, paddingVertical: 12 },
   neutralBubble: { backgroundColor: colors.primaryPale, borderColor: colors.primaryStrongTint },
   aiText: { fontWeight: fonts.regular, color: colors.textPrimary, fontSize: typeScale.body, lineHeight: 22 },
-  didYouMean: { fontWeight: fonts.semiBold, color: colors.primaryPressed, fontSize: typeScale.caption, marginBottom: 4 },
-  didYouMeanLine: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption, marginTop: 8, marginLeft: 4 },
+  didYouMean: { fontWeight: fonts.semiBold, color: colors.primaryPressed, fontSize: typeScale.caption, marginBottom: space.xxs },
+  didYouMeanLine: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption, marginTop: space.xs, marginLeft: space.xxs },
   errorBubble: { backgroundColor: colors.expensePale, borderColor: colors.expensePale },
   errorText: { color: colors.textPrimary },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.background, justifyContent: 'center', borderWidth: 1, borderColor: colors.primaryStrongTint },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs },
+  chip: { minHeight: 44, paddingHorizontal: space.sm, borderRadius: 999, backgroundColor: colors.background, justifyContent: 'center', borderWidth: 1, borderColor: colors.primaryStrongTint },
   chipText: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.primaryPressed },
-  notMeantBtn: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 4 },
+  notMeantBtn: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: space.xxs },
   notMeantText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.primaryPressed, textDecorationLine: 'underline' },
 });

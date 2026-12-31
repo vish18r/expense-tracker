@@ -6,7 +6,7 @@ import com.expensetracker.domain.repository.category.CategoryRepository;
 import com.expensetracker.api.rest.category.dto.CategoryRequest;
 import com.expensetracker.api.rest.category.dto.CategoryResponse;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.PageImpl;
@@ -24,19 +24,22 @@ import java.util.UUID;
 @Service
 public class CategoryService {
 
+    private final CategoryReader reader;
     private final CategoryRepository categoryRepository;
 
     /**
      * Creates the service with its repository dependency.
      *
      * @param categoryRepository repository for persisted categories
+     * @param reader cache-aware query service
      */
-    public CategoryService(CategoryRepository categoryRepository) {
+    public CategoryService(CategoryRepository categoryRepository, CategoryReader reader) {
+        this.reader = reader;
         this.categoryRepository = categoryRepository;
     }
 
     /**
-     * Lists categories owned by the given user. Backed by {@link #listAllForUser}, which is
+     * Lists categories owned by the given user. Backed by {@link CategoryReader#listAllForUser}, which is
      * cached -- a user's category count is always small (a handful to a few dozen), so paging
      * is applied in memory over the cached full list rather than re-querying the database on
      * every page.
@@ -46,26 +49,10 @@ public class CategoryService {
      * @return a page of {@link CategoryResponse}
      */
     public Page<CategoryResponse> list(UUID userId, Pageable pageable) {
-        List<CategoryResponse> all = listAllForUser(userId);
-        int start = Math.min((int) pageable.getOffset(), all.size());
+        List<CategoryResponse> all = reader.listAllForUser(userId);
+        int start = (int) Math.min(pageable.getOffset(), all.size());
         int end = Math.min(start + pageable.getPageSize(), all.size());
         return new PageImpl<>(all.subList(start, end), pageable, all.size());
-    }
-
-    /**
-     * Returns every non-deleted category owned by the given user, cached for 10 minutes (see
-     * {@link com.expensetracker.config.CacheConfig}) since categories rarely change. The cache
-     * is cleared immediately on create/update/delete by this same user (see
-     * {@link #create}/{@link #update}/{@link #delete}), so this TTL only matters as a fallback.
-     *
-     * @param userId the owning user's id
-     * @return all matching categories, oldest first
-     */
-    @Cacheable(cacheNames = "categories", key = "#userId")
-    public List<CategoryResponse> listAllForUser(UUID userId) {
-        return categoryRepository.findByUserIdAndDeletedFalse(userId).stream()
-                .map(CategoryResponse::from)
-                .toList();
     }
 
     /**

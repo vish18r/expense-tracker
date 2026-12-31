@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen } from '../ui/Screen';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
@@ -137,16 +138,16 @@ function DeleteAccountScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, gap: 16, paddingBottom: 24 },
-  warning: { backgroundColor: colors.expensePale, borderRadius: 20, padding: 16, gap: 8, borderWidth: 1, borderColor: colors.cardBorder },
-  warningHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  content: { padding: 20, gap: space.sm, paddingBottom: space.md },
+  warning: { backgroundColor: colors.expensePale, borderRadius: 20, padding: space.sm, gap: space.xs, borderWidth: 1, borderColor: colors.cardBorder },
+  warningHead: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   warningTitle: { flex: 1, fontSize: typeScale.body, fontWeight: fonts.semiBold, color: colors.textPrimary },
-  warningText: { fontSize: typeScale.caption, color: colors.textPrimary, marginTop: 4 },
-  bulletRow: { flexDirection: 'row', gap: 8, paddingRight: 8 },
+  warningText: { fontSize: typeScale.caption, color: colors.textPrimary, marginTop: space.xxs },
+  bulletRow: { flexDirection: 'row', gap: space.xs, paddingRight: space.xs },
   bullet: { fontSize: typeScale.body, color: colors.textPrimary },
   bulletText: { flex: 1, fontSize: typeScale.body, color: colors.textPrimary, lineHeight: 20 },
-  warningStrong: { fontSize: typeScale.body, fontWeight: fonts.semiBold, color: colors.expense, marginTop: 4 },
-  errorBox: { backgroundColor: colors.expensePale, borderRadius: 16, padding: 16, gap: 8 },
+  warningStrong: { fontSize: typeScale.body, fontWeight: fonts.semiBold, color: colors.expense, marginTop: space.xxs },
+  errorBox: { backgroundColor: colors.expensePale, borderRadius: 16, padding: space.sm, gap: space.xs },
   errorText: { color: colors.textPrimary, fontSize: typeScale.body, lineHeight: 20 },
   retryBtn: {
     alignSelf: 'flex-start',
@@ -160,7 +161,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     justifyContent: 'center',
   },
   retryText: { color: colors.expense, fontWeight: fonts.semiBold },
-  deleteBtn: { minHeight: 52, borderRadius: 16, backgroundColor: colors.expense, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  deleteBtn: { minHeight: 52, borderRadius: 16, backgroundColor: colors.expense, alignItems: 'center', justifyContent: 'center', marginTop: space.xs },
   deleteBtnDisabled: { opacity: 0.4 },
   deleteText: { color: colors.onExpense, fontWeight: fonts.semiBold, fontSize: typeScale.body },
 });

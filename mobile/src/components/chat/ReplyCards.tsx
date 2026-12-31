@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
+import { space } from '../../ui/designTokens';
 import { StyleSheet, View } from 'react-native';
 import { useStyles, useTheme } from '../../themeMode';
 import { fonts, type Palette } from '../../theme';
@@ -74,15 +75,15 @@ export default function ReplyCards({ cards }: { cards: ChatCard[] }) {
 
 // Inner cards sit on the Ayra bubble, so they use the surface token with a hairline border.
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  card: { marginTop: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 16, padding: 12, gap: 12 },
-  catRow: { gap: 4 },
-  catTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  card: { marginTop: space.xs, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.cardBorder, borderRadius: 16, padding: 12, gap: 12 },
+  catRow: { gap: space.xxs },
+  catTop: { flexDirection: 'row', justifyContent: 'space-between', gap: space.xs },
   catName: { flexShrink: 1, fontWeight: fonts.medium, color: colors.textPrimary, fontSize: typeScale.caption },
   catAmount: { fontWeight: fonts.semiBold, color: colors.textPrimary, fontSize: typeScale.caption, fontVariant: ['tabular-nums'] },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.primaryPale, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
   catPercent: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.small, alignSelf: 'flex-end' },
-  cmpRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cmpRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   cmpSub: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.small, marginTop: 1 },
   cmpChange: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, fontVariant: ['tabular-nums'] },
 });

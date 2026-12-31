@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
+import { space } from '../../ui/designTokens';
 import {DURATION as timings} from '../../motion';
 import {cancelAnimation} from 'react-native-reanimated';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
@@ -75,16 +76,16 @@ function Tile({ icon, tint, pale, label, value }: { icon: 'arrow-down' | 'arrow-
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  card: { ...(colors.blackTheme && {borderColor:colors.cardBorder,borderWidth:1,borderBottomWidth:0}), backgroundColor: colors.ink, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, marginTop: 16, overflow: 'hidden' },
+  card: { ...(colors.blackTheme && {borderColor:colors.cardBorder,borderWidth:1,borderBottomWidth:0}), backgroundColor: colors.ink, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, marginTop: space.sm, overflow: 'hidden' },
   glow: { position: 'absolute', top: -80, right: -80, width: 220, height: 220, borderRadius: 110, backgroundColor: colors.primary, opacity: colors.blackTheme ? 0 : 0.14 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { flexShrink:1, color: colors.onInkMuted, fontSize: typeScale.caption, fontWeight: '600' },
-  monthPill: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 8 },
+  monthPill: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, minHeight: 44, paddingHorizontal: space.xs },
   monthText: { color: colors.onInkMuted, fontSize: typeScale.caption, fontWeight: '600' },
-  amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+  amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.xxs },
   amount: { fontVariant:['tabular-nums'], color: colors.onInk, fontSize: typeScale.display, fontWeight: '800', flex: 1 },
   eye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  tiles: { ...(colors.blackTheme && {borderColor:colors.cardBorder,borderWidth:1,borderTopWidth:0}), flexDirection: 'row', gap: 8, backgroundColor: colors.ink, paddingHorizontal: 12, paddingBottom: 12, borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
+  tiles: { ...(colors.blackTheme && {borderColor:colors.cardBorder,borderWidth:1,borderTopWidth:0}), flexDirection: 'row', gap: space.xs, backgroundColor: colors.ink, paddingHorizontal: 12, paddingBottom: 12, borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
   tile: { flexGrow:1, flexShrink:1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.onDarkFaint, borderRadius: 16, padding: 14 },
   tileCircle: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   tileLabel: { color: colors.onInkMuted, fontSize: typeScale.small },

@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { usePathname } from 'expo-router';
@@ -97,6 +98,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     zIndex: 1000,
     elevation: 1000,
   },
-  title: { fontSize: typeScale.heading, fontWeight: '600', color: colors.textPrimary, marginBottom: 24 },
+  title: { fontSize: typeScale.heading, fontWeight: '600', color: colors.textPrimary, marginBottom: space.md },
   button: { maxWidth: 280 },
 });

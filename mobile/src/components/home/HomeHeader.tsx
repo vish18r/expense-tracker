@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
+import { space } from '../../ui/designTokens';
 import {useContext} from 'react';
 import { ScreenHeader,PreviewSize,useGrid } from '../../ui/Screen';
 import { StyleSheet, View } from 'react-native';
@@ -66,12 +67,12 @@ export default function HomeHeader({ unread, pending = 0, onMenu }: Props) {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal:0,marginHorizontal: -8, gap: 4 },
-  brand: { width: 92, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal:0,marginHorizontal: -8, gap: space.xxs },
+  brand: { width: 92, flexDirection: 'row', alignItems: 'center', gap: space.xxs },
   name: { flex: 1, minWidth: 0, textAlign: 'center', color: colors.textPrimary, fontSize: typeScale.heading, fontWeight: '700', includeFontPadding: false },
-  actions: { width: 92, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  actions: { width: 92, flexDirection: 'row', alignItems: 'center', gap: space.xxs },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 11, right: 12, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.expense, borderWidth: 1.5, borderColor: colors.primary },
-  badge: { position: 'absolute', top: 4, right: 4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.expense, borderWidth: 1.5, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: 4, right: 4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: space.xxs, backgroundColor: colors.expense, borderWidth: 1.5, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: colors.onExpense, fontSize: typeScale.small, fontWeight: '800' },
 });

@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
@@ -67,7 +68,7 @@ export default function SyncStatusLabel({ warningsOnly = false }: { warningsOnly
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingVertical: 4, paddingHorizontal: 4 },
+  wrap: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingVertical: space.xxs, paddingHorizontal: space.xxs },
   tap: { minHeight: 44 },
   dot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
   warn: { backgroundColor: colors.warning },

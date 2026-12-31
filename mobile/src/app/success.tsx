@@ -1,5 +1,6 @@
 import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
+import { space } from '../ui/designTokens';
 import { AppText as Text } from '../ui/AppText';
 import {useAnimationsOn} from '../ui/useMotionOn';
 import { withScreen } from '../ui/Screen';
@@ -137,19 +138,19 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   circleWrap: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center' },
   circle: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.primary, borderWidth: 4, borderColor: colors.onPrimaryMuted, alignItems: 'center', justifyContent: 'center' },
-  body: { paddingHorizontal: 20, gap: 24, marginTop: -8 },
+  body: { paddingHorizontal: 20, gap: space.md, marginTop: -8 },
   title: { fontWeight: fonts.bold, fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center' },
-  subtitle: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginTop: 8 },
-  card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 16 },
+  subtitle: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginTop: space.xs },
+  card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: space.sm, gap: space.sm },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   rowLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   rowValue: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary },
   rowValueBold: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
-  budget: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.cardBorder, paddingTop: 16, gap: 8 },
+  budget: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.cardBorder, paddingTop: space.sm, gap: space.xs },
   budgetTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   track: { height: 8, borderRadius: 4, backgroundColor: colors.primaryPale, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  actions: { gap: 8 },
+  actions: { gap: space.xs },
   primaryBtn: { minHeight: 52, borderRadius: 16, ...actionSurface(colors), alignItems: 'center', justifyContent: 'center' },
   primaryText: { fontWeight: fonts.semiBold, color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontSize: typeScale.body },
   linkBtn: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },

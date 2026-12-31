@@ -1,7 +1,11 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
-import { useCallback, useRef, useState } from 'react';
+import { space } from '../../ui/designTokens';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { DURATION } from '../../motion';
+import { useAnimationsOn } from '../../ui/useMotionOn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
@@ -33,6 +37,18 @@ export default function AccountMenu() {
     return () => { active = false; setPhoto(null); };
   }, [who.ready, who.email]));
   const close = () => setTop(null);
+  // Origin-aware open: the panel grows out of the avatar's corner (top right) instead of appearing in place.
+  const on = useAnimationsOn();
+  const open = useSharedValue(0);
+  useEffect(() => {
+    if (top === null) return;
+    open.value = on ? withTiming(1, { duration: DURATION.quick, easing: Easing.out(Easing.cubic) }) : 1;
+  }, [top, on, open]);
+  const panelStyle = useAnimatedStyle(() => ({
+    opacity: open.value,
+    transformOrigin: 'top right',
+    transform: [{ scale: 0.92 + 0.08 * open.value }],
+  }));
   const initials = who.name.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
   const avatar = photo ? (
     <Image source={{ uri: photo }} style={styles.avatar} resizeMode="cover"
@@ -57,11 +73,11 @@ export default function AccountMenu() {
         <View style={[styles.overlay, { paddingTop: top ?? safe.top, paddingBottom: safe.bottom + 12 }]}>
           <Pressable accessibilityLabel="Close account menu" accessibilityRole="button"
             style={StyleSheet.absoluteFill} onPress={close} />
-          <View style={styles.panel} accessibilityViewIsModal>
+          <Animated.View style={[styles.panel, panelStyle]} accessibilityViewIsModal>
             <ScrollView bounces={false}>
               <View style={styles.identity}>
                 <View style={styles.avatar}>{avatar}</View>
-                <View style={{ flex: 1, gap: 4 }}>
+                <View style={{ flex: 1, gap: space.xxs }}>
                   <Text style={styles.name}>{who.name || 'My account'}</Text>
                   {!!who.email && <Text style={styles.detail}>{who.email}</Text>}
                   {!!who.phoneNumber && <Text style={styles.detail}>{who.phoneNumber}</Text>}
@@ -86,7 +102,7 @@ export default function AccountMenu() {
                 );
               })}
             </ScrollView>
-          </View>
+          </Animated.View>
         </View>
       </Modal>
     </View>
@@ -99,11 +115,11 @@ const makeStyles = (c: Palette) => StyleSheet.create({
     borderWidth: 1, borderColor: c.cardBorder, overflow: 'hidden', elevation: 8 },
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.inputBackground },
   initials: { fontWeight: '800', fontSize: typeScale.body, color: c.primary },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: space.sm },
   name: { fontSize: typeScale.heading, fontWeight: '700', color: c.textPrimary },
   detail: { fontSize: typeScale.caption, color: c.textSecondary },
   role: { alignSelf: 'flex-start', marginTop: 3, backgroundColor: c.inputBackground, color: c.primary,
-    paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, fontSize: typeScale.caption, fontWeight: '700' },
+    paddingVertical: space.xxs, paddingHorizontal: 10, borderRadius: 12, fontSize: typeScale.caption, fontWeight: '700' },
   shop: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.inputBackground,
     marginHorizontal: 12, marginBottom: 12, borderRadius: 12, padding: 12 },
   action: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingVertical: 15,

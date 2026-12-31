@@ -1,5 +1,6 @@
 import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
+import { space } from '../ui/designTokens';
 import { AppText as Text } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import { useCallback, useState } from 'react';
@@ -234,29 +235,29 @@ function DetailRow({ label, value, last }: { label: string; value: string; last?
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: space.xs },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   heroTitle: { fontWeight: fonts.semiBold, color: colors.textPrimary, fontSize: typeScale.heading },
-  content: { paddingHorizontal: 20, paddingBottom: 24, gap: 16 },
-  hero: { alignItems: 'center', paddingVertical: 24, paddingHorizontal: 20 },
+  content: { paddingHorizontal: 20, paddingBottom: space.md, gap: space.sm },
+  hero: { alignItems: 'center', paddingVertical: space.md, paddingHorizontal: 20 },
   avatarWrap: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   category: { fontWeight: fonts.semiBold, color: colors.textPrimary, fontSize: typeScale.heading, maxWidth: '90%' },
   merchant: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption, marginTop: 2 },
   amount: { fontWeight: fonts.bold, fontSize: typeScale.display, marginTop: 12, fontVariant: ['tabular-nums'] },
-  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.incomePale, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginTop: 12 },
+  statusPill: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, backgroundColor: colors.incomePale, borderRadius: 999, paddingHorizontal: 12, paddingVertical: space.xxs, marginTop: 12 },
   statusText: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.income },
   detailCard: { paddingHorizontal: 20, paddingVertical: 0 },
-  detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
+  detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.cardBorder },
   detailRowLast: { borderBottomWidth: 0 },
   detailLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   detailValue: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary, flexShrink: 1, textAlign: 'right' },
   receiptLabel: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.textSecondary, marginBottom: 12 },
   receiptImage: { width: '100%', height: 200, borderRadius: 16, backgroundColor: colors.surface },
-  tipCard: { flexDirection: 'row', gap: 12, backgroundColor: colors.primaryPale, borderRadius: 20, padding: 16, alignItems: 'center' },
+  tipCard: { flexDirection: 'row', gap: 12, backgroundColor: colors.primaryPale, borderRadius: 20, padding: space.sm, alignItems: 'center' },
   tipText: { flex: 1, fontWeight: fonts.regular, color: colors.textPrimary, fontSize: typeScale.body, lineHeight: 22 },
   actionsRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   deleteBtn: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.expensePale, alignItems: 'center', justifyContent: 'center' },
-  editBtn: { flex: 1, minHeight: 52, flexDirection: 'row', gap: 8, ...actionSurface(colors), borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  editBtn: { flex: 1, minHeight: 52, flexDirection: 'row', gap: space.xs, ...actionSurface(colors), borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   editText: { fontWeight: fonts.semiBold, color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontSize: typeScale.body },
 });
 

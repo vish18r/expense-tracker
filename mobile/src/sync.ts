@@ -207,7 +207,7 @@ const realDeps: SyncEngineDeps<SyncCategoryRow, SyncTransactionRow, SyncCategory
   getLastSyncedAt,
   setLastSyncedAt,
   // Retrying single rows cannot help when there is no connection or the login was rejected.
-  isFatal: (e) => e instanceof NetworkError || e instanceof AuthError,
+  isFatal: (e) => e instanceof NetworkError || e instanceof AuthError || (e instanceof ApiError && e.status===403),
 };
 
 /** Short, human reason shown next to "Sync problem". */

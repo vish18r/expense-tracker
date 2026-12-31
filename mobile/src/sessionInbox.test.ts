@@ -98,10 +98,14 @@ test('rendered mock layout snapshots with shared headers and list rows',()=>{
    deps[prefix+'typography']=typography;
    deps[prefix+'ui/AppText']=appText;
  }
+ deps['./designTokens']=load('ui/designTokens.ts',deps);
+ deps['./glass']=load('ui/glass.ts',deps);
+ deps['./AmbientBackground']=load('ui/AmbientBackground.tsx',deps);
  deps['./Screen']=load('ui/Screen.tsx',deps);
  deps['./kit']=load('ui/kit.tsx',deps);
  const shared=new Proxy({...deps,'expo-router':{},'../../themeMode':deps['../themeMode'],'../../theme':theme,
   '../../ui/Screen':deps['./Screen'],'../../ui/kit':deps['./kit'],'../ui/Screen':deps['./Screen'],
+  '../../ui/designTokens':deps['./designTokens'],'../ui/designTokens':deps['./designTokens'],
   '../brand':{AI_NAME:'Ayra',APP_NAME:'MoneyLife'},'../../brand':{AI_NAME:'Ayra',APP_NAME:'MoneyLife'},'../../ui/PressableScale':web.Pressable,'../ui/PressableScale':web.Pressable,
   '../ui/Stagger':web.View,'react-native-gesture-handler/ReanimatedSwipeable':web.View,
   'expo-file-system/legacy':{documentDirectory:''}},
@@ -119,15 +123,15 @@ test('rendered mock layout snapshots with shared headers and list rows',()=>{
   const wrap=(component:any)=>render(React.createElement(deps['./Screen'].PreviewSize.Provider,{value:{width,scale}},
     React.createElement(web.View,{style:{width}},component)));
   const profile=wrap(React.createElement(Row,{label:'Account',icon:'person',detail:'Sample shop'}));
-  assert.ok(profile.includes('Account')&&profile.includes('Sample shop')&&profile.includes('font-size:'+17*scale+'px'));
+  assert.ok(profile.includes('Account')&&profile.includes('Sample shop')&&profile.includes('font-size:'+16*scale+'px'));
   assert.deepEqual(snapshot(profile),[
-   bold+'/'+17*scale+'px/'+Math.ceil(17*scale*1.35)+'px',
-   regular+'/'+14*scale+'px/'+Math.ceil(14*scale*1.35)+'px',
+   bold+'/'+16*scale+'px/'+Math.ceil(16*scale*1.35)+'px',
+   regular+'/'+12*scale+'px/'+Math.ceil(12*scale*1.35)+'px',
   ]);
   for(const isRead of [true,false]){
    const html=wrap(React.createElement(Card,{index:0,n:{type:'AI_INSIGHT',ids:['a','b'],isRead,body:'Weekly summary',createdAt:''}}));
    assert.ok(html.includes('Ayra · 2')&&html.includes('Weekly summary'));
-   assert.deepEqual(snapshot(html),[(isRead?regular:bold)+'/17px/23px',regular+'/14px/19px',regular+'/14px/19px']);
+   assert.deepEqual(snapshot(html),[(isRead?regular:bold)+'/16px/22px',regular+'/12px/17px',regular+'/12px/18px']);
    assert.equal(html.includes('aria-label="Unread"'),!isRead);
   }
   for(const item of cases){

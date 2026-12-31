@@ -1,9 +1,10 @@
 import {scale as typeScale} from '../typography';
 import { AnimatedAppText } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import {DURATION as timings} from '../motion';
 import { withScreen } from '../ui/Screen';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import Animated, {
   Easing,
@@ -42,7 +43,16 @@ function LaunchGate() {
       if (!cancelled && (current === loggedIn || !current)) router.replace(current ? route : loggedIn ? '/login' : route);
     };
 
-    void go().catch(() => { if (!cancelled) router.replace('/login'); });
+    const check = () => {
+      void go().catch(() => {
+        if (cancelled) return;
+        Alert.alert('Unable to open your account', 'Check your connection and try again.', [
+          {text:'Try again',onPress:()=>{if(!cancelled)check();}},
+          {text:'Go to login',onPress:()=>{if(!cancelled)router.replace('/login');}},
+        ], {cancelable:false});
+      });
+    };
+    check();
     return () => { cancelled=true; };
   }, []);
 
@@ -82,7 +92,7 @@ function LaunchGate() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
-  name: { color: colors.textPrimary, fontSize: typeScale.title, marginTop: 24, letterSpacing: 0.5 },
+  name: { color: colors.textPrimary, fontSize: typeScale.title, marginTop: space.md, letterSpacing: 0.5 },
 });
 
 export default withScreen(LaunchGate, { top:true, bottom:true });

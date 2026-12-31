@@ -1,5 +1,6 @@
 import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
+import { space } from '../ui/designTokens';
 import { AppText as Text } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -105,7 +106,7 @@ function NotificationsScreen() {
       {offline || pending.length ? <Text style={styles.offlineNote}>{pending.length?'Changes waiting to sync':'Showing saved notifications (offline)'}</Text> : null}
 
       {loading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
+        <ActivityIndicator style={{ marginTop: space.xl }} color={colors.primary} />
       ) : (
         <SectionList
           sections={sections}
@@ -132,7 +133,7 @@ function Card({n,index}:{n:AppNotification;index:number}) {
     <Stagger index={Math.min(index, 8)}>
       <ReanimatedSwipeable onSwipeableOpen={()=>changeNotices('dismiss',[n])} overshootRight={false} renderRightActions={()=>(
         <PressableScale accessibilityRole="button" accessibilityLabel="Dismiss notification"
-          style={{backgroundColor:colors.expense,padding:16,justifyContent:'center',borderRadius:16,marginBottom:8}}
+          style={{backgroundColor:colors.expense,padding:space.sm,justifyContent:'center',borderRadius:16,marginBottom:space.xs}}
           onPress={()=>changeNotices('dismiss',[n])}><Text style={{color:colors.onExpense}}>Dismiss</Text></PressableScale>
       )}>
       <PressableScale
@@ -160,24 +161,24 @@ function Card({n,index}:{n:AppNotification;index:number}) {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: space.xs },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   title: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, paddingVertical: 8 },
-  offlineNote: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, paddingHorizontal: 20, paddingBottom: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingHorizontal: 20, paddingVertical: space.xs },
+  offlineNote: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, paddingHorizontal: 20, paddingBottom: space.xxs },
   // Section titles: a caption-size heading with the group label kept in capitals.
-  sectionHeader: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, letterSpacing: 1, color: colors.textSecondary, marginTop: 24, marginBottom: 8 },
-  empty: { fontWeight: fonts.regular, textAlign: 'center', color: colors.textSecondary, marginTop: 48 },
+  sectionHeader: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, letterSpacing: 1, color: colors.textSecondary, marginTop: space.md, marginBottom: space.xs },
+  empty: { fontWeight: fonts.regular, textAlign: 'center', color: colors.textSecondary, marginTop: space.xxl },
   // One grouped card per notification: card surface, 20 px radius, hairline border.
-  card: { flexDirection: 'row', gap: 16, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, marginBottom: 8 },
+  card: { flexDirection: 'row', gap: space.sm, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: space.sm, marginBottom: space.xs },
   cardDark: { backgroundColor: colors.card, borderColor: colors.primaryStrongTint },
   iconWrap: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   cardTitle: { flex: 1, fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
   time: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  cardBody: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 4, lineHeight: 18 },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  cardBody: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: space.xxs, lineHeight: 18 },
+  actions: { flexDirection: 'row', gap: space.xs, marginTop: 12 },
   showBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, ...actionSurface(colors), justifyContent: 'center' },
   showText: { fontWeight: fonts.semiBold, color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontSize: typeScale.caption },
   laterBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, justifyContent: 'center' },

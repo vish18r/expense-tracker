@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Alert,FlatList,Pressable,View,RefreshControl,ActivityIndicator} from 'react-native';
+import { space } from '../ui/designTokens';
 import {router,useFocusEffect,useLocalSearchParams,Redirect} from 'expo-router';
 import {Ionicons} from '@expo/vector-icons';
 import {AppText as Text} from '../ui/AppText';
@@ -115,9 +116,28 @@ function Book(){
  async function mutate(url:string,method:string,message:string){
   try{await personal(url,method);changed();showPersonalNotice(message)}catch(e){showPersonalNotice('Unable to save',failure(e))}
  }
+ // Render a temporary status overlay without overwriting confirmed page data.
+ const updating=useRef(new Set<string>());
+ const [pendingStatus,setPendingStatus]=useState<Record<string,boolean>>({});
+ async function changeStatus(f:Friend){
+  if(updating.current.has(f.id))return;
+  updating.current.add(f.id);
+  setPendingStatus(old=>({...old,[f.id]:!f.active}));
+  try{
+   await personal('/friends/'+f.id+(f.active?'':'/restore'),f.active?'DELETE':'POST');
+   setRows(old=>old.map(item=>item.id===f.id&&'active' in item?{...item,active:!f.active}:item));
+   setFriend(old=>old?.id===f.id?{...old,active:!f.active}:old);
+   changed();
+   showPersonalNotice('Friend updated');
+  }catch(e){showPersonalNotice('Unable to save',failure(e))}
+  finally{
+   updating.current.delete(f.id);
+   setPendingStatus(old=>{const next={...old};delete next[f.id];return next});
+  }
+ }
  function archive(f:Friend){
   Alert.alert(f.active?'Archive friend?':'Restore friend?','All entries and balances will be kept.',[
-   {text:'Cancel',style:'cancel'},{text:f.active?'Archive':'Restore',onPress:()=>void mutate('/friends/'+f.id+(f.active?'':'/restore'),f.active?'DELETE':'POST','Friend updated')}]);
+   {text:'Cancel',style:'cancel'},{text:f.active?'Archive':'Restore',onPress:()=>void changeStatus(f)}]);
  }
  function remove(t:Transfer){
   select(undefined);
@@ -129,7 +149,8 @@ function Book(){
    {text:'Cancel',style:'cancel'},{text:'Delete',style:'destructive',onPress:()=>void mutate('/friends/'+f.id+'/permanent','DELETE','Friend deleted')}]);
  }
  function card(f:Friend,detail=false){
-  return <FriendCard friend={f} choose={kind=>edit({friend:f,kind})} edit={()=>edit({friend:f})} archive={()=>archive(f)} erase={()=>eraseFriend(f)}
+  const pending=pendingStatus[f.id];
+  return <FriendCard friend={pending===undefined?f:{...f,active:pending}} saving={pending!==undefined} choose={kind=>edit({friend:f,kind})} edit={()=>edit({friend:f})} archive={()=>archive(f)} erase={()=>eraseFriend(f)}
    open={detail?undefined:()=>router.push({pathname:path,params:{friendId:f.id}})}/>;
  }
  const change=(key:keyof typeof initial,value:string)=>filter(old=>({...old,[key]:value,
@@ -168,7 +189,7 @@ function Book(){
     onPress={()=>filter({...filters,type:'',status:'',overdue:'',settled:filters.settled?'':'true'})}/>}
    <Action title={open?'Hide filters':'Filters & sort'} press={()=>toggle(!open)}/>
   </View>
-  {open&&<View style={{gap:8}}>
+  {open&&<View style={{gap:space.xs}}>
    {tx?<>
     <Text style={{color:c.textSecondary}}>Transaction type</Text>{chips('type',['','MONEY_GIVEN','MONEY_RECEIVED'])}
     <Text style={{color:c.textSecondary}}>Payment method</Text>{chips('method',['',...methods])}
@@ -192,7 +213,7 @@ function Book(){
    {!!friendId&&<View style={{width:44}}/>}
   </ScreenHeader>
   <FlatList ref={list} data={rows} keyExtractor={item=>item.id} ListHeaderComponent={header}
-   contentContainerStyle={{padding:20,gap:16,paddingBottom:40}} keyboardShouldPersistTaps="handled"
+   contentContainerStyle={{padding:20,gap:space.sm,paddingBottom:space.xl}} keyboardShouldPersistTaps="handled"
    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh}/>}
    onEndReached={more} onEndReachedThreshold={0.3}
    ListFooterComponent={next.current!==null&&!busy?<Action title="Load more" press={more}/>:undefined}

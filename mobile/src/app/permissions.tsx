@@ -1,5 +1,6 @@
 import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
+import { space } from '../ui/designTokens';
 import { AppText as Text } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
@@ -127,10 +128,10 @@ function PermissionsScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 20 },
-  content: { alignItems: 'center', paddingBottom: 16, gap: 12 },
-  title: { color: colors.textPrimary, fontSize: typeScale.title, fontWeight: fonts.semiBold, marginTop: 16 },
-  sub: { color: colors.textSecondary, fontSize: typeScale.body, lineHeight: 22, textAlign: 'center', marginBottom: 8 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, alignSelf: 'stretch' },
+  content: { alignItems: 'center', paddingBottom: space.sm, gap: 12 },
+  title: { color: colors.textPrimary, fontSize: typeScale.title, fontWeight: fonts.semiBold, marginTop: space.sm },
+  sub: { color: colors.textSecondary, fontSize: typeScale.body, lineHeight: 22, textAlign: 'center', marginBottom: space.xs },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: space.sm, alignSelf: 'stretch' },
   cardTitle: { color: colors.textPrimary, fontWeight: fonts.medium, fontSize: typeScale.body },
   cardWhy: { color: colors.textSecondary, fontSize: typeScale.caption, marginTop: 2, lineHeight: 18 },
   allowBtn: { minHeight: 40, minWidth: 72, borderRadius: 999, ...actionSurface(colors), alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },

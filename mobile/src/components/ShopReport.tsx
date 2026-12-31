@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import AppSwitch from '../ui/AppSwitch';
+import { space } from '../ui/designTokens';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import {useEffect,useState} from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
@@ -64,9 +65,9 @@ export function Report({income=false}:{income?:boolean}){
   const title={color:c.textPrimary,fontSize: typeScale.heading,fontWeight:fonts.semiBold};
   const text={color:c.textPrimary,fontWeight:fonts.regular};
   const sub={color:c.textSecondary,fontSize: typeScale.caption,fontWeight:fonts.regular};
-  const card={borderRadius:20,backgroundColor:c.card,borderWidth:1,borderColor:c.cardBorder,padding:16,gap:12};
-  const hero={...card,backgroundColor:c.ink,borderColor:c.blackTheme ? c.cardBorder : c.ink,padding:24,gap:8};
-  const line={flexDirection:'row' as const,alignItems:'center' as const,justifyContent:'space-between' as const,gap:8};
+  const card={borderRadius:20,backgroundColor:c.card,borderWidth:1,borderColor:c.cardBorder,padding:space.sm,gap:12};
+  const hero={...card,backgroundColor:c.ink,borderColor:c.blackTheme ? c.cardBorder : c.ink,padding:space.md,gap:space.xs};
+  const line={flexDirection:'row' as const,alignItems:'center' as const,justifyContent:'space-between' as const,gap:space.xs};
   const chips={flexDirection:'row' as const,flexWrap:'wrap' as const,gap:6};
   const fail=()=>Alert.alert('Could not complete the action','Check your connection and refresh the report.');
   useEffect(()=>{
@@ -131,7 +132,7 @@ export function Report({income=false}:{income?:boolean}){
       </View>)}
     </View>;
   }
-  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,gap:16,paddingBottom:24}}>
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,gap:space.sm,paddingBottom:space.md}}>
     <View style={line}>
       <Pressable onPress={()=>router.push('/admin')} style={{paddingVertical:13}}><Text style={{color:c.primary}}>All admin tools ›</Text></Pressable>
       <Chip label="Refresh" selected={false} onPress={()=>reload(n=>n+1)}/>
@@ -218,10 +219,10 @@ function Months({days}:{days:Rank[]}){
     months.set(month,(months.get(month)??0)+r.paise);
   }
   const peak=Math.max(1,...months.values());
-  return <View style={{backgroundColor:c.card,borderRadius:18,padding:16,gap:14}}>
+  return <View style={{backgroundColor:c.card,borderRadius:18,padding:space.sm,gap:14}}>
     <Text style={{fontWeight:'700',fontSize: typeScale.heading,color:c.textPrimary}}>By month</Text>
-    <ScrollView horizontal contentContainerStyle={{gap:16,alignItems:'flex-end'}}>
-      {[...months].map(([key,total])=><View key={key} style={{alignItems:'center',gap:8}}>
+    <ScrollView horizontal contentContainerStyle={{gap:space.sm,alignItems:'flex-end'}}>
+      {[...months].map(([key,total])=><View key={key} style={{alignItems:'center',gap:space.xs}}>
         <Text style={{color:c.textPrimary}}>{money(total)}</Text>
         <View style={{width:38,height:Math.max(3,130*total/peak),backgroundColor:c.income,borderRadius:8}}/>
         <Text style={{color:c.textSecondary}}>{key}</Text>

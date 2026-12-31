@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import { useCallback, useState } from 'react';
@@ -106,7 +107,7 @@ function AdminSummaryScreen() {
         </View>
 
         {error ? <ErrorNote message={error.text} expired={error.expired} onRetry={load} /> : null}
-        {loading && !totals ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : null}
+        {loading && !totals ? <ActivityIndicator color={colors.primary} style={{ marginTop: space.md }} /> : null}
 
         {totals ? (
           <>
@@ -185,24 +186,24 @@ function Mini({ label, value }: { label: string; value: string }) {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, gap: 16, paddingBottom: 24 },
-  chipRow: { flexDirection: 'row', gap: 8 },
+  content: { paddingHorizontal: 20, paddingTop: space.xs, gap: space.sm, paddingBottom: space.md },
+  chipRow: { flexDirection: 'row', gap: space.xs },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   navTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
-  hero: { gap: 8 },
+  hero: { gap: space.xs },
   heroLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   heroValue: { fontWeight: fonts.bold, fontSize: typeScale.display, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
-  heroRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  mini: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 8 },
+  heroRow: { flexDirection: 'row', gap: space.xs, marginTop: space.xs },
+  mini: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: space.xs },
   miniLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   miniValue: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary, marginTop: 2 },
   cardTitle: { marginTop: 0, marginBottom: 12 },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 130 },
-  barCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: 130, gap: 4 },
+  barCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: 130, gap: space.xxs },
   bar: { width: '70%', maxWidth: 18, minWidth: 4, borderRadius: 4, backgroundColor: colors.primary },
   barLabel: { fontWeight: fonts.regular, fontSize: typeScale.small, color: colors.textSecondary },
-  line: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, minHeight: 40, alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.border },
+  line: { flexDirection: 'row', justifyContent: 'space-between', gap: space.xs, minHeight: 40, alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.border },
   lineName: { flex: 1, fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary },
   lineValue: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
   muted: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },

@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen } from '../ui/Screen';
 import {confirmLogout} from '../components/confirmLogout';
 import {nextRouteAfterLogin} from '../afterLogin';
@@ -119,12 +120,12 @@ function Rule({ ok, text }: { ok: boolean; text: string }) {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: 20, paddingTop: 32, paddingBottom: 32, gap: 16 },
+  content: { paddingHorizontal: 20, paddingTop: space.lg, paddingBottom: space.lg, gap: space.sm },
   badge: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
   title: { fontSize: typeScale.title, fontWeight: fonts.semiBold, color: colors.textPrimary, textAlign: 'center' },
-  sub: { fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginBottom: 8, lineHeight: 22 },
-  rules: { gap: 8, paddingVertical: 8, paddingHorizontal: 20, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card },
-  ruleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sub: { fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginBottom: space.xs, lineHeight: 22 },
+  rules: { gap: space.xs, paddingVertical: space.xs, paddingHorizontal: 20, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.card },
+  ruleRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   ruleText: { fontSize: typeScale.caption, color: colors.textSecondary },
   error: { color: colors.expense, fontSize: typeScale.caption },
   logout: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },

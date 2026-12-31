@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
+import { space } from '../../ui/designTokens';
 import { ScreenHeader, HeaderTitle } from '../../ui/Screen';
 import { ReactNode, useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -81,14 +82,14 @@ export function ErrorNote({ message, onRetry, expired }: { message: string; onRe
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingBottom: 8, gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingBottom: space.xs, gap: 12 },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   rightSlot: { minWidth: 44, alignItems: 'flex-end' },
   body: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   muted: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.body },
-  error: { marginHorizontal: 20, marginVertical: 8, padding: 16, borderRadius: 20, backgroundColor: colors.expensePale, gap: 8 },
+  error: { marginHorizontal: 20, marginVertical: space.xs, padding: space.sm, borderRadius: 20, backgroundColor: colors.expensePale, gap: space.xs },
   errorText: { fontWeight: fonts.regular, color: colors.expense, fontSize: typeScale.body },
   errorBtn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 20, borderRadius: 16, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   errorBtnText: { fontWeight: fonts.semiBold, color: colors.primaryDark, fontSize: typeScale.body },

@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen } from '../ui/Screen';
 import { ScrollView } from 'react-native';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
@@ -93,7 +94,7 @@ function VerifyScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={0}
     >
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:24}}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:space.md}}>
       <AuthHeaderBand />
       <FadeSlideIn style={styles.body}>
       <Text style={[styles.title, { fontWeight: titleFont }]}>Verify Email</Text>
@@ -139,10 +140,10 @@ function VerifyScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  body: { paddingHorizontal: 20, paddingTop: 32 },
-  title: { fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center', marginBottom: 8 },
-  subtitle: { fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginBottom: 32, lineHeight: 22 },
-  codeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 32 },
+  body: { paddingHorizontal: 20, paddingTop: space.lg },
+  title: { fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center', marginBottom: space.xs },
+  subtitle: { fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginBottom: space.lg, lineHeight: 22 },
+  codeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: space.lg },
   codeBox: {
     width: 44,
     minHeight: 52,
@@ -154,7 +155,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     color: colors.textPrimary,
     backgroundColor: colors.inputBackground,
   },
-  resendRow: { alignItems: 'center', marginTop: 16 },
+  resendRow: { alignItems: 'center', marginTop: space.sm },
   resendText: { fontSize: typeScale.body, color: colors.textSecondary },
   resendLink: { fontSize: typeScale.body, color: colors.primary, fontWeight: fonts.semiBold, textDecorationLine: 'underline' },
 });

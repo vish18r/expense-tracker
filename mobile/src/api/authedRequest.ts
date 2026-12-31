@@ -2,8 +2,7 @@ import { fetchText, getServerAddress, getToken } from './client';
 
 /**
  * Result of an authenticated call that distinguishes "not allowed" from "session expired".
- * apiFetch turns every 401/403 into a "session expired" error; the admin and password screens need to
- * tell a 403 (not allowed) or a 401 with a message (e.g. wrong current password) apart from a dead token.
+ * Password checks may return 401 for a wrong current password while the session is valid.
  */
 export type ReqResult<T> =
   | { kind: 'ok'; data: T }
@@ -14,12 +13,13 @@ export type ReqResult<T> =
 
 export async function authedRequest<T>(
   path: string,
-  init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown } = {},
+  init: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown; signal?:AbortSignal } = {},
 ): Promise<ReqResult<T>> {
   const [serverAddress,token] = await Promise.all([getServerAddress(),getToken()]);
   let response: Awaited<ReturnType<typeof fetchText>>;
   try {
     response = await fetchText(`${serverAddress}${path}`, {
+      signal:init.signal,
       method: init.method ?? 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -42,7 +42,10 @@ export async function authedRequest<T>(
 
   if (response.ok) return { kind: 'ok', data: body as T };
   if (response.status === 403) return { kind: 'forbidden', message };
-  if (response.status === 401) return message ? { kind: 'rejected', status: 401, message } : { kind: 'expired' };
+  if (response.status === 401) {
+    if(token!==await getToken() || serverAddress!==await getServerAddress())return {kind:'unreachable'};
+    return message && !body?.sessionInvalid ? { kind: 'rejected', status: 401, message } : { kind: 'expired' };
+  }
   return { kind: 'rejected', status: response.status, message };
 }
 

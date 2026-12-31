@@ -1,5 +1,6 @@
 import {AppText} from './AppText';
 import {scale} from '../typography';
+import { space } from './designTokens';
 import {useTheme} from '../themeMode';
 import {View} from 'react-native';
 import { Image, ImageStyle, StyleProp } from 'react-native';
@@ -23,7 +24,7 @@ export function CoinMark({ size = 36, style }: Props) {
 // Keep the original mark and render the name with the active app face.
 export function LogoHorizontal({height=64}:{height?:number}){
   const colors=useTheme();
-  return <View style={{minHeight:height,maxWidth:'100%',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8}}>
+  return <View style={{minHeight:height,maxWidth:'100%',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:space.xs}}>
     <CoinMark size={Math.min(48,height)}/>
     <AppText numberOfLines={2} adjustsFontSizeToFit accessibilityRole="header"
       style={{color:colors.textPrimary,textAlign:'center',flexShrink:1,fontWeight:'700',

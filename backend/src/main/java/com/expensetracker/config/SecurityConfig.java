@@ -43,6 +43,15 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, cause) -> {
+                    // Expired or invalid bearer credentials reach this point only on protected routes.
+                    String header = request.getHeader("Authorization");
+                    if (header != null && header.startsWith("Bearer ")) {
+                        JwtAuthenticationFilter.rejectUnauthorized(response);
+                    } else {
+                        response.sendError(403);
+                    }
+                }))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/auth/signup", "/api/auth/request-otp", "/api/auth/verify-otp",

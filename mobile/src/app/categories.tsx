@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen } from '../ui/Screen';
 import Overlay from '../ui/Overlay';
 import SearchResults from '../components/SearchResults';
@@ -244,15 +245,15 @@ function CategoriesScreenInner() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  addBox: { gap: 12, margin: 16, padding: 16, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder },
-  addRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  addBox: { gap: 12, margin: space.sm, padding: space.sm, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder },
+  addRow: { flexDirection: 'row', gap: space.xs, alignItems: 'center' },
   pickerLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   picker: { flexGrow: 0 },
   pickerItem: {
     width: 44,
     height: 44,
     borderRadius: 14,
-    marginRight: 8,
+    marginRight: space.xs,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,
@@ -273,17 +274,17 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   },
   modalInput: { backgroundColor: colors.inputBackground, borderRadius: 12, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 12, minHeight: 48, fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary },
   addBtn: { width: undefined, minHeight: 44, paddingHorizontal: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, paddingLeft: 12, paddingRight: 4, minHeight: 64, marginBottom: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, paddingLeft: 12, paddingRight: space.xxs, minHeight: 64, marginBottom: space.xs },
   avatar: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1, fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary },
   rowActions: { flexDirection: 'row' },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24 },
-  modalTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary, marginBottom: 16 },
-  modalHint: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 8 },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: space.md },
+  modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: space.md },
+  modalTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary, marginBottom: space.sm },
+  modalHint: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: space.xs },
   error: { fontWeight: fonts.medium, color: colors.expense, fontSize: typeScale.caption, marginTop: 6 },
-  modalActions: { gap: 8, marginTop: 16 },
+  modalActions: { gap: space.xs, marginTop: space.sm },
 });
 
 function CategoriesScreen() {

@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import {useAnimationsOn} from '../ui/useMotionOn';
 import {MOTION} from '../motion';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -72,14 +73,14 @@ export default function OfflineBanner() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  wrap: { paddingHorizontal: 16, paddingBottom: 8 },
+  wrap: { paddingHorizontal: space.sm, paddingBottom: space.xs },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     minHeight: 48,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: space.xs,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.cardBorder,

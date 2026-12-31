@@ -27,7 +27,8 @@ public class PushNotificationService {
     private static final String FCM_LEGACY_SEND_URL = "https://fcm.googleapis.com/fcm/send";
 
     private final DeviceTokenRepository deviceTokenRepository;
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = new RestTemplate(com.expensetracker.config.HttpDeadlines.requests());
+    private final PushCircuit circuit = new PushCircuit(System::nanoTime);
     private final String fcmServerKey;
 
     /**
@@ -72,8 +73,13 @@ public class PushNotificationService {
 
         for (DeviceTokenEntity deviceToken : deviceTokenRepository.findByUserId(userId)) {
             try {
+                if (!circuit.acquire()) return;
                 sendToToken(deviceToken.getToken(), title, body);
+                circuit.complete(false);
             } catch (Exception e) {
+                circuit.complete(e instanceof org.springframework.web.client.ResourceAccessException
+                        || e instanceof org.springframework.web.client.HttpServerErrorException
+                        || e instanceof org.springframework.web.client.HttpClientErrorException.TooManyRequests);
                 log.warn("Failed to send push notification to a device token: {}", e.getClass().getSimpleName());
             }
         }

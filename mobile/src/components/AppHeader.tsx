@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import {MOTION} from '../motion';
 import Animated,{FadeInLeft} from 'react-native-reanimated';
 import {useAnimationsOn} from '../ui/useMotionOn';
@@ -204,7 +205,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     height: '100%',
     backgroundColor: colors.background,
     paddingTop: 56,
-    paddingHorizontal: 8,
+    paddingHorizontal: space.xs,
     borderRightWidth: 1,
     borderRightColor: colors.cardBorder,
     shadowColor: colors.black,
@@ -219,8 +220,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
     paddingHorizontal: 12,
-    paddingBottom: 16,
-    marginBottom: 8,
+    paddingBottom: space.sm,
+    marginBottom: space.xs,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
@@ -236,7 +237,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderRadius: 16,
   },
   drawerItemText: { fontSize: typeScale.body, fontWeight: fonts.medium, color: colors.textPrimary },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   logo: { ...(colors.blackTheme && {backgroundColor: colors.background, tintColor: colors.primary}), width: 26, height: 26 },
   titleText: { fontSize: typeScale.heading, fontWeight: fonts.semiBold, color: colors.textPrimary },
   rightRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginRight: 12 },
@@ -265,18 +266,18 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    paddingVertical: 8,
+    paddingVertical: space.xs,
     shadowColor: colors.black,
     shadowOpacity: colors.isDark ? 0 : 0.12,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },
     elevation: colors.isDark ? 0 : 6,
   },
-  profileBlock: { paddingHorizontal: 16, paddingVertical: 8 },
+  profileBlock: { paddingHorizontal: space.sm, paddingVertical: space.xs },
   profileName: { fontSize: typeScale.body, fontWeight: fonts.semiBold, color: colors.primary, marginBottom: 2 },
   profileDetail: { fontSize: typeScale.caption, fontWeight: fonts.regular, color: colors.textSecondary },
-  menuDivider: { height: 1, backgroundColor: colors.border, marginVertical: 8 },
-  menuItem: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8 },
+  menuDivider: { height: 1, backgroundColor: colors.border, marginVertical: space.xs },
+  menuItem: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space.sm, paddingVertical: space.xs },
   menuItemText: { fontSize: typeScale.body, color: colors.textPrimary, fontWeight: fonts.medium },
   menuItemDanger: { color: colors.expense },
 });

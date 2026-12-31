@@ -106,7 +106,9 @@ export class NetworkError extends ApiError {}
 // Share only simultaneous plain reads. A write fences both sides of its request.
 const reads = new Map<string, Promise<unknown>>();
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const [server, token] = await Promise.all([getServerAddress(), getToken()]);
+  // Public sign-in requests must work even when an older login has been revoked.
+  const publicAuth = /^\/api\/auth\/(signup|request-otp|verify-otp|register|verify-email|login|forgot-password|google|send-email-code|confirm-email-code)$/.test(path);
+  const [server, token] = await Promise.all([getServerAddress(), publicAuth ? null : getToken()]);
   if (!token || Object.keys(options).length) return requestJson<T>(server,token,path,options);
   const key = JSON.stringify([server, token, path]);
   const existing = reads.get(key);
@@ -173,16 +175,24 @@ async function requestJson<T>(serverAddress:string,token:string|null,path:string
   }
 
   if (!response.ok) {
-    if (token && (response.status === 401 || response.status === 403)) {
+    // A role restriction (403) never invalidates a session. A late reply from
+    // a previous session must not sign out a newly authenticated account.
+    if (token && response.status === 401 &&
+        (token !== await getToken() || serverAddress !== await getServerAddress())) {
+      throw new ApiError('Session changed. Please retry.');
+    }
+    if (token && response.status === 401 &&
+        (path !== '/api/auth/change-password' || body?.sessionInvalid === true)) {
       const err = new AuthError('Your session has expired. Please log in again.');
       err.status = response.status;
       throw err;
     }
     // Validation failures: show the first invalid field's own message (e.g. "password must be ...") over the generic one.
-    const fieldMessage = body.errors && typeof body.errors === 'object'
+    const fieldMessage = body?.errors && typeof body.errors === 'object'
       ? Object.values(body.errors).find((v): v is string => typeof v === 'string' && v.length > 0)
       : undefined;
-    const err = new ApiError(fieldMessage ?? body.message ?? `Request failed (${response.status}).`);
+    const err = new ApiError(fieldMessage ?? body?.message ?? (response.status===403
+      ? 'You do not have permission for this action.' : `Request failed (${response.status}).`));
     err.status = response.status;
     throw err;
   }

@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from './designTokens';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming, cancelAnimation } from 'react-native-reanimated';
 import { useEffect } from 'react';
@@ -54,7 +55,7 @@ export default function Chip({ label, selected, onPress, icon, style }: Props) {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, borderColor: 'transparent', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' },
+  chip: { minHeight: 44, paddingHorizontal: space.sm, borderRadius: 22, borderWidth: 1, borderColor: 'transparent', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden' },
   surface: { borderRadius: 22, borderWidth: 1 },
   pressed: { opacity: 0.8 },
   text: { fontSize: typeScale.caption, fontWeight: '600' },

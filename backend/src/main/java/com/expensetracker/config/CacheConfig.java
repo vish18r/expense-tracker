@@ -16,7 +16,35 @@ import java.util.concurrent.TimeUnit;
  */
 @Configuration
 @EnableCaching
-public class CacheConfig {
+public class CacheConfig implements org.springframework.cache.annotation.CachingConfigurer {
+    @Bean
+    public org.springframework.boot.autoconfigure.cache.RedisCacheManagerBuilderCustomizer redisCategories(
+            com.fasterxml.jackson.databind.ObjectMapper mapper) {
+        var type = mapper.getTypeFactory().constructCollectionType(java.util.List.class,
+                com.expensetracker.api.rest.category.dto.CategoryResponse.class);
+        var json = new org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer<java.util.List<?>>(mapper, type);
+        var configuration = org.springframework.data.redis.cache.RedisCacheConfiguration.defaultCacheConfig()
+                .prefixCacheNameWith("moneylife:v1:")
+                .entryTtl(java.time.Duration.ofMinutes(10))
+                .disableCachingNullValues()
+                .serializeValuesWith(org.springframework.data.redis.serializer.RedisSerializationContext.SerializationPair.fromSerializer(json));
+        return builder -> builder.withCacheConfiguration("categories", configuration)
+                .disableCreateOnMissingCache().transactionAware();
+    }
+
+    @Override
+    public org.springframework.cache.interceptor.CacheErrorHandler errorHandler() {
+        // Redis is optional. On failure read the database and never log the key or contents.
+        return new org.springframework.cache.interceptor.CacheErrorHandler() {
+            private final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(CacheConfig.class);
+            private void warn() { log.warn("Category cache unavailable"); }
+            public void handleCacheGetError(RuntimeException ex, org.springframework.cache.Cache c, Object key) { warn(); }
+            public void handleCachePutError(RuntimeException ex, org.springframework.cache.Cache c, Object key, Object value) { warn(); }
+            public void handleCacheEvictError(RuntimeException ex, org.springframework.cache.Cache c, Object key) { warn(); }
+            public void handleCacheClearError(RuntimeException ex, org.springframework.cache.Cache c) { warn(); }
+        };
+    }
+
 
     /**
      * Caffeine-backed cache manager with a 10-minute time-to-live, so a stale entry (e.g. after
@@ -28,6 +56,6 @@ public class CacheConfig {
     @Bean
     public CacheManagerCustomizer<CaffeineCacheManager> cacheManagerCustomizer() {
         return cacheManager -> cacheManager.setCaffeine(
-                Caffeine.newBuilder().expireAfterWrite(10, TimeUnit.MINUTES));
+                Caffeine.newBuilder().maximumSize(1000).expireAfterWrite(10, TimeUnit.MINUTES));
     }
 }

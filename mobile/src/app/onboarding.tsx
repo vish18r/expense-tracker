@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import {useAnimationsOn} from '../ui/useMotionOn';
 import { withScreen } from '../ui/Screen';
 import { useRef, useState } from 'react';
@@ -136,13 +137,13 @@ function OnboardingScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  deletedBanner: { marginHorizontal: 20, marginTop: 8, minHeight: 44, borderRadius: 16, backgroundColor: colors.incomePale, paddingHorizontal: 20, justifyContent: 'center' },
+  deletedBanner: { marginHorizontal: 20, marginTop: space.xs, minHeight: 44, borderRadius: 16, backgroundColor: colors.incomePale, paddingHorizontal: 20, justifyContent: 'center' },
   deletedBannerText: { color: colors.textPrimary, fontSize: typeScale.body, fontWeight: fonts.semiBold },
   screen: { flex: 1, backgroundColor: colors.background },
   skip: { position: 'absolute', top: 48, right: 12, zIndex: 2, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   skipText: { color: colors.textSecondary, fontSize: typeScale.body },
-  slide: { flex: 1, alignItems: 'center', paddingHorizontal: 32, paddingTop: 24 },
-  logoSlot: { height: 120, justifyContent: 'center', marginTop: 16 },
+  slide: { flex: 1, alignItems: 'center', paddingHorizontal: space.lg, paddingTop: space.md },
+  logoSlot: { height: 120, justifyContent: 'center', marginTop: space.sm },
   iconCircle: {
     width: 160,
     height: 160,
@@ -152,14 +153,14 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderColor: colors.cardBorder,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 32,
+    marginTop: space.lg,
     alignSelf: 'center',
   },
-  title: { fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center', marginTop: 40 },
+  title: { fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center', marginTop: space.xl },
   text: { fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginTop: 12, lineHeight: 22 },
-  dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, marginVertical: 24 },
+  dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.xs, marginVertical: space.md },
   dot: { height: 8, borderRadius: 4 },
-  actions: { paddingHorizontal: 20, paddingBottom: 16, gap: 8 },
+  actions: { paddingHorizontal: 20, paddingBottom: space.sm, gap: space.xs },
 });
 
 export default withScreen(OnboardingScreen);

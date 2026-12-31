@@ -1,5 +1,6 @@
 import { withScreen } from '../ui/Screen';
 import {useCallback,useEffect,useState,useRef} from 'react';
+import { space } from '../ui/designTokens';
 import { Alert, Pressable, View } from 'react-native';
 import { scale as typeScale } from '../typography';
 
@@ -8,7 +9,7 @@ function ActionBox({ text, press }: { text: string; press: () => void }) {
   const c = useTheme();
   return (
     <Pressable accessibilityRole="button" onPress={press}
-      style={{ borderWidth: 1, borderColor: c.cardBorder, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, minHeight: 36, justifyContent: 'center' }}>
+      style={{ borderWidth: 1, borderColor: c.cardBorder, borderRadius: 12, paddingHorizontal: 12, paddingVertical: space.xs, minHeight: 36, justifyContent: 'center' }}>
       <Text style={{ color: c.primary, fontWeight: '600' }}>{text}</Text>
     </Pressable>
   );
@@ -41,6 +42,8 @@ function UserList(){
  const [form,edit]=useState(blank),[open,toggle]=useState(false),[shop,setShop]=useState('');
  const [audit,setAudit]=useState<string[]>([]);
  const [query,setQuery]=useState('');
+ const [visibleCount,setVisibleCount]=useState(15);
+ useEffect(()=>setVisibleCount(15),[query,page,admins,owner]);
  const [searchVersion,resetSearch]=useState(0);
  const [expanded,setExpanded]=useState<Record<string,User[]>>({});
  const generation=useRef(0);
@@ -49,15 +52,19 @@ function UserList(){
   const version=++generation.current;
   working(true);
   try{
-   const me=await fetchMe();setShop(me.shopName||me.firstName+' Shop');
    const path=admins?'admin/admins':'users';
-   const result=await request<User[]>(path+'?general='+(!admins)+'&page='+page+(owner?'&parent='+owner.id:''));
+   const [me,result]=await Promise.all([fetchMe(),
+     request<User[]>(path+'?general='+(!admins)+'&page='+page+(owner?'&parent='+owner.id:''))]);
    if(version!==generation.current)return;
+   setShop(me.shopName||me.firstName+' Shop');
    setRows(result);
-   if(root)setStats(await request<Overview>('admin/overview'));
-  }catch{Alert.alert('Could not load users')}finally{if(version===generation.current)working(false)}
+   if(root){
+    const overview=await request<Overview>('admin/overview');
+    if(version===generation.current)setStats(overview);
+   }
+  }catch{if(version===generation.current)Alert.alert('Could not load users')}finally{if(version===generation.current)working(false)}
  },[role,root,page,owner,admins]);
- useEffect(()=>{void load()},[load]);
+ useEffect(()=>{void load();return ()=>{generation.current++}},[load]);
  async function save(path:string,body?:unknown){
   if(busy)return;
   working(true);
@@ -112,9 +119,9 @@ function UserList(){
    <View style={{flexDirection:'row',alignItems:'flex-end',height:64,gap:3}}>{Object.entries(days).map(([day,v])=>
     <View key={day} accessibilityLabel={day+' '+v} style={{flex:1,borderRadius:4,height:2+60*v/Math.max(1,...Object.values(days)),backgroundColor:c.primary}}/>)}</View>
   </Card></FadeSlideIn>}
-  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:8}}>
+  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:space.xs,marginTop:space.xs}}>
    <Label big>Users ({rows.length})</Label>
-   <Button label="+ Add subuser" disabled={busy} style={{width:'auto',marginBottom:0,paddingHorizontal:16}} onPress={()=>{edit({...blank,shopName:owner?.shop_name||shop});toggle(true)}}/>
+   <Button label="+ Add subuser" disabled={busy} style={{width:'auto',marginBottom:0,paddingHorizontal:space.sm}} onPress={()=>{edit({...blank,shopName:owner?.shop_name||shop});toggle(true)}}/>
   </View>
   <SearchBar key={searchVersion} onChange={setQuery} label="Search users"/>
   {root?<View style={{flexDirection:'row'}}>
@@ -125,17 +132,17 @@ function UserList(){
   {owner&&<Link text="← Back to all users" press={()=>{setOwner(undefined);setPage(0);setRows([])}}/>}
   {owner&&<Label big>{owner.shop_name||owner.first_name}</Label>}
   {audit.length>0&&<Card>{audit.map((line,i)=><Label key={i}>{line}</Label>)}<Link text="Close activity" press={()=>setAudit([])}/></Card>}
-  {!shown.length&&!busy&&<Label>No users found</Label>}
-  {shown.map(u=><KitCard key={u.id} style={{alignItems:'stretch'}}>
+  {!shown.length&&!busy&&<Label>{q?'No matches on this page. Try a different search.':'No users found.'}</Label>}
+  {shown.slice(0,visibleCount).map(u=><KitCard key={u.id} style={{alignItems:'stretch'}}>
    <View style={{flexDirection:'row',alignItems:'flex-start',gap:12}}>
     <View style={{width:40,height:40,borderRadius:20,alignItems:'center',justifyContent:'center',backgroundColor:c.primaryPale}}>
      <Text style={{color:c.primary,fontWeight:'700'}}>{((u.first_name[0]||'')+(u.last_name[0]||'')).toUpperCase()}</Text>
     </View>
-    <View style={{flex:1,minWidth:0,gap:4}}>
-     <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
+    <View style={{flex:1,minWidth:0,gap:space.xxs}}>
+     <View style={{flexDirection:'row',alignItems:'center',gap:space.xs}}>
       <Text numberOfLines={1} ellipsizeMode="tail" style={{flexShrink:1,fontWeight:'600',fontSize:typeScale.heading,color:c.textPrimary}}>{u.first_name} {u.last_name}</Text>
-      <View style={{flexShrink:0,paddingHorizontal:8,paddingVertical:2,borderRadius:10,backgroundColor:c.primaryPale}}>
-       <Text style={{color:c.primary,fontSize:11,fontWeight:'600'}}>{u.role.replace('_',' ')}</Text>
+      <View style={{flexShrink:0,paddingHorizontal:space.xs,paddingVertical:2,borderRadius:10,backgroundColor:c.primaryPale}}>
+       <Text style={{color:c.primary,fontSize:typeScale.caption,fontWeight:'600'}}>{u.role.replace('_',' ')}</Text>
       </View>
      </View>
     </View>
@@ -146,7 +153,7 @@ function UserList(){
    <Label>{!u.enabled?'Disabled':u.must_change_password?'Password not changed yet':'Active'} · {u.entries} entries</Label>
    <Label>Last login · {u.last_login_at?new Date(u.last_login_at).toLocaleString():'Never'}</Label>
    {u.role==='ADMIN'&&<Link text={(expanded[u.id]?'Hide':'Show')+' sub users ('+u.members+')'} press={()=>void toggleSubs(u)}/>}
-   {expanded[u.id]?.map(s=><View key={s.id} style={{paddingLeft:12,paddingVertical:4}}>
+   {expanded[u.id]?.map(s=><View key={s.id} style={{paddingLeft:12,paddingVertical:space.xxs}}>
     <Label big>{s.first_name} {s.last_name}</Label>
     <Label>{s.email} · {s.phone_number}</Label>
     <Label>{!s.enabled?'Disabled':s.must_change_password?'Password not changed yet':'Active'}</Label>
@@ -154,7 +161,7 @@ function UserList(){
    </View>)}
    {expanded[u.id]&&!expanded[u.id].length&&<Label>No sub users yet</Label>}
    {u.role==='ADMIN'&&<Link text={'View '+u.members+' general users'} press={()=>{setOwner(u);showAdmins(false);setPage(0);setRows([])}}/>}
-   <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8,marginTop:4}}>
+   <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:space.xs,marginTop:space.xxs}}>
    <ActionBox text="View" press={()=>router.push(dashboardRoute(u.id,u.role!=='GENERAL_USER'))}/>
    {u.role!=='SUPER_ADMIN'&&['reset-password',u.enabled?'disable':'enable'].map(action=>{
     const text=action==='reset-password'?(u.must_change_password?'Resend':'Reset password'):u.enabled?'Disable':'Enable';
@@ -166,6 +173,7 @@ function UserList(){
     }catch{Alert.alert('Could not load activity')}}}/>
    </View>
   </KitCard>)}
+  {shown.length>visibleCount&&<Link text="Show more users" press={()=>setVisibleCount(n=>n+15)}/>}
   {page>0&&<Link text="Previous" press={()=>setPage(page-1)}/>}
   {rows.length===100&&<Link text="Next" press={()=>setPage(page+1)}/>}
   {open&&<Sheet close={()=>toggle(false)}><Label big>Create general user</Label>

@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import {DURATION as timings} from '../motion';
 import {useAnimationsOn} from '../ui/useMotionOn';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
@@ -373,7 +374,7 @@ function DailyCollectionScreen() {
             <View style={styles.chartCard}>
               <Text style={styles.sectionTitle}>By source · Avg {formatMoney(stats.today.average)}</Text>
               <Text style={styles.smallLabel}>Cash {formatMoney(cash)}   •   Online {formatMoney(stats.today.total-cash)}</Text>
-              <ScrollView horizontal contentContainerStyle={{gap:8,paddingVertical:8}}>
+              <ScrollView horizontal contentContainerStyle={{gap:space.xs,paddingVertical:space.xs}}>
                 {[...groups].map(([key,g])=>{
                   const x=channel(key);
                   return <Pressable key={key} accessibilityRole="button" accessibilityState={{selected:key===filter}}
@@ -431,7 +432,7 @@ function DailyCollectionScreen() {
           </View>
         }
         renderItem={({ item }) => (
-          <Swipeable renderRightActions={()=><View style={{flexDirection:'row',alignItems:'center',gap:16,padding:12}}>
+          <Swipeable renderRightActions={()=><View style={{flexDirection:'row',alignItems:'center',gap:space.sm,padding:12}}>
             {sourceKey(item)!=='PAYTM'&&<Pressable onPress={()=>startEdit(item)}><Text style={styles.printText}>Edit</Text></Pressable>}
             <Pressable onPress={()=>confirmDelete(item)}><Text style={{color:colors.expense}}>Delete</Text></Pressable>
           </View>}>
@@ -486,26 +487,26 @@ function DailyCollectionScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: space.xs },
   title: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
-  dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  dateRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs },
   dateLabel: { flex: 1, textAlign: 'center', fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
   todayChip: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   todayChipText: { fontWeight: fonts.semiBold, color: colors.primaryPressed, fontSize: typeScale.caption },
   // Ink hero: the day's total on the dark ink surface, with the text tokens for ink.
-  hero: { backgroundColor: colors.ink, borderRadius: 20, padding: 20, gap: 4 },
+  hero: { backgroundColor: colors.ink, borderRadius: 20, padding: 20, gap: space.xxs },
   heroLabel: { fontWeight: fonts.regular, color: colors.onInkMuted, fontSize: typeScale.caption },
   heroAmount: { fontWeight: fonts.bold, color: colors.onInk, fontSize: typeScale.display, lineHeight: 42, fontVariant: ['tabular-nums'] },
-  heroRow: { flexDirection: 'row', gap: 24, marginTop: 16 },
+  heroRow: { flexDirection: 'row', gap: space.md, marginTop: space.sm },
   heroStat: {},
   heroStatValue: { fontWeight: fonts.semiBold, color: colors.onInk, fontSize: typeScale.heading, fontVariant: ['tabular-nums'] },
   heroStatLabel: { fontWeight: fonts.regular, color: colors.onInkMuted, fontSize: typeScale.caption },
-  compare: { fontWeight: fonts.regular, color: colors.onInkMuted, fontSize: typeScale.caption, marginTop: 16 },
+  compare: { fontWeight: fonts.regular, color: colors.onInkMuted, fontSize: typeScale.caption, marginTop: space.sm },
   twoCol: { flexDirection: 'row', gap: 12 },
   smallCard: { flex: 1, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 20 },
   smallLabel: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption },
-  smallValue: { fontWeight: fonts.semiBold, color: colors.textPrimary, fontSize: typeScale.heading, marginTop: 4, textAlign: 'left', fontVariant: ['tabular-nums'] },
+  smallValue: { fontWeight: fonts.semiBold, color: colors.textPrimary, fontSize: typeScale.heading, marginTop: space.xxs, textAlign: 'left', fontVariant: ['tabular-nums'] },
   smallSub: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.small, marginTop: 2 },
   chartCard: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 20, gap: 12 },
   sectionTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
@@ -518,7 +519,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   barCol: { flex: 1, justifyContent: 'flex-end' },
   bar: { backgroundColor: colors.primary, borderRadius: 2 },
   half: { flex: 1, width: undefined },
-  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.xxs },
   axisText: { fontWeight: fonts.regular, fontSize: typeScale.small, color: colors.textSecondary },
   // Timeline entry: a channel-tinted rail on the left, then the time, name and amount.
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 20, paddingVertical: 12, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, overflow: 'hidden' },
@@ -528,19 +529,19 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   rowTime: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.textPrimary },
   rowDate: { fontWeight: fonts.regular, fontSize: typeScale.small, color: colors.textSecondary, marginTop: 2 },
   rowName: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, marginTop: 4 },
+  badge: { alignSelf: 'flex-start', paddingHorizontal: space.xs, paddingVertical: 2, borderRadius: 999, marginTop: space.xxs },
   badgeText: { fontWeight: fonts.semiBold, fontSize: typeScale.small },
   rowAmount: { fontWeight: fonts.bold, fontSize: typeScale.body, color: colors.income, fontVariant: ['tabular-nums'] },
-  empty: { fontWeight: fonts.regular, textAlign: 'center', color: colors.textSecondary, marginTop: 24, paddingHorizontal: 20 },
-  backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, padding: 24, gap: 12 },
+  empty: { fontWeight: fonts.regular, textAlign: 'center', color: colors.textSecondary, marginTop: space.md, paddingHorizontal: 20 },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: space.md },
+  modal: { width: '100%', backgroundColor: colors.card, borderRadius: 20, padding: space.md, gap: 12 },
   modalTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   input: { minHeight: 48, borderRadius: 16, backgroundColor: colors.inputBackground, paddingHorizontal: 20, color: colors.textPrimary, fontWeight: fonts.regular, fontSize: typeScale.body },
-  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 },
+  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space.xs, marginTop: space.xs },
   cancel: { minHeight: 44, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   cancelText: { fontWeight: fonts.medium, color: colors.textSecondary },
-  waitDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.warning, marginRight: 4 },
-  ledgerLabel: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' },
+  waitDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.warning, marginRight: space.xxs },
+  ledgerLabel: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start' },
   ledgerDot: { width: 8, height: 8, borderRadius: 4 },
   ledgerDotWait: { backgroundColor: colors.warning },
   ledgerDotOk: { backgroundColor: colors.incomeFill },
@@ -548,9 +549,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   badgeLine: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   sheetSub: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption },
   sheetWarn: { fontWeight: fonts.medium, color: colors.expense, fontSize: typeScale.caption },
-  sheetBtn: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
+  sheetBtn: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: space.xxs },
   sheetBtnText: { fontWeight: fonts.medium, color: colors.textPrimary, fontSize: typeScale.body },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginTop: space.xs },
   printBtn: { minHeight: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: colors.primaryPale, flexDirection: 'row', alignItems: 'center', gap: 6 },
   printText: { fontWeight: fonts.semiBold, color: colors.primaryPressed, fontSize: typeScale.caption },
 });

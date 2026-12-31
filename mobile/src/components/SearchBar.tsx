@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import {useEffect,useRef,useState} from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
@@ -65,7 +66,7 @@ export default function SearchBar({onChange,empty=false,initial='',label='Search
     onChange(q);
   }
   function clear(){set('');onChange('');}
-  return <View style={{marginVertical:8}}>
+  return <View style={{marginVertical:space.xs}}>
     <View style={[styles.field, c.blackTheme && {borderColor:focus ? c.primary : c.border}]}>
       <Ionicons name="search" color={c.textSecondary} size={20}/>
       <TextInput ref={input} style={styles.input} placeholder={label}
@@ -85,13 +86,13 @@ export default function SearchBar({onChange,empty=false,initial='',label='Search
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   hit: { backgroundColor: colors.primaryPale, color: colors.primaryPressed, fontWeight: fonts.bold },
-  field: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.inputBackground, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, paddingLeft: 16, minHeight: 52 },
-  input: { flex: 1, color: colors.textPrimary, fontWeight: fonts.regular, fontSize: typeScale.body, minHeight: 52, paddingHorizontal: 4 },
+  field: { flexDirection: 'row', alignItems: 'center', gap: space.xs, backgroundColor: colors.inputBackground, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, paddingLeft: space.sm, minHeight: 52 },
+  input: { flex: 1, color: colors.textPrimary, fontWeight: fonts.regular, fontSize: typeScale.body, minHeight: 52, paddingHorizontal: space.xxs },
   clearBtn: { minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
-  recent: { gap: 8, paddingTop: 8 },
+  recent: { gap: space.xs, paddingTop: space.xs },
   recentChip: { minHeight: 36 },
   clearChip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
   clearText: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.primary },
-  emptyRow: { minHeight: 44, justifyContent: 'center', paddingTop: 4 },
+  emptyRow: { minHeight: 44, justifyContent: 'center', paddingTop: space.xxs },
   emptyText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
 });

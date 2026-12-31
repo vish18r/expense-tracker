@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import {Redirect} from 'expo-router';
 import { withScreen } from '../ui/Screen';
 // Hidden design preview (Settings → About, tap the version 7 times). Shows both palettes in light and dark.
@@ -28,7 +29,7 @@ export function PaletteSamples() {
   const active = useTheme();
   const panels = active.blackTheme ? [{title:'Selected theme',palette:active}] : PANELS;
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 24, backgroundColor: active.blackTheme ? active.background : designPalettes.emerald.dark.surface }}>
+    <ScrollView contentContainerStyle={{ padding: 20, gap: space.md, backgroundColor: active.blackTheme ? active.background : designPalettes.emerald.dark.surface }}>
       {panels.map((p) => (
         <Sample key={p.title} title={p.title} palette={p.palette} />
       ))}
@@ -122,7 +123,7 @@ function Row({ s, name, note, amount, color }: { s: ReturnType<typeof makeStyles
 
 function makeStyles(p: Palette) {
   return StyleSheet.create({
-    frame: { backgroundColor: p.background, borderRadius: 20, padding: 16, gap: 14 },
+    frame: { backgroundColor: p.background, borderRadius: 20, padding: space.sm, gap: 14 },
     frameTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: p.textSecondary, letterSpacing: 0.4 },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     greeting: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: p.textSecondary },
@@ -132,10 +133,10 @@ function makeStyles(p: Palette) {
     hero: { backgroundColor: p.ink, borderRadius: 20, padding: 18, gap: 6 },
     heroLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: p.onInkMuted },
     heroAmount: { fontWeight: fonts.bold, fontSize: typeScale.display, color: p.onInk, fontVariant: ['tabular-nums'] },
-    heroRow: { flexDirection: 'row', gap: 32, marginTop: 6 },
+    heroRow: { flexDirection: 'row', gap: space.lg, marginTop: 6 },
     heroSmall: { fontWeight: fonts.semiBold, fontSize: typeScale.body, fontVariant: ['tabular-nums'] },
-    chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-    chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: p.surface, borderWidth: 1, borderColor: p.border },
+    chips: { flexDirection: 'row', gap: space.xs, flexWrap: 'wrap' },
+    chip: { paddingHorizontal: 14, paddingVertical: space.xs, borderRadius: 999, backgroundColor: p.surface, borderWidth: 1, borderColor: p.border },
     chipOn: { backgroundColor: p.primaryPale, borderColor: p.primaryPale },
     chipText: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: p.textSecondary },
     chipOnText: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: p.primary },
@@ -154,7 +155,7 @@ function makeStyles(p: Palette) {
     btnOutlineText: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: p.primary },
     btnGhost: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     btnGhostText: { fontWeight: fonts.medium, fontSize: typeScale.body, color: p.primary },
-    bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 120 },
+    bars: { flexDirection: 'row', alignItems: 'flex-end', gap: space.xs, height: 120 },
     barWrap: { flex: 1, justifyContent: 'flex-end' },
     bar: { borderRadius: 8 },
     fab: { alignSelf: 'flex-end', width: 56, height: 56, borderRadius: 28, backgroundColor: p.accent, alignItems: 'center', justifyContent: 'center' },

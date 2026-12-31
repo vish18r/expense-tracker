@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
+import { space } from '../../ui/designTokens';
 import { SPRING } from '../../motion';
 import { useAnimationsOn } from '../../ui/useMotionOn';
 import {Highlight} from '../SearchBar';
@@ -52,13 +53,13 @@ export default function CategoryBar({ query="",category, amount, percent, index,
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, minHeight: 72 },
-  iconWrap: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 16 },
+  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: space.sm, minHeight: 72 },
+  iconWrap: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: space.sm },
   body: { flex: 1 },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  name: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary, flexShrink: 1, marginRight: 8 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.xs },
+  name: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary, flexShrink: 1, marginRight: space.xs },
   amount: { fontVariant:['tabular-nums'], color: colors.textPrimary, fontSize: typeScale.body },
   track: { height: 8, borderRadius: 4, backgroundColor: colors.primaryPale, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
-  percent: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, textAlign: 'right', marginTop: 4 },
+  percent: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, textAlign: 'right', marginTop: space.xxs },
 });

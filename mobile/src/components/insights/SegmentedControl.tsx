@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
+import { space } from '../../ui/designTokens';
 import {useAnimationsOn} from '../../ui/useMotionOn';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -49,7 +50,7 @@ export default function SegmentedControl<T extends string>({ options, value, onC
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  track: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 24, borderWidth: 1, borderColor: colors.cardBorder, padding: 4 },
+  track: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 24, borderWidth: 1, borderColor: colors.cardBorder, padding: space.xxs },
   pill: { position: 'absolute', top: 4, left: 4, bottom: 4, borderRadius: 20, backgroundColor: colors.primary },
   option: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   text: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textSecondary },

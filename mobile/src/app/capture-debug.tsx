@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import AppSwitch from '../ui/AppSwitch';
+import { space } from '../ui/designTokens';
 import { AppText as Text } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
@@ -84,16 +85,16 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 },
   title: { fontSize: typeScale.heading, fontWeight: fonts.semiBold, color: colors.textPrimary },
   navBtn: { width: 44, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
-  warn: { marginHorizontal: 20, marginVertical: 8, padding: 16, borderRadius: 20, backgroundColor: colors.primaryPale, gap: 8 },
+  warn: { marginHorizontal: 20, marginVertical: space.xs, padding: space.sm, borderRadius: 20, backgroundColor: colors.primaryPale, gap: space.xs },
   warnTitle: { fontWeight: fonts.semiBold, color: colors.primary, fontSize: typeScale.body },
   warnText: { color: colors.textPrimary, fontSize: typeScale.caption, lineHeight: 20 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   switchLabel: { fontWeight: fonts.semiBold, color: colors.textPrimary },
-  card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 4 },
+  card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: space.sm, gap: space.xxs },
   cardTime: { fontSize: typeScale.caption, color: colors.textSecondary },
   cardTitle: { fontSize: typeScale.body, fontWeight: fonts.semiBold, color: colors.textPrimary },
   cardText: { fontSize: typeScale.caption, color: colors.textPrimary, lineHeight: 20 },
-  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
+  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: space.md },
 });
 
 export default withScreen(CaptureDebugScreen);

@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from './designTokens';
 import HomeHeader from '../components/home/HomeHeader';
 import React,{useState} from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -13,11 +14,11 @@ export function Fixture({item,width,scale}:{item:string[];width:number;scale:num
  const c=useTheme();
  const money=['transactions','(tabs)/home','daily-income','khata','admin-ledger'].includes(key);
  return <PreviewSize.Provider value={{width,scale}}>
-  <View style={{width,backgroundColor:c.background,paddingVertical:16,gap:16}}>
+  <View style={{width,backgroundColor:c.background,paddingVertical:space.sm,gap:space.sm}}>
    {key==='(tabs)/home'?<View pointerEvents="none" style={{paddingHorizontal:20}}>
     <HomeHeader unread={3} onMenu={()=>{}}/>
    </View>:<ScreenHeader><HeaderTitle>{title}</HeaderTitle></ScreenHeader>}
-   <View style={{paddingHorizontal:20,gap:16}}>
+   <View style={{paddingHorizontal:20,gap:space.sm}}>
     <Text style={{color:c.textPrimary,fontSize:typeScale.body*scale}}>₹1,25,000.50 · नमस्ते भारत</Text>
     {key==='empty'?<EmptyState icon="notifications-outline" title={rows[0]}/>:<Card>
      {rows.map((label,i)=><ListRow key={label} title={label} icon={key==='notifications'?'notifications-outline':'person-outline'}
@@ -35,8 +36,8 @@ export default function Gallery(){
  const button=(label:string,press:()=>void,active=false)=><Pressable key={label} onPress={press}
   style={{padding:12,backgroundColor:active?c.tint:c.card,borderRadius:16}}>
    <Text style={{color:c.textPrimary}}>{label}</Text></Pressable>;
- return <ScrollView contentContainerStyle={{gap:16,paddingVertical:16}}>
-  <View style={{flexDirection:'row',flexWrap:'wrap',paddingHorizontal:20,gap:8}}>
+ return <ScrollView contentContainerStyle={{gap:space.sm,paddingVertical:space.sm}}>
+  <View style={{flexDirection:'row',flexWrap:'wrap',paddingHorizontal:20,gap:space.xs}}>
    {[360,412].map(w=>button(String(w),()=>size(w),w===width))}
    {button('Text '+scale+'×',()=>font(scale===1?1.5:scale===1.5?2:1),scale>1)}
    {!c.blackTheme && button('Dark',()=>theme(!dark),dark)}
@@ -47,7 +48,7 @@ export default function Gallery(){
   <ScrollView horizontal><PreviewTheme dark={dark}>
    <Fixture item={cases[index]} width={width} scale={scale}/>
   </PreviewTheme></ScrollView>
-  <View style={{flexDirection:'row',flexWrap:'wrap',paddingHorizontal:20,gap:8}}>
+  <View style={{flexDirection:'row',flexWrap:'wrap',paddingHorizontal:20,gap:space.xs}}>
    {cases.map(([key],i)=>button(key,()=>select(i),i===index))}
   </View>
  </ScrollView>;

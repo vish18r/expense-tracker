@@ -1,5 +1,6 @@
 import {useMicWindow} from '../useMicWindow';
 import {actionSurface} from '../theme';
+import { space } from '../ui/designTokens';
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { useRef, useState } from 'react';
@@ -114,17 +115,17 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderColor: colors.cardBorder,
     paddingHorizontal: 12,
     minHeight: 52,
-    marginBottom: 16,
-    gap: 8,
+    marginBottom: space.sm,
+    gap: space.xs,
   },
   input: { flex: 1, paddingVertical: 10, fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary },
-  iconButton: { padding: 8 },
+  iconButton: { padding: space.xs },
   addButton: {
     ...actionSurface(colors),
     borderRadius: 12,
     minHeight: 40,
     justifyContent: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: space.sm,
   },
   addButtonDisabled: { backgroundColor: colors.disabled },
   addButtonText: { color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontWeight: fonts.semiBold, fontSize: typeScale.body },

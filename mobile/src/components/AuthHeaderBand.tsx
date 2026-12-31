@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { LogoHorizontal } from '../ui/Logo';
+import { space } from '../ui/designTokens';
 import FadeSlideIn from './FadeSlideIn';
 import { useStyles } from '../themeMode';
 import type { Palette } from '../theme';
@@ -20,8 +21,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   band: {
     width: '100%',
     backgroundColor: colors.background,
-    paddingTop: 32,
-    paddingBottom: 24,
+    paddingTop: space.lg,
+    paddingBottom: space.md,
     alignItems: 'center',
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,

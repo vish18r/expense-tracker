@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen, ScreenHeader } from '../ui/Screen';
 import { setAddOpen } from '../addOpenStore';
 import SearchBar, {Highlight} from '../components/SearchBar';
@@ -8,7 +9,7 @@ import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, St
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
+
 import { scanReceipt } from '../receiptOcr';
 import { persistReceiptFile } from '../receiptStorage';
 import {
@@ -145,6 +146,7 @@ function AddScreen() {
   };
 
   const pickReceiptFromLibrary = async () => {
+    const ImagePicker = await import('expo-image-picker');
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       Alert.alert('Permission needed', 'Allow photo library access to attach a bill screenshot.');
@@ -162,6 +164,7 @@ function AddScreen() {
   };
 
   const captureReceiptWithCamera = async () => {
+    const ImagePicker = await import('expo-image-picker');
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
       Alert.alert('Permission needed', 'Allow camera access to photograph the bill.');
@@ -424,11 +427,11 @@ function AddScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: SIDE_PADDING, gap: 24 },
+  content: { paddingHorizontal: SIDE_PADDING, gap: space.md },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
-  amountBlock: { alignItems: 'center', gap: 4, paddingVertical: 8 },
+  amountBlock: { alignItems: 'center', gap: space.xxs, paddingVertical: space.xs },
   amountLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   amountPrefix: { fontWeight: fonts.bold, fontSize: typeScale.display, color: colors.textPrimary, marginRight: 6 },
@@ -439,30 +442,30 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     gap: 6,
     minHeight: 44,
     paddingHorizontal: 20,
-    marginTop: 8,
+    marginTop: space.xs,
     borderRadius: 999,
     backgroundColor: colors.primaryPale,
   },
   detectText: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.primary },
-  sectionLabel: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary, marginBottom: 8 },
+  sectionLabel: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary, marginBottom: space.xs },
   categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP, marginTop: 12 },
-  noMatch: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 8 },
+  noMatch: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: space.xs },
   categoryTile: {
     minHeight: 72,
-    paddingHorizontal: 4,
+    paddingHorizontal: space.xxs,
     backgroundColor: colors.card,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    paddingVertical: 8,
+    paddingVertical: space.xs,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: space.xxs,
   },
   categoryTileText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   categoryTileTextActive: { fontWeight: fonts.semiBold, color: colors.primary },
-  dateChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
-  rows: { gap: 8 },
+  dateChips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginBottom: space.xs },
+  rows: { gap: space.xs },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -475,18 +478,18 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     paddingHorizontal: 20,
   },
   rowInput: { flex: 1, fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary, minHeight: 44, padding: 0 },
-  chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 8 },
+  chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingVertical: space.xs },
   error: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.expense },
-  receiptButtonsRow: { flexDirection: 'row', gap: 8 },
+  receiptButtonsRow: { flexDirection: 'row', gap: space.xs },
   receiptBtn: { flex: 1, minHeight: 52, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   receiptBtnText: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary },
-  receiptPreviewWrap: { alignItems: 'flex-start', gap: 4 },
+  receiptPreviewWrap: { alignItems: 'flex-start', gap: space.xxs },
   receiptPreview: { width: 140, height: 140, borderRadius: 16, backgroundColor: colors.primaryPale },
   receiptPdfPlaceholder: { alignItems: 'center', justifyContent: 'center' },
   receiptPdfText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, textAlign: 'center' },
   receiptRemoveBtn: { minHeight: 44, justifyContent: 'center' },
   receiptRemoveText: { fontWeight: fonts.semiBold, color: colors.expense },
-  receiptScanningText: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption, marginTop: 4 },
+  receiptScanningText: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption, marginTop: space.xxs },
   deleteBtn: { alignItems: 'center', minHeight: 44, justifyContent: 'center' },
   deleteText: { fontWeight: fonts.semiBold, color: colors.expense },
 });

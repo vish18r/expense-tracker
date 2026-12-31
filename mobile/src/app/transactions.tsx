@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, SectionList, StyleSheet, View } from 'react-native';
@@ -226,19 +227,19 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   navBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   navTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
-  flowCard: { marginTop: 16, padding: 20 },
+  flowCard: { marginTop: space.sm, padding: 20 },
   flowLabel: { fontWeight: fonts.medium, color: colors.textSecondary, fontSize: typeScale.caption },
-  flowAmount: { fontWeight: fonts.bold, color: colors.textPrimary, fontSize: typeScale.display, marginTop: 4, fontVariant: ['tabular-nums'] },
-  flowTiles: { flexDirection: 'row', gap: 8, marginTop: 16 },
-  flowTile: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 4 },
+  flowAmount: { fontWeight: fonts.bold, color: colors.textPrimary, fontSize: typeScale.display, marginTop: space.xxs, fontVariant: ['tabular-nums'] },
+  flowTiles: { flexDirection: 'row', gap: space.xs, marginTop: space.sm },
+  flowTile: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: space.xxs },
   flowTileLabel: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
-  catPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 20, marginTop: 4, borderRadius: 999, backgroundColor: colors.primaryPale },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.sm },
+  catPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 20, marginTop: space.xxs, borderRadius: 999, backgroundColor: colors.primaryPale },
   catPillText: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.primaryPressed },
-  list: { paddingHorizontal: 20, paddingBottom: 24, paddingTop: 8 },
-  skeletons: { padding: 16 },
-  sectionHeader: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.textSecondary, letterSpacing: 0.6, marginTop: 16, marginBottom: 4 },
-  deleteAction: { width: 84, backgroundColor: colors.expenseFill, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 16 },
+  list: { paddingHorizontal: 20, paddingBottom: space.md, paddingTop: space.xs },
+  skeletons: { padding: space.sm },
+  sectionHeader: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.textSecondary, letterSpacing: 0.6, marginTop: space.sm, marginBottom: space.xxs },
+  deleteAction: { width: 84, backgroundColor: colors.expenseFill, alignItems: 'center', justifyContent: 'center', gap: space.xxs, borderRadius: 16 },
   deleteText: { color: colors.onButton, fontSize: typeScale.caption, fontWeight: fonts.semiBold },
 });
 

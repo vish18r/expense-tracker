@@ -1,0 +1,6 @@
+# Example service-account crontab. Install only on the authorized backup runner.
+# Configure TLS, host, database and username in the private libpq service file.
+# The service account needs a restricted password file and an encrypted backup mount.
+PGSERVICE=moneylife_backup
+BACKUP_DIR=/mnt/encrypted/moneylife
+15 2 * * * /usr/bin/python3 -B /opt/moneylife/backend/ops/backup.py

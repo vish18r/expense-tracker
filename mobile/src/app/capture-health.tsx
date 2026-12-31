@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import AppSwitch from '../ui/AppSwitch';
+import { space } from '../ui/designTokens';
 import { AppText as Text } from '../ui/AppText';
 import { withScreen, ScreenHeader } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
@@ -156,18 +157,18 @@ function CaptureHealthScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: space.xs },
   navBtn: { width: 44, height: 44, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: typeScale.heading, fontWeight: fonts.semiBold, color: colors.textPrimary },
   note: { fontSize: typeScale.caption, color: colors.textSecondary, lineHeight: 20 },
-  card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 8 },
+  card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: space.sm, gap: space.xs },
   cardTitle: { fontSize: typeScale.heading, fontWeight: fonts.semiBold, color: colors.textPrimary, flexShrink: 1 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 32 },
   label: { fontSize: typeScale.caption, color: colors.textSecondary, flexShrink: 1 },
   value: { fontSize: typeScale.caption, color: colors.textPrimary, fontWeight: fonts.semiBold, textAlign: 'right' },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   traceLine: { fontSize: typeScale.caption, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
-  traceButtons: { flexDirection: 'row', gap: 12, marginTop: 8 },
+  traceButtons: { flexDirection: 'row', gap: 12, marginTop: space.xs },
   traceBtn: { flex: 1, minHeight: 48, borderRadius: 16, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   traceBtnText: { color: colors.primary, fontWeight: fonts.semiBold },
 });

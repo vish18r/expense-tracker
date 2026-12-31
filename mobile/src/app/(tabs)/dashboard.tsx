@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
+import { space } from '../../ui/designTokens';
 import { withScreen, useGrid, ScreenHeader, HeaderTitle } from '../../ui/Screen';
 import DonutChart from '../../components/insights/DonutChart';
 import { categoryStyle } from '../../categoryStyle';
@@ -271,22 +272,22 @@ function InsightsScreenInner() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: space.xs },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { fontWeight: fonts.bold, fontSize: typeScale.title, color: colors.textPrimary },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
-  content: { paddingHorizontal: 20, paddingBottom: 0, gap: 16 },
-  totalBlock: { gap: 4 },
+  content: { paddingHorizontal: 20, paddingBottom: 0, gap: space.sm },
+  totalBlock: { gap: space.xxs },
   rangeTitle: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   total: { fontWeight: fonts.bold, fontSize: typeScale.display, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
   offline: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.expense },
   chartCard: { overflow: 'hidden' },
-  sectionTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary, marginTop: 8 },
-  empty: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', paddingVertical: 24 },
+  sectionTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary, marginTop: space.xs },
+  empty: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', paddingVertical: space.md },
   dayCard: { gap: 12 },
   dayHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   dayDate: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
-  dayChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  dayChips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   dayChip: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, overflow: 'hidden' },
 });
 

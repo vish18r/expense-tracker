@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
+import { space } from '../../ui/designTokens';
 import { withScreen, useGrid } from '../../ui/Screen';
 import Overlay from '../../ui/Overlay';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -226,7 +227,7 @@ function HomeScreen() {
         ) : null}
         <SyncStatusLabel warningsOnly />
         {loading ? (
-          <Skeleton height={170} radius={24} style={{ marginTop: 16 }} />
+          <Skeleton height={170} radius={24} style={{ marginTop: space.sm }} />
         ) : (
           <Stagger index={0}>
             <BalanceCard
@@ -318,9 +319,9 @@ function HomeScreen() {
         ListEmptyComponent={
           loading ? (
             <View style={styles.rowWrap}>
-              <Skeleton height={44} radius={12} style={{ marginVertical: 8 }} />
-              <Skeleton height={44} radius={12} style={{ marginVertical: 8 }} />
-              <Skeleton height={44} radius={12} style={{ marginVertical: 8 }} />
+              <Skeleton height={44} radius={12} style={{ marginVertical: space.xs }} />
+              <Skeleton height={44} radius={12} style={{ marginVertical: space.xs }} />
+              <Skeleton height={44} radius={12} style={{ marginVertical: space.xs }} />
             </View>
           ) : (
             <EmptyState icon="receipt-outline" title={`No entries yet for ${monthLabel(month)}`} body="Tap + to add your first entry." />
@@ -384,30 +385,30 @@ function QuickLink({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyph
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  cloudStatus: { fontSize: typeScale.caption, color: colors.textPrimary, paddingTop: 8, paddingBottom: 4 },
+  cloudStatus: { fontSize: typeScale.caption, color: colors.textPrimary, paddingTop: space.xs, paddingBottom: space.xxs },
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 0 },
-  band: { paddingTop: 8, paddingHorizontal: 20, paddingBottom: 0 },
+  band: { paddingTop: space.xs, paddingHorizontal: 20, paddingBottom: 0 },
   body: { paddingHorizontal: 20, paddingTop: 12 },
   rowWrap: { paddingHorizontal: 20, backgroundColor: colors.cardBg, marginHorizontal: 20 },
-  notifBanner: { backgroundColor: colors.trackBg, borderRadius: 14, padding: 12, marginTop: 8, borderWidth: 1, borderColor: colors.primaryLight },
+  notifBanner: { backgroundColor: colors.trackBg, borderRadius: 14, padding: 12, marginTop: space.xs, borderWidth: 1, borderColor: colors.primaryLight },
   notifBannerText: { color: colors.primaryDark, fontWeight: '600', fontSize: typeScale.caption },
-  links: { gap: 8, paddingVertical: 14 },
+  links: { gap: space.xs, paddingVertical: 14 },
   link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.cardBg },
   linkText: { fontSize: typeScale.caption, fontWeight: '600', color: colors.textPrimary },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 4 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.xxs, marginBottom: space.xxs },
   sectionTitle: { fontSize: typeScale.heading, fontWeight: '700', color: colors.textPrimary },
-  greeting: { fontSize: typeScale.title, fontWeight: '700', color: colors.textPrimary, paddingHorizontal: 4, marginTop: 4 },
-  seeAll: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 4 },
+  greeting: { fontSize: typeScale.title, fontWeight: '700', color: colors.textPrimary, paddingHorizontal: space.xxs, marginTop: space.xxs },
+  seeAll: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, minHeight: 44, paddingHorizontal: space.xxs },
   seeAllText: { fontSize: typeScale.caption, fontWeight: '600', color: colors.primary },
-  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: 24 },
-  modalBackdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  monthPickerCard: { backgroundColor: colors.cardBg, borderRadius: 16, width: '100%', maxHeight: '70%', paddingVertical: 8 },
+  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: space.md },
+  modalBackdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', alignItems: 'center', padding: space.md },
+  monthPickerCard: { backgroundColor: colors.cardBg, borderRadius: 16, width: '100%', maxHeight: '70%', paddingVertical: space.xs },
   monthOption: { paddingHorizontal: 20, paddingVertical: 14, minHeight: 48 },
   monthOptionActive: { backgroundColor: colors.trackBg },
   monthOptionText: { fontSize: typeScale.body, color: colors.primary, fontWeight: '600' },
   monthOptionTextActive: { color: colors.textPrimary },
-  monthHistoryLabel: { fontSize: typeScale.caption, fontWeight: '700', color: colors.textSecondary, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 4 },
+  monthHistoryLabel: { fontSize: typeScale.caption, fontWeight: '700', color: colors.textSecondary, paddingHorizontal: 20, paddingTop: 10, paddingBottom: space.xxs },
 });
 
 export default withScreen(HomeScreen, { keyboard:true });

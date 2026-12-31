@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import Animated,{useSharedValue,useAnimatedStyle,withSpring,runOnJS} from 'react-native-reanimated';
 import {Gesture,GestureDetector} from 'react-native-gesture-handler';
 import {SPRING} from '../motion';
@@ -24,13 +25,13 @@ export function Label({children,big=false}:Children & {big?:boolean}){
 export function Page({title,children,refresh,busy=false,back=false}:Children & {back?:boolean;title:string;refresh?:()=>void;busy?:boolean}){
  const c=useTheme();
  return <SafeAreaView edges={['top','bottom']} style={{flex:1,backgroundColor:c.background}}>
-  <ScreenHeader style={{flexDirection:'row',alignItems:'center',paddingVertical:8,gap:8}}>{back?<Link text="‹ Back" press={()=>router.canGoBack()?router.back():router.replace('/')} />:<HamburgerButton/>}<HeaderTitle>{title}</HeaderTitle><View style={{width:44}}/></ScreenHeader>
-  <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,gap:16,paddingBottom:24}}
+  <ScreenHeader style={{flexDirection:'row',alignItems:'center',paddingVertical:space.xs,gap:space.xs}}>{back?<Link text="‹ Back" press={()=>router.canGoBack()?router.back():router.replace('/')} />:<HamburgerButton/>}<HeaderTitle>{title}</HeaderTitle><View style={{width:44}}/></ScreenHeader>
+  <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,gap:space.sm,paddingBottom:space.md}}
    refreshControl={refresh?<RefreshControl refreshing={busy} onRefresh={refresh}/>:undefined}>{children}</ScrollView>
  </SafeAreaView>
 }
 export function Card({children}:Children){
- return <Surface style={{gap:8,alignItems:'stretch'}}>{children}</Surface>
+ return <Surface style={{gap:space.xs,alignItems:'stretch'}}>{children}</Surface>
 }
 export function Field({label,value,set,numeric,locked}:{
  label:string;value:string;set:(v:string)=>void;numeric?:boolean;locked?:boolean}){
@@ -62,7 +63,7 @@ export function Sheet({children,close,menu=false}:Children & {close:()=>void;men
      </Animated.View>
     </GestureDetector>
    <ScrollView keyboardShouldPersistTaps="handled" style={{flexGrow:0}}
-    contentContainerStyle={{padding:20,gap:16,paddingBottom:24}}>
+    contentContainerStyle={{padding:20,gap:space.sm,paddingBottom:space.md}}>
     {children}{!menu&&<Link text="Cancel" press={close}/>}
    </ScrollView>
    </Animated.View>

@@ -1,5 +1,6 @@
 import {useMicWindow} from '../useMicWindow';
 import {scale as typeScale} from '../typography';
+import { space } from '../ui/designTokens';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { withScreen, ScreenHeader, HeaderTitle } from '../ui/Screen';
 import {incomeRows} from '../incomeStore';
@@ -491,15 +492,15 @@ function AiChatScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: space.xs },
   iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   title: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
-  list: { paddingHorizontal: 20, paddingBottom: 16 },
-  divider: { alignItems: 'center', marginVertical: 16 },
+  list: { paddingHorizontal: 20, paddingBottom: space.sm },
+  divider: { alignItems: 'center', marginVertical: space.sm },
   dividerTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, letterSpacing: 1.2, color: colors.textSecondary },
-  dividerSub: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 4 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, paddingBottom: 8 },
-  inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 8, backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.cardBorder },
+  dividerSub: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: space.xxs },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingHorizontal: 20, paddingBottom: space.xs },
+  inputBar: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: 20, paddingTop: space.xs, backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.cardBorder },
   plusBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   input: { flex: 1, minHeight: 48, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, paddingHorizontal: 20, fontWeight: fonts.regular, color: colors.textPrimary, fontSize: typeScale.body },
   sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },

@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
 import {matcher} from '../search';
@@ -76,8 +77,8 @@ function AdminHub() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
-  sectionTitle: { marginTop: 24, marginBottom: 8 },
+  content: { paddingHorizontal: 20, paddingTop: space.xs, paddingBottom: space.lg },
+  sectionTitle: { marginTop: space.md, marginBottom: space.xs },
   group: { padding: 0, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingHorizontal: 20, paddingVertical: 12 },
   rowDivider: { borderTopWidth: 1, borderTopColor: colors.border },

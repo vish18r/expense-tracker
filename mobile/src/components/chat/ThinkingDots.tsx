@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
+import { space } from '../../ui/designTokens';
 import {DURATION as timings} from '../../motion';
 import {cancelAnimation} from 'react-native-reanimated';
 import { useEffect } from 'react';
@@ -42,7 +43,7 @@ export default function ThinkingDots() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 8, marginVertical: 8, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
+  row: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs, marginVertical: space.xs, paddingVertical: space.xs, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
   text: { fontWeight: fonts.regular, color: colors.textSecondary, fontSize: typeScale.caption },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary },
 });

@@ -129,11 +129,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 && issuedAt.get().isBefore(user.getCreatedAt().truncatedTo(ChronoUnit.SECONDS));
     }
 
-    private static void rejectUnauthorized(HttpServletResponse response) throws IOException {
+    static void rejectUnauthorized(HttpServletResponse response) throws IOException {
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json");
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        response.getWriter().write(new com.fasterxml.jackson.databind.ObjectMapper()
-                .writeValueAsString(com.expensetracker.ApiErrors.body(401)));
+        var body = com.expensetracker.ApiErrors.body(401);
+        body.put("sessionInvalid", true);
+        response.getWriter().write(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(body));
     }
 }

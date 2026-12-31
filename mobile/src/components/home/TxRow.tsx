@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
+import { space } from '../../ui/designTokens';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -97,7 +98,7 @@ function TxRow({ transaction: t, showDate = true, onLongPress, onSwipeDelete }: 
 export default memo(TxRow);
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 8, backgroundColor: colors.cardBg },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: space.xs, backgroundColor: colors.cardBg },
   swipeWrap: { position: 'relative' },
   swipeBg: { position: 'absolute', right: 0, top: 0, bottom: 0, width: SWIPE_MAX, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.expenseFill, borderRadius: 12 },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
@@ -105,5 +106,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   mid: { flex: 1 },
   title: { fontSize: typeScale.body, fontWeight: '600', color: colors.textPrimary },
   sub: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 2 },
-  amount: { maxWidth:'46%',textAlign:'right',fontVariant:['tabular-nums'],fontSize: typeScale.body, fontWeight: '700', marginLeft: 8 },
+  amount: { maxWidth:'46%',textAlign:'right',fontVariant:['tabular-nums'],fontSize: typeScale.body, fontWeight: '700', marginLeft: space.xs },
 });

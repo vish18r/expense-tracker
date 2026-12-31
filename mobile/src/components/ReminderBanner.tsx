@@ -1,5 +1,6 @@
 import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
+import { space } from '../ui/designTokens';
 import { AppText as Text } from '../ui/AppText';
 import FadeSlideIn from './FadeSlideIn';
 import { useEffect, useRef } from 'react';
@@ -50,8 +51,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.cardBorder,
     borderRadius: 20,
-    padding: 16,
-    marginBottom: 16,
+    padding: space.sm,
+    marginBottom: space.sm,
     gap: 12,
   },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
@@ -59,9 +60,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   closeButton: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   closeText: { color: colors.textSecondary, fontSize: typeScale.heading, fontWeight: fonts.medium },
   title: { color: colors.textPrimary, fontSize: typeScale.body, fontWeight: fonts.semiBold, marginTop: 2 },
-  body: { color: colors.textSecondary, fontSize: typeScale.caption, fontWeight: fonts.regular, lineHeight: 19, marginTop: 4 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingLeft: 52 },
-  primaryButton: { ...actionSurface(colors), borderRadius: 16, minHeight: 40, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  body: { color: colors.textSecondary, fontSize: typeScale.caption, fontWeight: fonts.regular, lineHeight: 19, marginTop: space.xxs },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: 52 },
+  primaryButton: { ...actionSurface(colors), borderRadius: 16, minHeight: 40, paddingHorizontal: space.sm, alignItems: 'center', justifyContent: 'center' },
   primaryButtonText: { color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontWeight: fonts.semiBold, fontSize: typeScale.caption },
   laterBtn: { minHeight: 40, justifyContent: 'center' },
   laterText: { color: colors.textSecondary, fontSize: typeScale.caption, fontWeight: fonts.semiBold },

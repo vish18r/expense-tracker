@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import Overlay from '../ui/Overlay';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -61,12 +62,12 @@ export default function RenamePayeeHost() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 24 },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: space.md },
   card: { backgroundColor: colors.card, borderRadius: 20, padding: 20 },
   title: { fontSize: typeScale.heading, fontWeight: '700', color: colors.textPrimary },
-  sub: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 4, marginBottom: 12 },
+  sub: { fontSize: typeScale.caption, color: colors.textSecondary, marginTop: space.xxs, marginBottom: 12 },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 14, minHeight: 48, fontSize: typeScale.body, color: colors.textPrimary },
-  row: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 16, gap: 8 },
+  row: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: space.sm, gap: space.xs },
   btn: { minHeight: 44, minWidth: 80, paddingHorizontal: 20, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   cancel: { color: colors.textSecondary, fontWeight: '600' },
   save: { backgroundColor: colors.primary },

@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import {incomeRows,incomeSources,type IncomeEntry} from '../incomeStore';
 import {incomeHit} from '../incomeStats';
 import {incomeDefaults} from './IncomeSheet';
@@ -93,11 +94,11 @@ export default function SearchResults({scope,active,browse=false}:{browse?:boole
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.background },
-  results: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 120, gap: 16 },
-  group: { gap: 8 },
+  results: { paddingHorizontal: space.sm, paddingTop: space.xs, paddingBottom: 120, gap: space.sm },
+  group: { gap: space.xs },
   groupTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   groupCard: { padding: 0, overflow: 'hidden' },
-  row: { paddingHorizontal: 16, paddingVertical: 14, gap: 4, backgroundColor: colors.card },
+  row: { paddingHorizontal: space.sm, paddingVertical: 14, gap: space.xxs, backgroundColor: colors.card },
   rowDivider: { borderTopWidth: 1, borderTopColor: colors.border },
   rowPressed: { opacity: 0.7 },
   rowTitle: { fontWeight: fonts.medium, fontSize: typeScale.body, color: colors.textPrimary },

@@ -35,7 +35,7 @@ test('weights, italics, navigation fallback and comfortable leading',()=>{
  }
  assert.equal(typeStyle('android',false,600).fontFamily,'serif');
  assert.equal(typeStyle('android',true,600).fontFamily,embeddedFaces('android').bold);
- assert.deepEqual(Object.values(scale),[36,26,20,17,14,12]);
+ assert.deepEqual(Object.values(scale),[28,28,20,16,12,12]);
  for(const size of Object.values(scale))assert.ok(lineHeight(size)>=size*1.35);
 });
 

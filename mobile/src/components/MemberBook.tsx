@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { ScreenHeader } from '../ui/Screen';
 import {confirmLogout} from './confirmLogout';
 import {useInbox,refreshCount} from '../api/notifications';
@@ -91,7 +92,7 @@ export default function MemberBook(){
  })};
  const close=()=>open('');
  return <SafeAreaView style={{flex:1,backgroundColor:c.background}}>
-  <ScreenHeader style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingVertical:8}}>
+  <ScreenHeader style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingVertical:space.xs}}>
    <Label big>Khata book</Label>
    <Pressable style={{marginLeft:'auto',padding:12}} accessibilityRole="button" accessibilityLabel="Baki notifications" onPress={()=>open('notifications')}>
     <Ionicons name="notifications-outline" size={23} color={c.textPrimary}/>
@@ -103,7 +104,7 @@ export default function MemberBook(){
    </Pressable>
   </ScreenHeader>
   <SectionList ref={list} sections={summary.sections} stickySectionHeadersEnabled
-   contentContainerStyle={{paddingHorizontal: 20,paddingBottom:16}} keyboardShouldPersistTaps="handled"
+   contentContainerStyle={{paddingHorizontal: 20,paddingBottom:space.sm}} keyboardShouldPersistTaps="handled"
    refreshing={!loading&&busy} onRefresh={sync} keyExtractor={item=>item.client_id} extraData={highlight}
    ListHeaderComponent={<View style={{gap:12}}>
     <BakiPanel revision={now}/>
@@ -128,7 +129,7 @@ export default function MemberBook(){
     <View style={{alignItems:'flex-end',maxWidth:'48%'}}><Label big>{money(item.amount_paise)}</Label>
      <Label>{item.pending?'Pending · ':''}{formatTimeIST(Date.parse(item.occurred_at))}</Label></View>
    </View>}/>
-  <View style={{paddingHorizontal:20,paddingVertical:8,gap:8,borderTopWidth:1,borderColor:c.cardBorder}}>
+  <View style={{paddingHorizontal:20,paddingVertical:space.xs,gap:space.xs,borderTopWidth:1,borderColor:c.cardBorder}}>
    {!!highlight&&<FadeSlideIn><Label>✓ Saved</Label></FadeSlideIn>}
    <Button label="Add baki" onPress={()=>open('add')}/>
   </View>

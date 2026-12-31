@@ -1,6 +1,8 @@
 export const FONT_SOURCE = 'tinos' as 'tinos' | 'custom';
 
-export const scale = {display:36, title:26, heading:20, body:17, caption:14, small:12} as const;
+// Four sizes only (design system): 28 main heading, 20 section heading, 16 body, 12 secondary/labels.
+// Every screen reads its size from here, so changing a value here changes the whole app.
+export const scale = {display:28, title:28, heading:20, body:16, caption:12, small:12} as const;
 export const lineHeight = (size:number) => Math.ceil(size * 1.35);
 
 const android = {regular:'Tinos_400Regular', bold:'Tinos_700Bold',

@@ -67,6 +67,9 @@ public class SyncService {
      * @param request the pushed categories and transactions
      * @return counts of applied versus conflict-skipped records
      */
+    // A transaction can also introduce a new category during sync.
+    @org.springframework.cache.annotation.CacheEvict(cacheNames = "categories", key = "#p0",
+            condition = "#p1.categories()?.size() > 0 || #p1.transactions()?.size() > 0")
     @Transactional
     public SyncPushResponse push(UUID userId, SyncPushRequest request) {
         int categoryApplied = 0;

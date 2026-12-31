@@ -7,6 +7,7 @@ services:
   - type: web
     name: expense-tracker-backend
     runtime: docker
+    healthCheckPath: /api/health
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     plan: free
@@ -34,7 +35,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRATION_MINUTES
-        value: "43200"
+        value: "525600"
       # Render's free plan blocks outbound SMTP entirely, so mail goes through Brevo's
       # HTTP API (port 443) instead of Gmail SMTP. Get a key at brevo.com -> Settings ->
       # SMTP & API -> API Keys.

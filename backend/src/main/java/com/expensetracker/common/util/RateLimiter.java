@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 /**
  * In-memory sliding-window rate limiter keyed by an arbitrary string (e.g. an email).
@@ -16,7 +16,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class RateLimiter {
 
-    private final Map<String, Deque<Instant>> hits = new ConcurrentHashMap<>();
+    private final Map<String, Deque<Instant>> hits = Caffeine.newBuilder()
+            .maximumSize(50000).expireAfterAccess(Duration.ofHours(2))
+            .<String, Deque<Instant>>build().asMap();
 
     /**
      * Records an attempt for the given key and reports whether it exceeds the allowed rate.

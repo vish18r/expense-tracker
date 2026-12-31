@@ -1,10 +1,12 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen } from '../ui/Screen';
 import Overlay from '../ui/Overlay';
 import Chip from '../ui/Chip';
 import { useEffect, ReactNode, useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import Skeleton from '../ui/Skeleton';
+import { Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import {takeDirectory,type DirectoryDraft} from '../assistantDirectory';
 import {getToken} from '../api/client';
 import { useFocusEffect } from 'expo-router';
@@ -44,7 +46,7 @@ function UserRow({user,open}:{user:AdminUser;open:()=>void}){
         <View style={[styles.addBtn,{backgroundColor:c.primaryPale}]}>
           <Text style={styles.roleText}>{initials||user.email[0]?.toUpperCase()}</Text>
         </View>
-        <View style={{flex:1,gap:4}}>
+        <View style={{flex:1,gap:space.xxs}}>
           <Text style={{color:c.textPrimary,fontWeight:fonts.bold,fontSize:typeScale.body}}>{user.name||'Unnamed account'}</Text>
           <Text style={styles.meta}>{user.phone||'No mobile number'}</Text>
         </View>
@@ -156,7 +158,8 @@ function Directory(){
   useFocusEffect(useCallback(()=>{
     let active=true;
     setLoading(true);fail('');
-    fetchAdminUsers(page,25,{q,...filters}).then(res=>{
+    const request=new AbortController();
+    fetchAdminUsers(page,25,{q,...filters},request.signal).then(res=>{
       if(!active)return;
       if(res.kind==='ok'){
         if(page>0&&!res.data.items.length){go(Math.max(0,res.data.totalPages-1));return}
@@ -167,7 +170,7 @@ function Directory(){
       }
     }).catch(()=>{if(active){setResult(undefined);fail('Unable to load accounts.')}})
       .finally(()=>{if(active)setLoading(false)});
-    return ()=>{active=false;setDialog(null);showFilters(false);setResult(undefined)};
+    return ()=>{active=false;request.abort();setDialog(null);showFilters(false);setResult(undefined)};
   },[page,q,filters,revision]));
 
   const toggle=(u:AdminUser)=>{
@@ -185,7 +188,7 @@ function Directory(){
   const dateValid=!draft.created||(/^\d{4}-\d{2}-\d{2}$/.test(draft.created)&&
     !Number.isNaN(Date.parse(draft.created))&&new Date(draft.created).toISOString().slice(0,10)===draft.created);
   return <>
-    <View style={{paddingHorizontal:16,gap:8}}>
+    <View style={{paddingHorizontal:space.sm,gap:space.xs}}>
       <View style={styles.rowTop}>
         <Text style={styles.name}>{filtered?'Matching accounts':'Registered accounts'} ? {result?.totalItems??'?'}</Text>
         <PressableScale accessibilityRole="button" accessibilityLabel="Add staff user" onPress={()=>setDialog({kind:'add'})} style={styles.addBtn}>
@@ -202,10 +205,10 @@ function Directory(){
       </View>}
     </View>
     {error?<ErrorNote message={error} expired={false} onRetry={reload}/>:null}
-    <FlatList key={page} data={result?.items??[]} keyExtractor={u=>u.id} contentContainerStyle={styles.list}
+    <FlatList initialNumToRender={6} maxToRenderPerBatch={6} windowSize={5} key={page} data={result?.items??[]} keyExtractor={u=>u.id} contentContainerStyle={styles.list}
       keyboardShouldPersistTaps="handled" refreshing={loading&&!!result} onRefresh={reload}
       renderItem={({item})=><UserRow user={item} open={()=>setDialog({kind:'view',user:item})}/>}
-      ListEmptyComponent={loading?<ActivityIndicator color={c.primary}/>:error?undefined:<EmptyState icon="people-outline" title="No accounts found" body="Try another search or clear the filters."/>}/>
+      ListEmptyComponent={loading?<View accessibilityLabel="Loading accounts" style={{gap:12}}><Skeleton height={108}/><Skeleton height={108}/><Skeleton height={108}/></View>:error?undefined:<EmptyState icon="people-outline" title="No accounts found" body="Try another search or clear the filters."/>}/>
     {result&&result.totalPages>1&&<View style={[styles.rowTop,{padding:10,flexWrap:'wrap'}]}>
       <ActionButton label="Previous" disabled={page===0} onPress={()=>go(Math.max(0,page-1))}/>
       <Text style={styles.meta}>{page+1} / {result.totalPages}</Text>
@@ -352,23 +355,23 @@ function DeleteDialog({ user, onClose, onDone }: { user: AdminUser; onClose: () 
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  list: { paddingHorizontal: 20, paddingTop: 8, gap: 12, paddingBottom: 24 },
-  row: { padding: 16, gap: 8 },
-  rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  list: { width:'100%',maxWidth:840,alignSelf:'center', paddingHorizontal: 20, paddingTop: space.xs, gap: 12, paddingBottom: space.md },
+  row: { padding: space.sm, gap: space.xs },
+  rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.xs },
   name: { flex: 1, fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
   roleText: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.primaryDark },
   meta: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   flags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  flag: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.textSecondary, backgroundColor: colors.surface, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
+  flag: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.textSecondary, backgroundColor: colors.surface, paddingHorizontal: space.xs, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
   flagBad: { color: colors.expense, backgroundColor: colors.expensePale },
   action: { minHeight: 44, paddingHorizontal: 20, borderRadius: 16, backgroundColor: colors.primaryPale, alignItems: 'center', justifyContent: 'center' },
   actionDanger: { backgroundColor: colors.expensePale },
   actionText: { fontWeight: fonts.semiBold, fontSize: typeScale.caption, color: colors.primaryDark },
   addBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryButton, alignItems: 'center', justifyContent: 'center' },
-  more: { marginTop: 8 },
+  more: { marginTop: space.xs },
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 20 },
-  sheet: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, maxHeight: '90%' },
-  sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 },
+  sheet: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: space.sm, maxHeight: '90%' },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.xs, gap: space.xs },
   sheetTitle: { flex: 1, fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   closeBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   submitDanger: colors.blackTheme ? {backgroundColor:colors.card, borderColor:colors.expense} : {backgroundColor: colors.expense},

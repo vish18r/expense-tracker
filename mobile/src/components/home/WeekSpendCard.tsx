@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
+import { space } from '../../ui/designTokens';
 import {DURATION as timings} from '../../motion';
 import {useAnimationsOn} from '../../ui/useMotionOn';
 import { useEffect } from 'react';
@@ -69,15 +70,15 @@ export default function WeekSpendCard({ days, lastWeekTotal }: Props) {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  card: { backgroundColor: colors.cardBg, borderRadius: 20, padding: 16, marginTop: 14 },
+  card: { backgroundColor: colors.cardBg, borderRadius: 20, padding: space.sm, marginTop: 14 },
   title: { fontSize: typeScale.body, fontWeight: '700', color: colors.textPrimary },
   body: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 10, gap: 12 },
   total: { fontSize: typeScale.title, fontWeight: '800', color: colors.textPrimary },
-  pill: { alignSelf: 'flex-start', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, marginTop: 8 },
+  pill: { alignSelf: 'flex-start', borderRadius: 12, paddingHorizontal: 10, paddingVertical: space.xxs, marginTop: space.xs },
   pillText: { fontSize: typeScale.small, fontWeight: '700' },
   bars: { flexDirection: 'row', gap: 6 },
   barCol: { alignItems: 'center', width: 16 },
   barSlot: { height: MAX_H, justifyContent: 'flex-end' },
   bar: { width: 10, borderRadius: 5 },
-  barLabel: { fontSize: typeScale.small, color: colors.textSecondary, marginTop: 4 },
+  barLabel: { fontSize: typeScale.small, color: colors.textSecondary, marginTop: space.xxs },
 });

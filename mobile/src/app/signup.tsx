@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen } from '../ui/Screen';
 import Overlay from '../ui/Overlay';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
@@ -330,9 +331,9 @@ function SignupScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingBottom: 32 },
-  body: { paddingHorizontal: 20, paddingTop: 8 },
-  title: { fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center', marginBottom: 4, marginTop: 0 },
+  content: { paddingBottom: space.lg },
+  body: { paddingHorizontal: 20, paddingTop: space.xs },
+  title: { fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center', marginBottom: space.xxs, marginTop: 0 },
   tagline: { fontSize: typeScale.heading, color: colors.primary, textAlign: 'center', fontWeight: '600' },
   row: { flexDirection: 'row', gap: 12 },
   halfField: { flex: 1 },
@@ -340,7 +341,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   verifiedLabel: { color: colors.income, fontSize: typeScale.caption, fontWeight: fonts.semiBold },
   link: { color: colors.primary, textDecorationLine: 'underline' },
   errorText: { fontSize: typeScale.caption, color: colors.expense, marginTop: -8, marginBottom: 12 },
-  footer: { marginTop: 24, alignItems: 'center', alignSelf: 'stretch' },
+  footer: { marginTop: space.md, alignItems: 'center', alignSelf: 'stretch' },
   footerText: { fontSize: typeScale.body, color: colors.textSecondary },
   loginLink: { color: colors.primary, textDecorationLine: 'underline' },
   modalBackdrop: {
@@ -348,13 +349,13 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     backgroundColor: colors.overlay,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: space.md,
   },
-  modalCard: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 24, width: '100%' },
-  modalTitle: { fontSize: typeScale.heading, color: colors.textPrimary, textAlign: 'center', marginBottom: 8 },
-  modalSubtitle: { fontSize: typeScale.caption, color: colors.textSecondary, textAlign: 'center', marginBottom: 24 },
-  modalCancel: { fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginTop: 16 },
-  codeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 24 },
+  modalCard: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: space.md, width: '100%' },
+  modalTitle: { fontSize: typeScale.heading, color: colors.textPrimary, textAlign: 'center', marginBottom: space.xs },
+  modalSubtitle: { fontSize: typeScale.caption, color: colors.textSecondary, textAlign: 'center', marginBottom: space.md },
+  modalCancel: { fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginTop: space.sm },
+  codeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: space.md },
   codeBox: {
     width: 44,
     minHeight: 52,
@@ -366,7 +367,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     color: colors.textPrimary,
     backgroundColor: colors.inputBackground,
   },
-  resendRow: { alignItems: 'center', marginTop: 16 },
+  resendRow: { alignItems: 'center', marginTop: space.sm },
   resendText: { fontSize: typeScale.caption, color: colors.textSecondary },
   resendLink: { fontSize: typeScale.caption, color: colors.primary, fontWeight: fonts.semiBold, textDecorationLine: 'underline' },
   codeBoxError: { borderColor: colors.expense },

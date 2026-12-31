@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen } from '../ui/Screen';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -68,10 +69,10 @@ function RestoreScreen() {
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
-  title: { fontSize: typeScale.heading, fontWeight: fonts.semiBold, color: colors.textPrimary, marginTop: 16 },
+  screen: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', padding: space.md, gap: space.sm },
+  title: { fontSize: typeScale.heading, fontWeight: fonts.semiBold, color: colors.textPrimary, marginTop: space.sm },
   count: { fontSize: typeScale.body, color: colors.textSecondary },
-  box: { alignSelf: 'stretch', gap: 12, marginTop: 24 },
+  box: { alignSelf: 'stretch', gap: 12, marginTop: space.md },
   error: { color: colors.expense, textAlign: 'center', fontSize: typeScale.body, lineHeight: 20 },
 });
 

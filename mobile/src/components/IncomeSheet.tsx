@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput, AnimatedAppText } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import Overlay from '../ui/Overlay';
 import {haptic} from '../ui/motion';
 import {prepareManualEntry} from '../collectionEntry';
@@ -73,7 +74,7 @@ export function IncomeSheet({expense=false,channels,editing,last,day,close,saved
   const client=useRef<ReturnType<typeof prepareManualEntry>|null>(null);
   const input=useRef<React.ElementRef<typeof TextInput>>(null);
   const field={backgroundColor:c.inputBackground,color:c.textPrimary,borderRadius:16,borderWidth:1,borderColor:c.cardBorder,paddingHorizontal:14,paddingVertical:12,minHeight:52,fontWeight:fonts.regular,fontSize: typeScale.body};
-  const row={flexDirection:'row' as const,flexWrap:'wrap' as const,gap:8};
+  const row={flexDirection:'row' as const,flexWrap:'wrap' as const,gap:space.xs};
   function chip(label:string,press:()=>void,active=false,tint=c.primary,key=label) {
     return <Pressable key={key} onPress={press} accessibilityRole="button" accessibilityState={{selected:active}}
       style={{minHeight:44,paddingHorizontal:14,justifyContent:'center',borderRadius:999,borderWidth:active?2:1,borderColor:tint,backgroundColor:active?c.primaryPale:c.card}}>
@@ -122,7 +123,7 @@ export function IncomeSheet({expense=false,channels,editing,last,day,close,saved
             <View style={{width:44,height:5,borderRadius:3,backgroundColor:c.border}}/>
           </View>
         </GestureDetector>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,paddingBottom:24,gap:12}}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:20,paddingBottom:space.md,gap:12}}>
           <View style={{...row,justifyContent:'space-between'}}>
             <Text style={{color:c.textPrimary,fontWeight:fonts.semiBold,fontSize: typeScale.heading}}>{manage?'Manage sources':expense?(editing?'Edit expense':'Add expense'):editing?'Edit income':'Add income'}</Text>
             {!!check&&<AnimatedAppText key={check} entering={FadeInUp} exiting={FadeOut} style={{color:c.income,fontWeight:fonts.semiBold}}>✓ Saved</AnimatedAppText>}

@@ -1,5 +1,6 @@
 import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
+import { space } from '../ui/designTokens';
 import { AppText as Text } from '../ui/AppText';
 import { withScreen } from '../ui/Screen';
 import {Highlight} from '../components/SearchBar';
@@ -133,24 +134,24 @@ function ImportNotificationsScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  list: { padding: 16, paddingBottom: 24 },
+  list: { padding: space.sm, paddingBottom: space.md },
   // Notice card: primary tint, 20 px radius.
-  permBox: { backgroundColor: colors.primaryPale, borderRadius: 20, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.primaryStrongTint },
-  permTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.primaryPressed, marginBottom: 4 },
-  headerText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginBottom: 16, lineHeight: 20 },
+  permBox: { backgroundColor: colors.primaryPale, borderRadius: 20, padding: space.sm, marginBottom: space.sm, borderWidth: 1, borderColor: colors.primaryStrongTint },
+  permTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.primaryPressed, marginBottom: space.xxs },
+  headerText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginBottom: space.sm, lineHeight: 20 },
   // One grouped card per captured payment.
   row: {
     backgroundColor: colors.card,
     borderRadius: 20,
-    padding: 16,
-    marginBottom: 8,
+    padding: space.sm,
+    marginBottom: space.xs,
     borderWidth: 1,
     borderColor: colors.cardBorder,
-    gap: 16,
+    gap: space.sm,
   },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  rowActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8 },
+  rowActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: space.xs },
   rowTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
   rowMeta: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary, marginTop: 2 },
   rowAmount: { fontWeight: fonts.semiBold, fontSize: typeScale.body, fontVariant: ['tabular-nums'] },
@@ -158,7 +159,7 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   solidBtnText: { fontWeight: fonts.semiBold, color: colors.blackTheme ? colors.textPrimary : colors.onPrimary, fontSize: typeScale.caption },
   ghostBtn: { minHeight: 44, minWidth: 72, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   dismissText: { fontWeight: fonts.medium, color: colors.expense, fontSize: typeScale.caption },
-  ctaSpacing: { marginTop: 16 },
+  ctaSpacing: { marginTop: space.sm },
 });
 
 export default withScreen(ImportNotificationsScreen, { bottom:true });

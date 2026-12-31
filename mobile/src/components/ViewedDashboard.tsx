@@ -1,5 +1,6 @@
 import { AppText as Text } from '../ui/AppText';
 import {useEffect,useState} from 'react';
+import { space } from '../ui/designTokens';
 import {router,useLocalSearchParams} from 'expo-router';
 import {request} from '../shop';
 import {useWhoAmI} from '../useRole';
@@ -32,7 +33,7 @@ export function Header({profile,root}:{profile:Profile;root:boolean}){
   {root&&<Label>Admins › {profile.shop_name||'Shop'} › {name}</Label>}
   <Text style={{color:c.primary,fontWeight:'600'}}>Viewing {name}'s data</Text>
   <Label big>{name}</Label><Label>{profile.shop_name||'Shop name unavailable'}</Label>
-  <Text style={{alignSelf:'flex-start',backgroundColor:c.primaryPale,color:c.primaryDark,borderRadius:12,padding:8}}>
+  <Text style={{alignSelf:'flex-start',backgroundColor:c.primaryPale,color:c.primaryDark,borderRadius:12,padding:space.xs}}>
    {profile.role==='ADMIN'?'Admin':'General user'} · {!profile.enabled?'Disabled':profile.must_change_password?'Password not changed yet':'Active'}
   </Text>
   <Label>Last login · {profile.last_login_at?time(profile.last_login_at):'Never'}</Label>

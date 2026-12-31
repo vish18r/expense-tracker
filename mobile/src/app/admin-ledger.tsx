@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen } from '../ui/Screen';
 import Overlay from '../ui/Overlay';
 import {Highlight} from '../components/SearchBar';
@@ -180,7 +181,7 @@ function AdminLedgerScreen() {
           </View>
         }
         ListEmptyComponent={
-          loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : <EmptyState icon="list-outline" title="No entries for these filters" body="Try another date range, type or staff member." />
+          loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: space.md }} /> : <EmptyState icon="list-outline" title="No entries for these filters" body="Try another date range, type or staff member." />
         }
         ListFooterComponent={
           hasNext ? (
@@ -263,23 +264,23 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
 }
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
-  list: { paddingHorizontal: 20, paddingTop: 8, gap: 12, paddingBottom: 24 },
-  filters: { padding: 16, gap: 12 },
-  dateRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  dateCol: { flex: 1, gap: 4 },
+  list: { paddingHorizontal: 20, paddingTop: space.xs, gap: 12, paddingBottom: space.md },
+  filters: { padding: space.sm, gap: 12 },
+  dateRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.xs },
+  dateCol: { flex: 1, gap: space.xxs },
   label: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   dateInput: { minHeight: 44, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.inputBackground, paddingHorizontal: 12, fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary },
   dateBad: { borderColor: colors.expense },
   applyBtn: { width: 'auto', minHeight: 44, paddingHorizontal: 20 },
   applyOff: { opacity: 0.45 },
-  chipRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  totals: { flexDirection: 'row', gap: 8 },
+  chipRow: { flexDirection: 'row', gap: space.xs, alignItems: 'center' },
+  totals: { flexDirection: 'row', gap: space.xs },
   stat: { flex: 1, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, padding: 10 },
   statLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   statValue: { fontVariant:['tabular-nums'], fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary, marginTop: 2 },
   note: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
-  row: { padding: 16, gap: 8 },
-  rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  row: { padding: space.sm, gap: space.xs },
+  rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.xs },
   rowMid: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   payer: { flex: 1, fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary },
   amount: { fontWeight: fonts.semiBold, fontSize: typeScale.body, fontVariant: ['tabular-nums'] },
@@ -290,9 +291,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   meta: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   reverseBtn: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 20, borderRadius: 16, backgroundColor: colors.expensePale, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   reverseText: { fontWeight: fonts.semiBold, color: colors.expense, fontSize: typeScale.body },
-  more: { marginTop: 8 },
+  more: { marginTop: space.xs },
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 20 },
-  sheet: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: 16, gap: 12 },
+  sheet: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.cardBorder, padding: space.sm, gap: 12 },
   sheetTitle: { fontWeight: fonts.semiBold, fontSize: typeScale.heading, color: colors.textPrimary },
   sheetText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   reasonInput: { minHeight: 80, borderRadius: 16, borderWidth: 1, borderColor: colors.cardBorder, backgroundColor: colors.inputBackground, padding: 12, fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textPrimary, textAlignVertical: 'top' },

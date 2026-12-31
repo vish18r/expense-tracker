@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSyncStatus } from '../useSyncStatus';
@@ -29,15 +30,15 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: space.xs,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.cardBorder,
     borderRadius: 20,
-    paddingHorizontal: 16,
+    paddingHorizontal: space.sm,
     paddingVertical: 12,
-    marginBottom: 16,
+    marginBottom: space.sm,
   },
   bannerText: { flex: 1, color: colors.textPrimary, fontSize: typeScale.caption, fontWeight: fonts.medium },
-  updated: { color: colors.textSecondary, fontSize: typeScale.caption, fontWeight: fonts.regular, marginBottom: 8, textAlign: 'right' },
+  updated: { color: colors.textSecondary, fontSize: typeScale.caption, fontWeight: fonts.regular, marginBottom: space.xs, textAlign: 'right' },
 });

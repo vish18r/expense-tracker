@@ -33,6 +33,34 @@ class CategoryScopingIntegrationTest {
     @Autowired
     private TestUserFactory testUserFactory;
 
+    @Autowired private org.springframework.cache.CacheManager caches;
+    @Autowired private com.expensetracker.domain.repository.user.UserRepository users;
+
+    @Test
+    void pagedCacheIsScopedAndInvalidatedAfterWrite() throws Exception {
+        String email="cache-test@example.invalid";
+        String token=testUserFactory.createUserAndToken(email);
+        String other=testUserFactory.createUserAndToken("cache-other@example.invalid");
+        var owner=users.findByEmailIgnoreCase(email).orElseThrow().getId();
+        var cache=java.util.Objects.requireNonNull(caches.getCache("categories"));
+        mockMvc.perform(get("/api/categories").header("Authorization","Bearer "+token))
+                .andExpect(status().isOk());
+        org.junit.jupiter.api.Assertions.assertNotNull(cache.get(owner));
+        mockMvc.perform(post("/api/categories").header("Authorization","Bearer "+token)
+                .contentType("application/json")
+                .content(objectMapper.writeValueAsString(new CategoryRequest("Sample","expense"))))
+                .andExpect(status().isCreated());
+        org.junit.jupiter.api.Assertions.assertNull(cache.get(owner));
+        mockMvc.perform(get("/api/categories").header("Authorization","Bearer "+token))
+                .andExpect(jsonPath("$.content[0].name").value("Sample"));
+        mockMvc.perform(get("/api/categories").header("Authorization","Bearer "+other))
+                .andExpect(jsonPath("$.content").isEmpty());
+        mockMvc.perform(get("/api/categories?page=2147483647&size=1000")
+                .header("Authorization","Bearer "+token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty())
+                .andExpect(jsonPath("$.size").value(100));
+    }
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**

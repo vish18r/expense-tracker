@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
+import { space } from '../ui/designTokens';
 import { withScreen } from '../ui/Screen';
 import { ScrollView } from 'react-native';
 import { useState } from 'react';
@@ -45,7 +46,7 @@ function ForgotPasswordScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={0}
     >
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:24}}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:space.md}}>
       <AuthHeaderBand />
       <FadeSlideIn style={styles.body}>
       <Text style={[styles.title, { fontWeight: titleFont }]}>Forgot Password</Text>
@@ -81,10 +82,10 @@ function ForgotPasswordScreen() {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  body: { paddingHorizontal: 20, paddingTop: 32 },
-  title: { fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center', marginBottom: 8 },
-  subtitle: { fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginBottom: 32, lineHeight: 22 },
-  sentText: { fontSize: typeScale.caption, color: colors.income, textAlign: 'center', marginTop: 16 },  backLink: { fontSize: typeScale.body, color: colors.primary, textAlign: 'center', marginTop: 24, textDecorationLine: 'underline' },
+  body: { paddingHorizontal: 20, paddingTop: space.lg },
+  title: { fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center', marginBottom: space.xs },
+  subtitle: { fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginBottom: space.lg, lineHeight: 22 },
+  sentText: { fontSize: typeScale.caption, color: colors.income, textAlign: 'center', marginTop: space.sm },  backLink: { fontSize: typeScale.body, color: colors.primary, textAlign: 'center', marginTop: space.md, textDecorationLine: 'underline' },
 });
 
 export default withScreen(ForgotPasswordScreen, { top:true, bottom:true });

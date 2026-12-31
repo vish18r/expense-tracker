@@ -1,5 +1,6 @@
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
+import { space } from '../../ui/designTokens';
 import { useAnimationsOn } from '../../ui/useMotionOn';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -136,9 +137,9 @@ export default function LineChart({ points, color }: Props) {
 
 const makeStyles = (colors: Palette) => StyleSheet.create({
   wrap: { width: '100%' },
-  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.xs },
   axisText: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
-  tip: { position: 'absolute', top: 0, width: 112, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
+  tip: { position: 'absolute', top: 0, width: 112, paddingVertical: space.xs, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder },
   tipLabel: { fontWeight: fonts.regular, fontSize: typeScale.caption, color: colors.textSecondary },
   tipValue: { fontWeight: fonts.semiBold, fontSize: typeScale.body, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
 });
