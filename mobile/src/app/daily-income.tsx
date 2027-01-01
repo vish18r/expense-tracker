@@ -1,3 +1,4 @@
+import { EmptyState } from '../ui/kit';
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
 import { space } from '../ui/designTokens';
@@ -201,7 +202,7 @@ function DailyIncome(){
         {!!(focus||filter)&&<Pressable style={touch} onPress={()=>{setFilter('');setFocus(undefined);}}><Text style={{color:c.primary}}>Show all entries</Text></Pressable>}
         <Text style={title}>{query?'Search results':'Entries'}</Text>
       </View>}
-      ListEmptyComponent={<View style={card}>{!query&&<Text style={sub}>No {overall?'entries':expense?'expenses':'income'} recorded for this day.</Text>}{add}</View>}
+      ListEmptyComponent={<View style={card}>{!query&&<EmptyState icon="cash-outline" title={`No ${overall?'entries':expense?'expenses':'income'} recorded for this day.`} />}{add}</View>}
       renderItem={({item:r})=>{
         const channel=source(r.sourceId);
         return <Swipeable renderRightActions={()=><View style={{...line,padding:10}}>

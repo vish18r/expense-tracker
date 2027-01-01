@@ -127,7 +127,7 @@ function notifyLocalChange(): void {
   }
 }
 
-function getDb(): Promise<SQLite.SQLiteDatabase> {
+export function getDb(): Promise<SQLite.SQLiteDatabase> {
   if (!dbPromise) dbPromise = initDb();
   return dbPromise;
 }
@@ -137,7 +137,7 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
  * `if (version < N)` block in migrate() below whenever the schema changes -- never drop or
  * recreate existing tables, only ALTER TABLE / CREATE TABLE IF NOT EXISTS.
  */
-const SCHEMA_VERSION = 20;
+const SCHEMA_VERSION = 21;
 
 /**
  * Applies any migration steps the database hasn't seen yet, tracked via PRAGMA user_version.
@@ -436,6 +436,20 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
     await db.withTransactionAsync(async () => {
       await db.execAsync(`DELETE FROM sync_meta WHERE key = 'last_synced_at'`);
       await db.execAsync('PRAGMA user_version = 20');
+    });
+  }
+
+  if (version < 21) {
+    // Version 21: a generic offline cache. Screens whose data lives on the server (personal
+    // transactions, dashboard) save their last good copy here so they can show it offline.
+    // Each phone database belongs to one account (see localDbFileName), so the cache is per account.
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`CREATE TABLE IF NOT EXISTS offline_cache (
+        cache_key TEXT PRIMARY KEY NOT NULL,
+        payload TEXT NOT NULL,
+        saved_at INTEGER NOT NULL
+      )`);
+      await db.execAsync('PRAGMA user_version = 21');
     });
   }
 }

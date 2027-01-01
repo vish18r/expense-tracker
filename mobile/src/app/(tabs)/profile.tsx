@@ -20,7 +20,8 @@ import Constants from 'expo-constants';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AuthError, belongsToSignedInAccount, getToken, fetchMe, type MeResponse } from '../../api/client';
+import { AuthError, belongsToSignedInAccount, getToken, type MeResponse } from '../../api/client';
+import { fetchMeCached as fetchMe } from '../../api/offlineReads';
 import { syncProfilePhoto, setProfilePhotoFromUri, removeProfilePhoto } from '../../profilePhoto';
 import { readLocalDataOwner, ApiError } from '../../api/client';
 

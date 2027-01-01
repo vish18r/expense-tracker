@@ -1,3 +1,4 @@
+import { readThroughCache as cachedPersonalRead } from '../api/offlineReads';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Alert,FlatList,Pressable,View,RefreshControl,ActivityIndicator} from 'react-native';
 import { space } from '../ui/designTokens';
@@ -86,9 +87,9 @@ function Book(){
   if(!page)next.current=null;
   try{
    const [result,who,report]=await Promise.all([
-    personal<Page<Item>>((tx?'/transactions?':'/friends?')+params+'&page='+page,'GET',undefined,signal),
+    cachedPersonalRead('personal:list:'+(tx?'tx':'friends')+':'+params+':'+page,()=>personal<Page<Item>>((tx?'/transactions?':'/friends?')+params+'&page='+page,'GET',undefined,signal)),
     !page&&friendId?personal<Friend>('/friends/'+friendId,'GET',undefined,signal):undefined,
-    !page&&tx?personal<Monthly[]>('/reports?'+params,'GET',undefined,signal):undefined,
+    !page&&tx?cachedPersonalRead('personal:reports:'+params,()=>personal<Monthly[]>('/reports?'+params,'GET',undefined,signal)):undefined,
     !page&&!tx&&!summaryFresh.current?refreshPersonal():undefined
    ]);
    if(serial.current!==id)return;

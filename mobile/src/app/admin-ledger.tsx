@@ -11,7 +11,7 @@ import AdminScreen, { ErrorNote } from '../components/admin/AdminScreen';
 import { handleForbidden } from '../components/admin/adminFailure';
 import PressableScale from '../ui/PressableScale';
 import { haptic } from '../ui/motion';
-import { fetchAdminUsers } from '../api/admin';
+import { fetchAdminUsersCached as fetchAdminUsers } from '../api/offlineReads';
 import { fetchLedger, reverseLedgerEntry } from '../api/ledger';
 import { failureText } from '../api/authedRequest';
 import { canReverse, entryTotals, eventLabel, formatDateTimeIST, isDateKey, LEDGER_EVENT_TYPES, netText, signedAmountText } from '../adminQuery';

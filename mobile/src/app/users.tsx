@@ -22,7 +22,7 @@ import {dashboardRoute} from '../viewRoutes';
 import Skeleton from '../ui/Skeleton';
 import {useRole} from '../useRole';
 import {request} from '../shop';
-import {fetchMe} from '../api/client';
+import {fetchMeCached as fetchMe} from '../api/offlineReads';
 import Button from '../components/Button';
 import FadeSlideIn from '../components/FadeSlideIn';
 import {Page,Card,Label,Link,Sheet,Field,Bars} from '../components/ShopUI';

@@ -4,6 +4,7 @@ import {apiFetch,ApiError,fetchText,getToken,getServerAddress} from './client';
 import {watchSession} from '../sessionExit';
 import {useRole} from '../useRole';
 import type {Summary} from '../personal';
+import {saveOfflineCache,loadOfflineCache} from '../offlineCache';
 
 const base='/api/personal-transactions';
 export function personal<T>(path:string,method='GET',data?:unknown,signal?:AbortSignal){
@@ -24,11 +25,28 @@ const listeners=new Set<()=>void>();
 function subscribe(fn:()=>void){listeners.add(fn);return ()=>{listeners.delete(fn)}}
 function publish(next?:Summary){value=next;listeners.forEach(fn=>fn())}
 watchSession(()=>{version++;inFlight=undefined;publish()});
+const CACHE_KEY='personal:summary';
 export function refreshPersonal(force=false){
  if(!force&&inFlight)return inFlight;
  if(force)publish();
  const id=++version;
- const task=personal<Summary>('/summary').then(s=>{if(id===version)publish(s);return s})
+ const task=personal<Summary>('/summary')
+  .then(s=>{
+   if(id===version){
+    publish(s);
+    // Keep the last good copy on the phone so it still shows when the server can't be reached.
+    void saveOfflineCache(CACHE_KEY,s).catch(()=>{});
+   }
+   return s;
+  })
+  .catch(async e=>{
+   // Offline or server down: show the last saved copy if nothing is on screen yet.
+   if(id===version&&value===undefined){
+    const cached=await loadOfflineCache<Summary>(CACHE_KEY).catch(()=>null);
+    if(cached&&id===version&&value===undefined)publish(cached.value);
+   }
+   throw e;
+  })
   .finally(()=>{if(id===version)inFlight=undefined});
  inFlight=task;
  return task;

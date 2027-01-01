@@ -1,3 +1,4 @@
+import { EmptyState } from '../ui/kit';
 import {scale as typeScale} from '../typography';
 import { AppText as Text, AppTextInput as TextInput } from '../ui/AppText';
 import { space } from '../ui/designTokens';
@@ -9,7 +10,8 @@ import { Alert, FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
-import { contributeToGoal, createGoal, deleteGoal, fetchGoals, goalEmoji, GOAL_ICONS, updateGoal, type Goal, type GoalsResponse } from '../api/goals';
+import { contributeToGoal, createGoal, deleteGoal, fetchGoals, goalEmoji, GOAL_ICONS, GOALS_CACHE_KEY, updateGoal, type Goal, type GoalsResponse } from '../api/goals';
+import { loadOfflineCache } from '../offlineCache';
 import { formatMoney } from '../format';
 import { useStyles, useTheme } from '../themeMode';
 import { fonts, type Palette } from '../theme';
@@ -84,7 +86,14 @@ function SavingsGoalsScreen() {
       setData(await fetchGoals());
       setError('');
     } catch {
-      setError("Couldn't load your goals. Check your connection and try again.");
+      // Offline: show the copy saved on this phone, if there is one.
+      const cached = await loadOfflineCache<GoalsResponse>(GOALS_CACHE_KEY).catch(() => null);
+      if (cached) {
+        setData(cached.value);
+        setError('Offline: showing goals saved on this phone.');
+      } else {
+        setError("Couldn't load your goals. Check your connection and try again.");
+      }
     } finally {
       setLoading(false);
     }
@@ -230,10 +239,7 @@ function SavingsGoalsScreen() {
           </>
         )}
         ListEmptyComponent={!loading && !error ? (
-          <View style={styles.message}>
-            <Text style={{ fontSize: typeScale.display }}>🎯</Text>
-            <Text style={styles.messageText}>No goals yet. Create one to start saving towards it.</Text>
-          </View>
+          <EmptyState icon="flag-outline" title="No goals yet." body="Create one to start saving towards it." />
         ) : undefined}
         renderItem={({ item: g, index: i }) => {
           const pct = g.targetAmount > 0 ? Math.min(100, Math.round((g.savedAmount / g.targetAmount) * 100)) : 0;

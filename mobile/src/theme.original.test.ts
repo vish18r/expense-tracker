@@ -5,7 +5,7 @@ import { DURATION, MOTION } from './motion';
 
 // Reference tokens for the default emerald theme (restored original colours).
 const EMERALD = {
-  light: { background: '#FFFFFF', primary: '#0B7A6B', card: '#FFFFFF', textPrimary: '#0B1B2B', income: '#067647', expense: '#D92D20', surface: '#F6F8FB', border: '#E6EAF0' },
+  light: { background: '#FFFFFF', primary: '#0B7A6B', card: '#FFFFFF', textPrimary: '#0B1B2B', income: '#067647', expense: '#B42318', surface: '#F6F8FB', border: '#E6EAF0' },
   dark: { background: '#0A111B', primary: '#2DD4B6', card: '#131D2D', textPrimary: '#F2F6FA', income: '#34D399', expense: '#FB7185', surface: '#101927', border: '#1F2B3F' },
 } as const;
 

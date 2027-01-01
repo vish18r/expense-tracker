@@ -26,7 +26,7 @@ import CategoryBar from '../../components/insights/CategoryBar';
 import { formatMoney, todayISO } from '../../format';
 import { useStyles, useTheme } from '../../themeMode';
 import { fonts, type Palette } from '../../theme';
-import { Amount, Card } from '../../ui/kit';
+import { Amount, Card, EmptyState } from '../../ui/kit';
 import AnimatedNumber from '../../ui/AnimatedNumber';
 import PressableScale from '../../ui/PressableScale';
 import Skeleton from '../../ui/Skeleton';
@@ -225,7 +225,7 @@ function InsightsScreenInner() {
               />
             ))
           ) : (
-            <Text style={styles.empty}>No {type === 'EXPENSE' ? 'spending' : 'income'} recorded in this range.</Text>
+            <EmptyState icon="bar-chart-outline" title={`No ${type === 'EXPENSE' ? 'spending' : 'income'} recorded in this range.`} />
           )
         ) : (
           failed ? null : [0, 1, 2].map((i) => <Skeleton key={i} height={64} radius={16} style={{ marginBottom: 10 }} />)
@@ -246,7 +246,7 @@ function InsightsScreenInner() {
         </Stagger>
 
         {days.length === 0 ? (
-          data ? <Text style={styles.empty}>No {type === 'EXPENSE' ? 'spending' : 'income'} on any day in this range.</Text> : null
+          data ? <EmptyState icon="bar-chart-outline" title={`No ${type === 'EXPENSE' ? 'spending' : 'income'} on any day in this range.`} /> : null
         ) : (
           days.filter(d=>d.categories.some(c=>matches(c.category,c.amount,d.date))).map((day) => (
             <Card key={day.date} style={styles.dayCard}>

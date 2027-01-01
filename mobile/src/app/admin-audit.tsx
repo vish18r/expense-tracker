@@ -8,7 +8,7 @@ import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import AdminScreen, { ErrorNote } from '../components/admin/AdminScreen';
 import { handleForbidden } from '../components/admin/adminFailure';
-import { fetchAudit } from '../api/admin';
+import { fetchAuditCached as fetchAudit } from '../api/offlineReads';
 import { failureText } from '../api/authedRequest';
 import { formatDateTimeIST, shortId } from '../adminQuery';
 import type { AuditEntry } from '../adminTypes';

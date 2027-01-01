@@ -1,4 +1,5 @@
 import { apiFetch } from './client';
+import { saveOfflineCache } from '../offlineCache';
 
 export type BudgetStatus = {
   id: string;
@@ -11,8 +12,12 @@ export type BudgetStatus = {
   month?: string;
 };
 
+/** Key for the phone copy of one month's budget status. */
+export const budgetCacheKey = (month: string) => `budgets:status:${month}`;
 export async function fetchBudgetStatus(month: string): Promise<BudgetStatus[]> {
-  return apiFetch<BudgetStatus[]>(`/api/budgets/status?month=${month}`);
+  const r = await apiFetch<BudgetStatus[]>(`/api/budgets/status?month=${month}`);
+  void saveOfflineCache(budgetCacheKey(month), r).catch(() => {});
+  return r;
 }
 
 /** The budget closest to (or over) its limit, or null when there are none. */

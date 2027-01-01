@@ -10,6 +10,7 @@ import * as Sharing from 'expo-sharing';
 import {Highlight} from './SearchBar';
 import {defaults} from './IncomeSheet';
 import {apiFetch,fetchText, getServerAddress,getToken} from '../api/client';
+import {readThroughCache as cachedRead} from '../api/offlineReads';
 import {formatMoney} from '../format';
 import {istDateKey,shiftDay,formatTimeIST} from '../collectionStats';
 import {isDateKey} from '../adminQuery';
@@ -76,8 +77,8 @@ export function Report({income=false}:{income?:boolean}){
     if(!valid){setError('Check the dates and amount range.');return;}
     if(!filtered)setOptions(undefined);
     const timer=setTimeout(()=>{
-      Promise.all([apiFetch<Entry[]>(base+params),apiFetch<Summary>(base+'/summary'+params),
-        filtered?apiFetch<Summary>(base+'/summary'+range):Promise.resolve(null)])
+      Promise.all([cachedRead(base+params,()=>apiFetch<Entry[]>(base+params)),cachedRead(base+'/summary'+params,()=>apiFetch<Summary>(base+'/summary'+params)),
+        filtered?cachedRead(base+'/summary'+range,()=>apiFetch<Summary>(base+'/summary'+range)):Promise.resolve(null)])
         .then(([entries,totals,all])=>{
           if(!live)return;
           setRows(entries);setMore(entries.length===50);setSummary(totals);setOptions(all??totals);
@@ -88,7 +89,7 @@ export function Report({income=false}:{income?:boolean}){
   useEffect(()=>{
     let live=true;
     setEvents([]);setReason('');
-    if(selected)void apiFetch<Event[]>(base+'/'+selected+'/audit').then(data=>{if(live)setEvents(data);}).catch(fail);
+    if(selected)void cachedRead(base+'/'+selected+'/audit',()=>apiFetch<Event[]>(base+'/'+selected+'/audit')).then(data=>{if(live)setEvents(data);}).catch(fail);
     return ()=>{live=false;};
   },[selected]);
   function choose(label:string){

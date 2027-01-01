@@ -1,3 +1,4 @@
+import { EmptyState } from '../../ui/kit';
 import {scale as typeScale} from '../../typography';
 import { AppText as Text } from '../../ui/AppText';
 import { space } from '../../ui/designTokens';
@@ -62,7 +63,7 @@ export default function GroupedBarChart({ rows, currentLabel, previousLabel }: {
           </View>
         ))}
       </View>
-      {rows.length === 0 ? <Text style={styles.empty}>No spending to compare yet.</Text> : null}
+      {rows.length === 0 ? <EmptyState icon="bar-chart-outline" title="No spending to compare yet." /> : null}
     </View>
   );
 }

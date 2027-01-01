@@ -1,3 +1,4 @@
+import { EmptyState } from '../ui/kit';
 import {actionSurface} from '../theme';
 import {scale as typeScale} from '../typography';
 import { space } from '../ui/designTokens';
@@ -113,7 +114,7 @@ function NotificationsScreen() {
           keyExtractor={(n) => n.id}
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 24 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
-          ListEmptyComponent={<Text style={styles.empty}>No notifications yet.</Text>}
+          ListEmptyComponent={<EmptyState icon="notifications-outline" title="No notifications yet." />}
           renderSectionHeader={({ section }) => <Text style={styles.sectionHeader}>{section.title.toUpperCase()}</Text>}
           renderItem={({ item, index }) => <Card n={item} index={index} />}
           stickySectionHeadersEnabled={false}

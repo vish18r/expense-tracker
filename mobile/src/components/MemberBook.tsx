@@ -1,3 +1,4 @@
+import { EmptyState } from '../ui/kit';
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
 import { space } from '../ui/designTokens';
@@ -119,7 +120,7 @@ export default function MemberBook(){
      {!!date&&<Link text="Clear" press={()=>{filter('')}}/>}
     </View>
    </View>}
-   ListEmptyComponent={loading?<Skeleton height={80}/>:<Card><Label>{rows.length?'No matching entries':'No baki added yet'}</Label></Card>}
+   ListEmptyComponent={loading?<Skeleton height={80}/>:<EmptyState icon="book-outline" title={rows.length?'No matching entries':'No baki added yet'} />}
    renderSectionHeader={({section})=><View style={{backgroundColor:c.background,paddingVertical:12,flexDirection:'row',justifyContent:'space-between'}}>
     <Label>{section.title} · {section.data.length} {section.data.length===1?'entry':'entries'}</Label><Label>{money(section.total)}</Label>
    </View>}

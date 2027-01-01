@@ -12,7 +12,8 @@ import Chip from '../ui/Chip';
 import Button from '../components/Button';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { createBudget, fetchBudgetStatus, updateBudget, type BudgetStatus } from '../api/budgets';
+import { budgetCacheKey, createBudget, fetchBudgetStatus, updateBudget, type BudgetStatus } from '../api/budgets';
+import { loadOfflineCache } from '../offlineCache';
 import CategoryGlyph from '../ui/CategoryGlyph';
 import { listCategories } from '../db';
 import { currentMonth, formatMoney, monthLabel } from '../format';
@@ -54,7 +55,14 @@ function BudgetPlannerScreen() {
       setBudgets(await fetchBudgetStatus(month));
       setError('');
     } catch {
-      setError("Couldn't load your budgets. Check your connection and try again.");
+      // Offline: show the copy saved on this phone for this month, if there is one.
+      const cached = await loadOfflineCache<BudgetStatus[]>(budgetCacheKey(month)).catch(() => null);
+      if (cached) {
+        setBudgets(cached.value);
+        setError('Offline: showing budgets saved on this phone.');
+      } else {
+        setError("Couldn't load your budgets. Check your connection and try again.");
+      }
     } finally {
       setLoading(false);
     }

@@ -241,7 +241,9 @@ function HomeScreen() {
       </View>
 
       <View style={styles.body}>
-        <QuickEntryBar />
+        <Stagger index={1}>
+          <QuickEntryBar />
+        </Stagger>
 
         {showReminderBanner ? (
           <ReminderBanner
@@ -260,14 +262,14 @@ function HomeScreen() {
           </>
         ) : (
           <>
-            <Stagger index={1}>
+            <Stagger index={2}>
               <ProgressRow income={income} expense={expense} previousIncome={previous.income} previousExpense={previous.expense} />
             </Stagger>
-            <Stagger index={2}>
+            <Stagger index={3}>
               <WeekSpendCard days={week.days} lastWeekTotal={week.lastWeekTotal} />
             </Stagger>
             {budget ? (
-              <Stagger index={3}>
+              <Stagger index={4}>
                 <BudgetCard budget={budget} />
               </Stagger>
             ) : null}
@@ -276,13 +278,15 @@ function HomeScreen() {
 
 
 
-        <View style={styles.sectionRow}>
-          <Text style={styles.sectionTitle} accessibilityRole="header">Transactions</Text>
-          <PressableScale accessibilityRole="link" accessibilityLabel="See all transactions" onPress={() => router.push('/transactions')} style={styles.seeAll}>
-            <Text style={styles.seeAllText}>See all</Text>
-            <Ionicons name="arrow-forward" size={14} color={colors.primary} />
-          </PressableScale>
-        </View>
+        <Stagger index={5}>
+          <View style={styles.sectionRow}>
+            <Text style={styles.sectionTitle} accessibilityRole="header">Transactions</Text>
+            <PressableScale accessibilityRole="link" accessibilityLabel="See all transactions" onPress={() => router.push('/transactions')} style={styles.seeAll}>
+              <Text style={styles.seeAllText}>See all</Text>
+              <Ionicons name="arrow-forward" size={14} color={colors.primary} />
+            </PressableScale>
+          </View>
+        </Stagger>
       </View>
     </View>
   );

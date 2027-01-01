@@ -1,14 +1,21 @@
 import * as SecureStore from 'expo-secure-store';
 import { apiFetch } from './client';
+import { loadOfflineCache, saveOfflineCache } from '../offlineCache';
+
+const STATS_CACHE_KEY = 'profile:stats';
 
 export type ProfileStats = { balance: number; totalSavedThisMonth: number; initials: string };
 
+/** Profile stats from the server, with the last good copy saved on the phone for offline use. */
 export async function fetchProfileStats(): Promise<ProfileStats | null> {
   try {
     const s = await apiFetch<Partial<ProfileStats>>('/api/me/stats');
-    return { balance: Number(s.balance ?? 0), totalSavedThisMonth: Number(s.totalSavedThisMonth ?? 0), initials: s.initials ?? '' };
+    const stats: ProfileStats = { balance: Number(s.balance ?? 0), totalSavedThisMonth: Number(s.totalSavedThisMonth ?? 0), initials: s.initials ?? '' };
+    void saveOfflineCache(STATS_CACHE_KEY, stats).catch(() => {});
+    return stats;
   } catch {
-    return null;
+    const cached = await loadOfflineCache<ProfileStats>(STATS_CACHE_KEY).catch(() => null);
+    return cached ? cached.value : null;
   }
 }
 

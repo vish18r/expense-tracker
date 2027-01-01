@@ -1,4 +1,5 @@
 import { apiFetch } from './client';
+import { saveOfflineCache } from '../offlineCache';
 
 export type Goal = {
   id: string;
@@ -19,7 +20,13 @@ export type GoalsResponse = {
 
 export type GoalInput = { name: string; icon: string; targetAmount: number; targetDate?: string | null };
 
-export const fetchGoals = () => apiFetch<GoalsResponse>('/api/goals');
+/** Loads goals and keeps a copy on the phone for offline viewing (see loadGoalsCache). */
+export const GOALS_CACHE_KEY = 'goals:list';
+export const fetchGoals = async (): Promise<GoalsResponse> => {
+  const r = await apiFetch<GoalsResponse>('/api/goals');
+  void saveOfflineCache(GOALS_CACHE_KEY, r).catch(() => {});
+  return r;
+};
 
 export const createGoal = (input: GoalInput) =>
   apiFetch<Goal>('/api/goals', { method: 'POST', body: JSON.stringify(input) });

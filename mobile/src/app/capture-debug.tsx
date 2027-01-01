@@ -1,3 +1,4 @@
+import { EmptyState } from '../ui/kit';
 import {scale as typeScale} from '../typography';
 import AppSwitch from '../ui/AppSwitch';
 import { space } from '../ui/designTokens';
@@ -74,7 +75,7 @@ function CaptureDebugScreen() {
             {item.subText ? <Text selectable style={styles.cardText}>Sub text: {item.subText}</Text> : null}
           </View>
         )}
-        ListEmptyComponent={<Text style={styles.empty}>{on ? 'Waiting for a Paytm for Business notification...' : 'Turn the switch on, then receive a payment.'}</Text>}
+        ListEmptyComponent={<EmptyState icon="notifications-outline" title={on ? 'Waiting for a Paytm for Business notification...' : 'Turn the switch on, then receive a payment.'} />}
       />
     </View>
   );

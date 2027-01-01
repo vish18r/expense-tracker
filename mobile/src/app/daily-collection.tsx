@@ -1,3 +1,4 @@
+import { EmptyState } from '../ui/kit';
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
 import { space } from '../ui/designTokens';
@@ -439,7 +440,7 @@ function DailyCollectionScreen() {
           <Row channel={channel(sourceKey(item))} item={item} fresh={fresh.has(item.id)} dup={duplicateIds.has(item.id)} onPress={setPicked} /></Swipeable>
         )}
         ListEmptyComponent={
-          loaded ? <Text style={styles.empty}>No payments on this day yet. Paytm for Business payments appear here by themselves.</Text> : undefined
+          loaded ? <EmptyState icon="wallet-outline" title="No payments on this day yet." body="Paytm for Business payments appear here by themselves." /> : undefined
         }
       />
 

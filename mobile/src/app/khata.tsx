@@ -7,6 +7,7 @@ import {useLocalSearchParams,usePathname} from 'expo-router';
 import {useRole} from '../useRole';
 import MemberBook from '../components/MemberBook';
 import {Row,request,exportRows} from '../shop';
+import {readThroughCache as cachedRead} from '../api/offlineReads';
 import {istDateKey,formatTimeIST,shiftDay} from '../collectionStats';
 import {Page,Card,Label,Link,Sheet,Field,Bars} from '../components/ShopUI';
 import Button from '../components/Button';
@@ -56,13 +57,13 @@ export function Book({target}:{target?:string}){
     const dates=['from','to'].map(key=>key+'='+encodeURIComponent(key==='from'?filters.from:filters.to)).filter(s=>!s.endsWith('=')).join('&');
     const base='users/'+target;
     const [person,summary,entries]=await Promise.all([
-     request<Profile>(base),request<Metrics>(base+'/dashboard?'+dates),request<Row[]>(base+'/khata?'+query)]);
+     cachedRead('shop:'+base+':profile',()=>request<Profile>(base)),cachedRead('shop:'+base+':metrics:'+dates,()=>request<Metrics>(base+'/dashboard?'+dates)),cachedRead('shop:'+base+':rows:'+query,()=>request<Row[]>(base+'/khata?'+query))]);
     if(version!==sequence.current)return;
     refreshLedger(n=>n+1);setProfile(person);setMetrics(summary);setRows(entries);setMore(entries.length===500);setLimit(50);
    }else{
     const entries:Row[]=[];
     for(let page=0;;page++){
-     const batch=await request<Row[]>('khata?'+query+'&page='+page);
+     const batch=await cachedRead('shop:khata:'+query+':page:'+page,()=>request<Row[]>('khata?'+query+'&page='+page));
      entries.push(...batch);if(batch.length<500)break;
     }
     setRows(entries);
@@ -75,7 +76,7 @@ export function Book({target}:{target?:string}){
   }finally{if(version===sequence.current)working(false)}
  },[manager,query,target,dashboard,filters.from,filters.to]);
  useEffect(()=>{void load()},[load]);
- useEffect(()=>{if(manager&&!target)request<{id:string;first_name:string;last_name:string;role:string}[]>('users').then(data=>
+ useEffect(()=>{if(manager&&!target)cachedRead('shop:users',()=>request<{id:string;first_name:string;last_name:string;role:string}[]>('users')).then(data=>
   setNames(Object.fromEntries(data.filter(u=>u.role==='GENERAL_USER').map(u=>[u.id,u.first_name+' '+u.last_name])))).catch(()=>{})},[manager,target]);
  if(target&&(!manager||denied))return <Blocked/>;
  if(target&&!profile)return offline?<Page back title="Dashboard"><Link text="Connection failed. Retry" press={load}/></Page>:<Waiting/>;
@@ -106,7 +107,7 @@ export function Book({target}:{target?:string}){
   const version=sequence.current;
   working(true);
   try{
-   const batch=await request<Row[]>('users/'+target+'/khata?'+query+'&page='+Math.floor(rows.length/500));
+   const batch=await cachedRead('shop:users:'+target+':khata:'+query+':page:'+Math.floor(rows.length/500),()=>request<Row[]>('users/'+target+'/khata?'+query+'&page='+Math.floor(rows.length/500)));
    if(version===sequence.current){setRows([...rows,...batch]);setMore(batch.length===500);setLimit(limit+50)}
   }catch(e){if(e instanceof Error&&e.message==='VIEW_DENIED')block(true);else setOffline(true)}
   finally{if(version===sequence.current)working(false)}

@@ -1,3 +1,4 @@
+import { EmptyState } from '../ui/kit';
 import {scale as typeScale} from '../typography';
 import { AppText as Text } from '../ui/AppText';
 import { space } from '../ui/designTokens';
@@ -94,7 +95,7 @@ function DailyCollectionAllScreen() {
           </View>
         )}
         ListEmptyComponent={
-          loaded ? <Text style={styles.empty}>No payments yet. All income sources appear here.</Text> : undefined
+          loaded ? <EmptyState icon="wallet-outline" title="No payments yet." body="All income sources appear here." /> : undefined
         }
       />
     </View>
