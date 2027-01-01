@@ -17,6 +17,7 @@
       }
     },
     "production": {
+      "channel": "default",
       "autoIncrement": true,
       "android": {
         "buildType": "apk"
