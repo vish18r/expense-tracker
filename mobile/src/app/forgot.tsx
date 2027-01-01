@@ -32,7 +32,9 @@ function ForgotPasswordScreen() {
     try {
       const message = await forgotPassword(identifier.trim());
       setSent(true);
-      Alert.alert('Request sent', message);
+      Alert.alert('Temporary password sent', message, [
+        { text: 'Go to sign in', onPress: () => router.replace('/login') },
+      ]);
     } catch (e: any) {
       Alert.alert('Something went wrong', e.message ?? 'Unknown error');
     } finally {

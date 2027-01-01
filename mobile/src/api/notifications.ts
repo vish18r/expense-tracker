@@ -1,6 +1,7 @@
 import {watchSession,signedIn} from '../sessionExit';
 import Storage from 'expo-sqlite/kv-store';
 import * as System from 'expo-notifications';
+import { updateNowFromNotice } from '../appUpdate';
 import {router} from 'expo-router';
 import {useSyncExternalStore} from 'react';
 import {ApiError,apiFetch,collectionViewer,getToken} from './client';
@@ -142,6 +143,8 @@ export async function handleResponse(request:System.NotificationRequest,member:b
  const e=epoch;
  const id=String(request.content.data?.notificationId??request.identifier);
  void System.dismissNotificationAsync(request.identifier).catch(()=>{});
+ const kind=request.content.data?.type;
+ if(kind==='APP_RELEASE'||kind==='APP_UPDATE'){await updateNowFromNotice().catch(()=>{});return}
  if(request.identifier===daily){router.navigate(member?'/khata':'/add');return}
  if(!current.rows.some(n=>n.id===id))await fetchNotifications().catch(()=>{});
  if(e!==epoch)return;

@@ -24,7 +24,7 @@ test('notification thread, system response, offline restart and replay',async()=
  let network=false;
  const rows=['1','2','3'].map((id,i)=>({id,type:i===2?'PAYMENT':'AI_INSIGHT',isRead:false,title:'',body:'',createdAt:''}));
  const boot=()=>load('api/notifications.ts',{
-  '../sessionExit':{watchSession:()=>{}},'../noticeModel':model,react:{useSyncExternalStore:(_:unknown,get:()=>unknown)=>get()},
+  '../sessionExit':{watchSession:()=>{}},'../noticeModel':model,'../appUpdate':{updateNowFromNotice:async()=>{}},react:{useSyncExternalStore:(_:unknown,get:()=>unknown)=>get()},
   'expo-sqlite/kv-store':{getItemSync:(k:string)=>disk.get(k),setItemSync:(k:string,v:string)=>disk.set(k,v)},
   'expo-router':{router:{push:(p:any)=>routes.push(p),navigate:(p:any)=>routes.push(p)}},
   'expo-notifications':{dismissNotificationAsync:async(id:string)=>cancelled.push(id),

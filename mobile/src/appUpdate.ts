@@ -13,7 +13,7 @@ async function notifyOnce(updateId: string): Promise<void> {
     if (permission.status !== 'granted') return;
     Storage.setItemSync(NOTIFIED_KEY, updateId);
     await Notifications.scheduleNotificationAsync({
-      content: { title: 'MoneyLife update ready', body: 'Open the app to restart and get the latest version.' },
+      content: { title: 'MoneyLife update ready', body: 'Tap to update now.', data: { type: 'APP_UPDATE' } },
       trigger: null,
     });
   } catch {
@@ -71,6 +71,21 @@ export async function getAppUpdateStatus(): Promise<UpdateStatus> {
   } catch {
     return 'unavailable';
   }
+}
+
+/** Opened by tapping an update push or the in-app update card. Updates straight away when one is ready. */
+export async function updateNowFromNotice(): Promise<void> {
+  if (__DEV__ || !Updates.isEnabled) {
+    Alert.alert('Updates unavailable', 'Updates can only be installed in the released app, not in development builds.');
+    return;
+  }
+  const check = await Updates.checkForUpdateAsync();
+  if (!check.isAvailable) {
+    Alert.alert('Up to date', 'You already have the latest version of MoneyLife.');
+    return;
+  }
+  await Updates.fetchUpdateAsync();
+  await Updates.reloadAsync();
 }
 
 /** Downloads the newest version and restarts the app on it. Called from Settings when the user taps "Update now". */

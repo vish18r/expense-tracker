@@ -19,6 +19,7 @@ import PressableScale from '../ui/PressableScale';
 import Stagger from '../ui/Stagger';
 import { haptic } from '../ui/motion';
 import OfflineBanner from '../components/OfflineBanner';
+import { applyAppUpdate, getAppUpdateStatus } from '../appUpdate';
 import {
   fetchNotifications,
   useInbox, matchesFilter, changeNotices, openNotice,
@@ -69,7 +70,11 @@ function NotificationsScreen() {
     catch {setOffline(true)}
     finally {setLoading(false);setRefreshing(false)}
   }, []);
-  useFocusEffect(useCallback(()=>{void load()},[load]));
+  const [updateReady, setUpdateReady] = useState(false);
+  useFocusEffect(useCallback(()=>{
+    void load();
+    void getAppUpdateStatus().then(s => setUpdateReady(s === 'available')).catch(() => setUpdateReady(false));
+  },[load]));
 
   const sections = useMemo(() => {
     const today = items.filter((n) => isToday(n.createdAt));
@@ -114,6 +119,15 @@ function NotificationsScreen() {
           keyExtractor={(n) => n.id}
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 24 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
+          ListHeaderComponent={updateReady ? (
+            <View style={{ backgroundColor: colors.card, borderColor: colors.primary, borderWidth: 1, borderRadius: 12, padding: space.sm, marginTop: space.xs, marginBottom: space.sm, gap: space.xxs }}>
+              <Text style={{ color: colors.textPrimary, fontSize: typeScale.body, fontWeight: '700' }}>MoneyLife update ready</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: typeScale.caption }}>Update now to get the latest features and fixes.</Text>
+              <PressableScale accessibilityRole="button" accessibilityLabel="Update now" onPress={() => void applyAppUpdate().catch(() => {})} style={{ backgroundColor: colors.primary, borderRadius: 10, paddingVertical: space.xs, alignItems: 'center', marginTop: space.xxs }}>
+                <Text style={{ color: colors.onButton, fontSize: typeScale.body, fontWeight: '700' }}>Update now</Text>
+              </PressableScale>
+            </View>
+          ) : undefined}
           ListEmptyComponent={<EmptyState icon="notifications-outline" title="No notifications yet." />}
           renderSectionHeader={({ section }) => <Text style={styles.sectionHeader}>{section.title.toUpperCase()}</Text>}
           renderItem={({ item, index }) => <Card n={item} index={index} />}
