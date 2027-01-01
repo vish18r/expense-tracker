@@ -97,6 +97,7 @@ async function pushTransactions(rows: SyncTransactionRow[]): Promise<void> {
     items.push({
       id: t.uuid,
       categoryId: categoryUuid ?? null,
+      categoryName: t.category,
       type: t.type,
       amount: t.amount,
       note: t.note,

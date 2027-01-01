@@ -14,6 +14,7 @@ const SURFACES = [
   'src/components/home/AccountMenu.tsx',
   'src/components/SideMenu.tsx',
   'src/components/IncomeSheet.tsx',
+  'src/ui/SuccessBurstHost.tsx',
 ];
 
 // Modal wrapper with no colours of its own: its children draw the themed colours.

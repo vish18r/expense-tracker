@@ -29,7 +29,7 @@ import SideMenuHost from '../components/SideMenuHost';
 import HamburgerButton from '../components/HamburgerButton';
 import { navigationThemeFor } from '../theme';
 import LogoutConfirmHost from '../components/LogoutConfirmHost';
-import { promptForAppUpdate } from '../appUpdate';
+import { promptForAppUpdate, watchAppUpdates } from '../appUpdate';
 import { registerExpoPushToken } from '../pushRegistration';
 import { ThemeProvider as AppThemeProvider, useThemeMode, useTheme } from '../themeMode';
 
@@ -52,7 +52,7 @@ function ThemedRoot() {
   const authenticated=useSyncExternalStore(watchSession,signedIn,signedIn);
   const member=authenticated&&role==='GENERAL_USER';
   useEffect(()=>{void bootstrapRole().finally(async()=>{sessionChanged(await isLoggedIn());check(true)})},[]);
-  useEffect(()=>{void promptForAppUpdate();void registerExpoPushToken()},[]);
+  useEffect(()=>{void promptForAppUpdate();void registerExpoPushToken();return watchAppUpdates()},[]);
   useEffect(()=>{
     const redirect=memberDestination(path,role);
     if(authenticated && checked && ready && redirect)router.replace(redirect);

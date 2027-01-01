@@ -14,6 +14,7 @@ import {Action,row} from './PersonalCards';
 import {scale} from '../typography';
 import {useTheme} from '../themeMode';
 import {formatMoney,toISODate} from '../format';
+import {showSuccessBurst} from '../successBurst';
 import {istDateKey} from '../collectionStats';
 import {label,methods,query,readable,validAmount,type Friend,type Kind,type Transfer,type Page,type Method} from '../personal';
 import {failure,personal,refreshPersonal} from '../api/personal';
@@ -109,7 +110,10 @@ export default function PersonalForm({editor,close,refresh}:Props){
      expectedRepaymentDate:due||null,notes:notes.trim(),referenceNumber:reference.trim()});
     refresh();
    }
-   close();showPersonalNotice(contact?'Friend saved':'Transaction saved');
+   close();
+   if(contact)showPersonalNotice('Friend saved');
+   else showSuccessBurst({title:'Transaction Successful',amount:formatMoney(Number(amount)),
+    detail:(friend?.name??'')+' · '+(receive?'Money received':'Money given'),accent:receive?'income':'expense'});
   }catch(e){
    if(contact&&!kind&&friend&&e instanceof ApiError&&e.status===404){
     void refreshPersonal(true).catch(()=>{});

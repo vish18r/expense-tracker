@@ -15,6 +15,7 @@ import {Sheet} from '../components/ShopUI';
 import {LoanSummary,Quick,FriendCard,TransferCard,Action,row} from '../components/PersonalCards';
 import PersonalForm,{Field,DateField,type Editor} from '../components/PersonalForm';
 import PersonalNoticeHost from '../components/PersonalNoticeHost';
+import SuccessBurstHost from '../ui/SuccessBurstHost';
 import {showPersonalNotice} from '../personalNotice';
 import {personal,exportPersonal,refreshPersonal,usePersonalSummary,failure} from '../api/personal';
 import {label,methods,query,readable,type Friend,type Transfer,type Page,type Monthly} from '../personal';
@@ -230,6 +231,7 @@ function Book(){
    }}/>
   {editor&&<PersonalForm editor={editor} close={()=>edit(undefined)} refresh={changed}/>}
   <PersonalNoticeHost/>
+  <SuccessBurstHost/>
   {selected&&<Sheet close={()=>select(undefined)}>
    <SectionTitle>Transaction details</SectionTitle>
    <Text selectable style={{color:c.textPrimary}}>{[selected.name,label(selected.transactionType),formatMoney(selected.amount),

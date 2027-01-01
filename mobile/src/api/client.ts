@@ -379,6 +379,7 @@ export type SyncTransactionItem = {
   updatedAt: string;
   receiptData: string | null;
   receiptMimeType: string | null;
+  categoryName?: string | null;
 };
 
 export type SyncPushResult = { applied: number; skippedDueToConflict: number };
