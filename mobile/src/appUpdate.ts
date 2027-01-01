@@ -55,8 +55,10 @@ export async function checkForAppUpdateNow(): Promise<void> {
   }
   try {
     await checkAndOffer(true);
-  } catch {
-    Alert.alert('Could not check', 'Connect to the internet and try again.');
+  } catch (e) {
+    // Show the real reason so a failure is not mistaken for a network problem.
+    const reason = e instanceof Error && e.message ? e.message : String(e);
+    Alert.alert('Could not check for update', reason);
   }
 }
 
@@ -79,13 +81,21 @@ export async function updateNowFromNotice(): Promise<void> {
     Alert.alert('Updates unavailable', 'Updates can only be installed in the released app, not in development builds.');
     return;
   }
-  const check = await Updates.checkForUpdateAsync();
-  if (!check.isAvailable) {
-    Alert.alert('Up to date', 'You already have the latest version of MoneyLife.');
-    return;
+  try {
+    const check = await Updates.checkForUpdateAsync();
+    if (!check.isAvailable) {
+      Alert.alert('Up to date', 'You already have the latest version of MoneyLife.');
+      return;
+    }
+    const fetched = await Updates.fetchUpdateAsync();
+    if (!fetched.isNew) {
+      Alert.alert('Up to date', 'You already have the latest version of MoneyLife.');
+      return;
+    }
+    await Updates.reloadAsync();
+  } catch {
+    Alert.alert('Update failed', 'Could not download the update. Check your internet connection and try again.');
   }
-  await Updates.fetchUpdateAsync();
-  await Updates.reloadAsync();
 }
 
 /** Downloads the newest version and restarts the app on it. Called from Settings when the user taps "Update now". */

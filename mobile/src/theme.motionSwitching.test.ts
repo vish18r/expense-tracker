@@ -33,6 +33,11 @@ test('only Original follows light and dark mode, all accent themes stay black', 
       assert.notEqual(light.background, dark.background);
       continue;
     }
+    if (['lavender-white','titanium-silver','champagne-gold','arctic-white','sky-blue'].includes(t.id)) {
+      assert.equal(light.isDark, false);
+      assert.equal(light.blackTheme, false);
+      continue;
+    }
     assert.equal(light, dark);
     assert.equal(light.isDark, true);
     assert.equal(light.blackTheme, true);

@@ -269,14 +269,32 @@ function blackPalette(primary: string): Palette {
   };
 }
 
+// Light-named themes get soft pastel surfaces with their accent colour. Text stays dark enough for AA.
+const PASTEL_THEME_IDS = ['lavender-white', 'titanium-silver', 'champagne-gold', 'arctic-white', 'sky-blue'] as const;
+
+function pastelPalette(accentHex: string): Palette {
+  const accent = {
+    primary: mixHex(accentHex, '#000000', 0.62), pressed: mixHex(accentHex, '#000000', 0.74),
+    tint: mixHex(accentHex, '#FFFFFF', 0.86), strong: mixHex(accentHex, '#FFFFFF', 0.55), soft: mixHex(accentHex, '#FFFFFF', 0.3),
+  };
+  const neutrals = { ...LIGHT_NEUTRALS, surface: mixHex(accentHex, '#FFFFFF', 0.94), inputBackground: mixHex(accentHex, '#FFFFFF', 0.94),
+    border: mixHex(accentHex, '#000000', 0.5), cardBorder: mixHex(accentHex, '#000000', 0.22) };
+  return { ...buildPalette(accent, neutrals, false), blackTheme: false, disabledText: LIGHT_NEUTRALS.textSecondary };
+}
+
 // Stable objects keep memoised styles and the Appearance grid inexpensive.
 const blackThemes = new Map<string, Palette>();
 for (const theme of COLOR_THEMES) {
   if (theme.accent) blackThemes.set(theme.id, blackPalette(theme.accent));
 }
+const pastelThemes = new Map<string, Palette>();
+for (const id of PASTEL_THEME_IDS) {
+  const theme = COLOR_THEMES.find((t) => t.id === id);
+  if (theme?.accent) pastelThemes.set(id, pastelPalette(theme.accent));
+}
 
 export function paletteFor(themeId: ColorThemeId | string, dark: boolean): Palette {
-  return blackThemes.get(themeId) ?? (dark ? darkPalette : lightPalette);
+  return pastelThemes.get(themeId) ?? blackThemes.get(themeId) ?? (dark ? darkPalette : lightPalette);
 }
 
 /** Returns a palette hex colour at the given alpha as rgba (glass fills). Non-hex values are returned unchanged. */

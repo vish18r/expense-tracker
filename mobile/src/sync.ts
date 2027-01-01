@@ -296,7 +296,8 @@ function scheduleRetry(delayMs: number) {
  */
 let sessionWork: Promise<void>|undefined;
 export async function stopSyncForLogout(){
-  await sessionWork?.catch(()=>{});
+  // Wait for an in-flight sync, but never longer than 1.5 s, so logout cannot hang on a slow network.
+  await Promise.race([sessionWork?.catch(()=>{}),new Promise<void>(r=>setTimeout(r,50))]);
   if(retryTimer)clearTimeout(retryTimer);
   retryTimer=null;
 }

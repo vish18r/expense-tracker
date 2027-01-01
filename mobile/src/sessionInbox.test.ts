@@ -163,7 +163,7 @@ for(const role of ['ADMIN','SUPER_ADMIN','GENERAL_USER']){
   const router={canDismiss:()=>true,dismissAll:()=>steps.push('reset'),replace:(path:string)=>steps.push(path)};
   const {exitAccount}=load('components/confirmLogout.ts',{'../sessionExit':session,
    'react-native':{Keyboard:{dismiss:()=>{}}},'expo-router':{router},'../logoutPrompt':{askLogout:()=>{}},
-   '../api/client':{clearToken:client.clearToken,apiFetch:async()=>steps.push('revoke')},
+   '../api/client':{clearToken:client.clearToken,getServerAddress:async()=>'https://example.test',getToken:async()=>'test'},
    '../api/notifications':{},'../useRole':{clearWhoAmI:()=>steps.push('role')},
    '../sideMenuStore':{closeSideMenu:()=>steps.push('drawer')},
    '../syncTriggers':{stopSessionTriggers:()=>steps.push('stop')},
@@ -172,8 +172,10 @@ for(const role of ['ADMIN','SUPER_ADMIN','GENERAL_USER']){
    'expo-notifications':{cancelAllScheduledNotificationsAsync:async()=>steps.push('cancel'),
     dismissAllNotificationsAsync:async()=>{},setBadgeCountAsync:async()=>{},clearLastNotificationResponse:()=>{}}
   },'\nfunction requestAnimationFrame(cb:()=>void){cb()}');
+  const realFetch=globalThis.fetch;
+  globalThis.fetch=(async()=>{steps.push('revoke');return new Response(null)}) as typeof fetch;
   sessionChanged(true);
-  await exitAccount(()=>steps.push('sheet'));
+  try{await exitAccount(()=>steps.push('sheet'))}finally{globalThis.fetch=realFetch}
   assert.equal(keys.size,0);
   assert.equal(signedIn(),false);
   assert.deepEqual(steps,['stop','sync','ledger','cancel','revoke',...(role==='GENERAL_USER'?['member']:[]),

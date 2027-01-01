@@ -1,7 +1,7 @@
 import { Alert, Keyboard } from 'react-native';
 import { router } from 'expo-router';
 import * as Notifications from 'expo-notifications';
-import { apiFetch,clearToken } from '../api/client';
+import { clearToken, getServerAddress, getToken } from '../api/client';
 import { clearWhoAmI } from '../useRole';
 import { closeSideMenu } from '../sideMenuStore';
 import { isExiting,leaveSession,setExiting } from '../sessionExit';
@@ -26,9 +26,9 @@ export async function exitAccount(close=()=>{},prepare=async()=>true){
         Notifications.clearLastNotificationResponse();
       },
       revoke:async()=>{
-        const abort=new AbortController();
-        const timer=setTimeout(()=>abort.abort(),4000);
-        try{await apiFetch('/api/auth/logout',{method:'POST',signal:abort.signal})}catch{}finally{clearTimeout(timer)}
+        // Read the token now, then tell the server in the background so logout never waits on the network.
+        const [server,token]=await Promise.all([getServerAddress(),getToken()]);
+        if(token)void fetch(`${server}/api/auth/logout`,{method:'POST',headers:{Authorization:`Bearer ${token}`}}).catch(()=>{});
       },
       clear:async()=>{await clearToken();clearWhoAmI()},
       close:()=>{close();closeSideMenu()},

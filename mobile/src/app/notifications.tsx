@@ -19,7 +19,7 @@ import PressableScale from '../ui/PressableScale';
 import Stagger from '../ui/Stagger';
 import { haptic } from '../ui/motion';
 import OfflineBanner from '../components/OfflineBanner';
-import { applyAppUpdate, getAppUpdateStatus } from '../appUpdate';
+import { getAppUpdateStatus, updateNowFromNotice } from '../appUpdate';
 import {
   fetchNotifications,
   useInbox, matchesFilter, changeNotices, openNotice,
@@ -123,7 +123,7 @@ function NotificationsScreen() {
             <View style={{ backgroundColor: colors.card, borderColor: colors.primary, borderWidth: 1, borderRadius: 12, padding: space.sm, marginTop: space.xs, marginBottom: space.sm, gap: space.xxs }}>
               <Text style={{ color: colors.textPrimary, fontSize: typeScale.body, fontWeight: '700' }}>MoneyLife update ready</Text>
               <Text style={{ color: colors.textSecondary, fontSize: typeScale.caption }}>Update now to get the latest features and fixes.</Text>
-              <PressableScale accessibilityRole="button" accessibilityLabel="Update now" onPress={() => void applyAppUpdate().catch(() => {})} style={{ backgroundColor: colors.primary, borderRadius: 10, paddingVertical: space.xs, alignItems: 'center', marginTop: space.xxs }}>
+              <PressableScale accessibilityRole="button" accessibilityLabel="Update now" onPress={() => void updateNowFromNotice()} style={{ backgroundColor: colors.primary, borderRadius: 10, paddingVertical: space.xs, alignItems: 'center', marginTop: space.xxs }}>
                 <Text style={{ color: colors.onButton, fontSize: typeScale.body, fontWeight: '700' }}>Update now</Text>
               </PressableScale>
             </View>

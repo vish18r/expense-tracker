@@ -4,7 +4,8 @@ import { space } from '../ui/designTokens';
 import { withScreen, ScreenHeader } from '../ui/Screen';
 import { setAddOpen } from '../addOpenStore';
 import SearchBar, {Highlight} from '../components/SearchBar';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { getSyncSnapshot } from '../syncStatus';
 import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -85,6 +86,8 @@ function AddScreen() {
   const [receiptUri, setReceiptUri] = useState<string | null>(params.prefillReceiptUri ?? null);
   const [scanningReceipt, setScanningReceipt] = useState(false);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
   // Load the entry when editing
   useEffect(() => {
@@ -189,6 +192,7 @@ function AddScreen() {
   const removeReceipt = () => setReceiptUri(null);
 
   const save = async () => {
+    if (savingRef.current) return;
     const value = Number(amount);
     if (!amount || Number.isNaN(value) || value <= 0) {
       setError('Enter an amount greater than zero.');
@@ -202,21 +206,34 @@ function AddScreen() {
       setError('Date must look like 2026-11-24.');
       return;
     }
-    await saveTransaction({
-      id: editingId,
-      type,
-      amount: value,
-      category,
-      note: note.trim(),
-      payment,
-      date,
-      receiptUri,
-    });
+    savingRef.current = true;
+    setSaving(true);
+    setError('');
+    try {
+      await saveTransaction({
+        id: editingId,
+        type,
+        amount: value,
+        category,
+        note: note.trim(),
+        payment,
+        date,
+        receiptUri,
+      });
+    } catch {
+      // Nothing was saved, so no success animation. The user can tap Save again to retry.
+      savingRef.current = false;
+      setSaving(false);
+      setError('Could not save this transaction. Tap Save to try again.');
+      return;
+    }
     haptic.success();
     if (editingId) {
       router.back();
     } else {
-      router.replace({ pathname: '/success', params: { amount: String(value), type, category, date } });
+      // Saved on this phone first. "offline" means the phone has no connection, so sync is pending.
+      const status = getSyncSnapshot().state === 'offline' ? 'offline' : 'pending';
+      router.replace({ pathname: '/success', params: { amount: String(value), type, category, date, status } });
     }
   };
 
@@ -411,8 +428,10 @@ function AddScreen() {
         {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
 
         <Button
-          label={`${editingId ? 'Update Transaction' : 'Save Transaction'}${amount && !Number.isNaN(Number(amount)) ? ` • ${formatMoney(Number(amount))}` : ''}`}
+          label={saving ? 'Saving transaction…' : `${editingId ? 'Update Transaction' : 'Save Transaction'}${amount && !Number.isNaN(Number(amount)) ? ` • ${formatMoney(Number(amount))}` : ''}`}
           onPress={save}
+          loading={saving}
+          disabled={saving}
         />
 
         {editingId ? (

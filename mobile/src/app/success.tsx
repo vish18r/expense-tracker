@@ -30,7 +30,8 @@ function prettyDate(iso: string): string {
 function SuccessScreen() {
   const colors = useTheme();
   const styles = useStyles(makeStyles);
-  const { amount, type, category, date } = useLocalSearchParams<{ amount?: string; type?: string; category?: string; date?: string }>();
+  const { amount, type, category, date, status } = useLocalSearchParams<{ amount?: string; type?: string; category?: string; date?: string; status?: string }>();
+  const savedOffline = status === 'offline';
   const insets = useSafeAreaInsets();
   const reduce = !useAnimationsOn();
   const value = Number(amount) || 0;
@@ -40,12 +41,17 @@ function SuccessScreen() {
   const [budget, setBudget] = useState<CategoryBudget | null>(null);
 
   const scale = useSharedValue(reduce ? 1 : 0);
+  const ring = useSharedValue(reduce ? 1 : 0);
   const barW = useSharedValue(0);
+  const accent = isExpense ? colors.expenseFill : colors.income;
 
   useEffect(() => {
     haptic.success();
-    if (!reduce) scale.value = withDelay(150, withSpring(1, { damping: 9, stiffness: 140 }));
-  }, [reduce, scale]);
+    if (!reduce) {
+      ring.value = withTiming(1, { duration: 600 });
+      scale.value = withDelay(150, withSpring(1, { damping: 9, stiffness: 140 }));
+    }
+  }, [reduce, scale, ring]);
 
   useEffect(() => {
     if (!isExpense) return;
@@ -61,6 +67,7 @@ function SuccessScreen() {
   }, [isExpense, day, cat, reduce, barW]);
 
   const circle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }], opacity: scale.value }));
+  const ringStyle = useAnimatedStyle(() => ({ transform: [{ scale: 0.6 + ring.value * 0.8 }], opacity: (1 - ring.value) * 0.6 }));
   const bar = useAnimatedStyle(() => ({transform:[{scaleX:barW.value/100}]}));
   const over = budget ? budget.percentUsed >= 100 : false;
 
@@ -74,7 +81,8 @@ function SuccessScreen() {
         </View>
         <View style={styles.circleWrap}>
           <Confetti count={40} />
-          <Animated.View style={[styles.circle, circle]}>
+          <Animated.View pointerEvents="none" style={[styles.ring, { borderColor: accent }, ringStyle]} />
+          <Animated.View style={[styles.circle, { backgroundColor: accent, shadowColor: colors.primary }, circle]}>
             <Ionicons name="checkmark" size={48} color={colors.onPrimary} />
           </Animated.View>
         </View>
@@ -82,14 +90,13 @@ function SuccessScreen() {
 
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]} showsVerticalScrollIndicator={false}>
         <Stagger index={0}>
-          <Text style={styles.title} accessibilityRole="header">Transaction Added!</Text>
-          <Text style={styles.subtitle}>
-            {formatMoney(value)} for {cat} has been added to your {isExpense ? 'expenses' : 'income'}.
-          </Text>
+          <Text style={styles.title} accessibilityRole="header">Transaction Successful</Text>
+          <Text style={styles.subtitle}>{isExpense ? 'Expense' : 'Income'} added successfully</Text>
         </Stagger>
 
         <Stagger index={1} style={styles.card}>
           <Row label="Amount" right={<AnimatedNumber value={value} format={formatMoney} style={styles.rowValueBold} />} />
+          <Row label="Type" right={<Text style={[styles.rowValue, { color: accent }]}>{isExpense ? 'Expense' : 'Income'}</Text>} />
           <Row label="Category" right={<Text style={styles.rowValue}>{cat}</Text>} />
           <Row label="Date" right={<Text style={styles.rowValue}>{prettyDate(day)}</Text>} />
 
@@ -109,8 +116,11 @@ function SuccessScreen() {
         </Stagger>
 
         <Stagger index={2} style={styles.actions}>
+          <Text style={[styles.statusText, savedOffline && { color: colors.warning }]} accessibilityLiveRegion="polite">
+            {savedOffline ? 'Saved Offline – Sync Pending' : 'Saved on this phone · syncing to your account'}
+          </Text>
           <PressableScale accessibilityRole="button" onPress={() => router.replace('/home')} style={styles.primaryBtn}>
-            <Text style={styles.primaryText}>Back to Home</Text>
+            <Text style={styles.primaryText}>Done</Text>
           </PressableScale>
           <PressableScale accessibilityRole="button" onPress={() => router.replace('/add')} style={styles.linkBtn}>
             <Text style={styles.linkText}>Add another transaction</Text>
@@ -137,7 +147,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   close: { position: 'absolute', left: 16 },
   closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.cardBorder, alignItems: 'center', justifyContent: 'center' },
   circleWrap: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.primary, borderWidth: 4, borderColor: colors.onPrimaryMuted, alignItems: 'center', justifyContent: 'center' },
+  ring: { position: 'absolute', width: 96, height: 96, borderRadius: 48, borderWidth: 3 },
+  circle: { width: 96, height: 96, borderRadius: 48, borderWidth: 4, borderColor: colors.onPrimaryMuted, alignItems: 'center', justifyContent: 'center', shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  statusText: { fontWeight: fonts.medium, fontSize: typeScale.caption, color: colors.textSecondary, textAlign: 'center' },
   body: { paddingHorizontal: 20, gap: space.md, marginTop: -8 },
   title: { fontWeight: fonts.bold, fontSize: typeScale.title, color: colors.textPrimary, textAlign: 'center' },
   subtitle: { fontWeight: fonts.regular, fontSize: typeScale.body, color: colors.textSecondary, textAlign: 'center', marginTop: space.xs },
