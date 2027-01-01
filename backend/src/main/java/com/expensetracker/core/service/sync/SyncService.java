@@ -189,7 +189,7 @@ public class SyncService {
                         t.getId(), t.getCategoryId(), t.getType(), t.getAmount(), t.getNote(), t.getPayment(),
                         t.getTransactionDate(), t.isDeleted(), t.getUpdatedAt(),
                         t.getReceiptData(), t.getReceiptMimeType(),
-                        null, null, null
+                        null, null, null, null
                 ))
                 .toList();
 
@@ -205,7 +205,7 @@ public class SyncService {
                         t.getId(), t.getCategoryId(), t.getType(), t.getAmount(), t.getNote(), t.getPayment(),
                         t.getTransactionDate(), t.isDeleted(), t.getUpdatedAt(),
                         t.getReceiptData(), t.getReceiptMimeType(),
-                        null, null, null
+                        null, null, null, null
                 ))
                 .toList();
         return new SyncPullResponse(categoryItems, transactionItems, Instant.now(), null);
@@ -351,6 +351,15 @@ public class SyncService {
             return item.categoryId();
         }
         String type = item.type();
+        // The app's local category ids are not the server's ids, so match (or create) the category by name.
+        String name = item.categoryName() == null ? "" : item.categoryName().trim();
+        if (!name.isEmpty()) {
+            return categoryRepository
+                    .findFirstByUserIdAndNameIgnoreCaseAndTypeIgnoreCaseAndDeletedFalseOrderByCreatedAtAsc(userId, name, type)
+                    .map(CategoryEntity::getId)
+                    .orElseGet(() -> categoryRepository.save(CategoryEntity.builder()
+                            .userId(userId).name(name).type(type).build()).getId());
+        }
         return categoryRepository
                 .findFirstByUserIdAndNameIgnoreCaseAndTypeIgnoreCaseAndDeletedFalseOrderByCreatedAtAsc(userId, "Other", type)
                 .or(() -> categoryRepository.findFirstByUserIdAndTypeIgnoreCaseAndDeletedFalseOrderByCreatedAtAsc(userId, type))

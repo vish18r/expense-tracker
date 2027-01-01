@@ -27,6 +27,7 @@ public record TransactionSyncItem(
         String receiptMimeType,
         String smsSender,
         String smsBody,
-        Long smsReceivedAtEpochMillis
+        Long smsReceivedAtEpochMillis,
+        String categoryName
 ) {
 }
