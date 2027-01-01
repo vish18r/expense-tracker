@@ -49,6 +49,8 @@ public class PasswordAuthService {
     private final AuditService auditService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final SecureRandom secureRandom = new SecureRandom();
+    private static final int TEMP_PASSWORD_LENGTH = 10;
+    private static final long TEMP_PASSWORD_HOURS = 24;
 
     private final int otpExpirationMinutes;
     private final int otpMaxAttempts;
@@ -400,7 +402,7 @@ public class PasswordAuthService {
             return true;
         }
 
-        findByIdentifier(normalizedIdentifier).ifPresent(user -> sendCode(user.getEmail()));
+        findByIdentifier(normalizedIdentifier).ifPresent(this::issueTemporaryPassword);
         return false;
     }
 
@@ -428,5 +430,34 @@ public class PasswordAuthService {
     private String generateSixDigitCode() {
         int code = 100000 + secureRandom.nextInt(900000);
         return String.valueOf(code);
+    }
+
+    /**
+     * Replaces the account password with a one-time temporary password, forces a change at next login,
+     * and emails the temporary password. The temporary password is never logged.
+     */
+    private void issueTemporaryPassword(UserEntity user) {
+        String temporary = generateTemporaryPassword();
+        user.setPasswordHash(passwordEncoder.encode(temporary));
+        user.setMustChangePassword(true);
+        user.setTempPasswordExpiresAt(Instant.now().plus(TEMP_PASSWORD_HOURS, ChronoUnit.HOURS));
+        userRepository.save(user);
+        auditService.record(user.getId(), "PASSWORD_RESET_TEMP_ISSUED", user.getId(), null, null);
+        mailService.sendTemporaryPassword(user.getEmail(), temporary);
+    }
+
+    /** Random password that satisfies {@link PasswordRules} (at least one letter and one digit). */
+    private String generateTemporaryPassword() {
+        String alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+        while (true) {
+            StringBuilder sb = new StringBuilder(TEMP_PASSWORD_LENGTH);
+            for (int i = 0; i < TEMP_PASSWORD_LENGTH; i++) {
+                sb.append(alphabet.charAt(secureRandom.nextInt(alphabet.length())));
+            }
+            String candidate = sb.toString();
+            if (PasswordRules.isValid(candidate)) {
+                return candidate;
+            }
+        }
     }
 }

@@ -85,6 +85,28 @@ public class MailService {
                     .toBodilessEntity();
     }
 
+    /** Emails a temporary password. The user must change it at their next login. Never logs the password. */
+    public void sendTemporaryPassword(String toEmail, String temporaryPassword) {
+        if (!mailConfigured) {
+            log.warn("BREVO_API_KEY is not configured; email sending is disabled. No temporary password was delivered.");
+            return;
+        }
+
+        String subject = "Your " + APP_NAME + " temporary password";
+        String detail = "Sign in with this temporary password, then set a new one when the app asks. "
+                + "It expires in 24 hours. If you didn't request this, change your password right away.";
+        String plainText = "Your temporary password is " + temporaryPassword + ". " + detail;
+        String html = com.expensetracker.MailLayout.render(logo, subject, "Your temporary password",
+                temporaryPassword, detail, "", "");
+
+        try {
+            sendTransactional(toEmail, subject, plainText, html);
+        } catch (RestClientException e) {
+            log.error("Failed to send temporary password email to a recipient: {}", e.getClass().getSimpleName());
+            throw new MailDeliveryException(FRIENDLY_SEND_FAILURE_MESSAGE, e);
+        }
+    }
+
     public void sendOtp(String toEmail, String otpCode) {
         if (!mailConfigured) {
             log.warn("BREVO_API_KEY is not configured; email sending is disabled. No code was delivered.");
